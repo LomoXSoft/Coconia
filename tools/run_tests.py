@@ -136,19 +136,39 @@ def run_boot(timeout: float) -> int:
     if others_running():
         print("note: another Godot is running: the times will be longer than they are")
     start = time.time()
-    try:
-        out = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=timeout).stdout
-    except subprocess.TimeoutExpired as e:
-        subprocess.run(["taskkill", "/F", "/IM", os.path.basename(GODOT)], capture_output=True)
-        out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
-        out += "\nNO RESULT (timeout after %.0f s)\n" % timeout
-    with open(log_path, "w", encoding="utf-8", errors="replace") as log:
-        log.write(out)
-    shown = [l for l in out.split("\n") if l.startswith(("boot:", "preparar:", "trees:", "NO RESULT")) or "SCRIPT ERROR" in l]
+    shown = []
+    with open(log_path, "w", encoding="utf-8", errors="replace", buffering=1) as log:
+        proc = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+        lines = queue.Queue()
+
+        def read() -> None:
+            for l in proc.stdout:
+                lines.put(l)
+            lines.put(None)
+
+        threading.Thread(target=read, daemon=True).start()
+        try:
+            while True:
+                if time.time() - start > timeout:
+                    shown.append("NO RESULT (timeout after %.0f s)" % timeout)
+                    break
+                try:
+                    line = lines.get(timeout=1.0)
+                except queue.Empty:
+                    continue
+                if line is None:
+                    break
+                log.write("[%6.1f s] %s" % (time.time() - start, line))      # (when each line came, from the program's start)
+                if line.startswith(("boot:", "preparar:", "trees:")) or "SCRIPT ERROR" in line:
+                    shown.append("[%5.1f s] %s" % (time.time() - start, line.rstrip()))
+        finally:
+            if proc.poll() is None:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
+            proc.wait()
     for l in shown:
-        print("  " + l.rstrip()[:200])
+        print("  " + l[:200])
     print("the whole run, from the start of the program to its end: %.1f s  |  %s" % (time.time() - start, os.path.relpath(log_path, ROOT)))
-    return 0 if any(l.startswith("preparar:") for l in shown) and not any("SCRIPT ERROR" in l for l in shown) else 1
+    return 0 if any("preparar:" in l for l in shown) and not any("SCRIPT ERROR" in l for l in shown) else 1
 
 
 def needs_window(src: str, main_mode: str, modes: list) -> bool:

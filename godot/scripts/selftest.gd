@@ -1668,6 +1668,8 @@ func _vuelco_run(kind: String, route: PackedVector2Array, seconds: float) -> Dic
 	var i := 0
 	var dist := 0.0
 	var last: Vector2 = c.p
+	var stuck := 0
+	var rescues := 0
 	var ticks := int(seconds * 60.0)
 	for t in range(ticks):
 		var cp: Vector2 = c.p
@@ -1697,7 +1699,18 @@ func _vuelco_run(kind: String, route: PackedVector2Array, seconds: float) -> Dic
 		last = c.p
 		if i >= route.size() - 1 and cp.distance_to(route[route.size() - 1]) < 8.0:
 			break
-	var out := {"flips": flips, "worst": worst, "dist": dist}
+		# (Flat out and steered at the next corner, in a town of narrow streets it ends against a front and stays
+		# there -- 36 m into a route of 782 m, Camuñas, 7 Dec 2026. Set back on its way a corner on, it drives the
+		# rest: the run is about rolling over, not about steering.)
+		stuck = stuck + 1 if absf(speed) < 1.0 and t > 60 else 0
+		if stuck > 90 and i < route.size() - 1:
+			i += 1
+			var on: Vector2 = route[mini(i + 1, route.size() - 1)] - route[i - 1]
+			c.place(route[i], atan2(on.x, on.y))
+			last = c.p
+			stuck = 0
+			rescues += 1
+	var out := {"flips": flips, "worst": worst, "dist": dist, "left": c.p.distance_to(route[route.size() - 1]), "at": c.p, "speed": c.forward_speed(), "rescues": rescues}
 	c.queue_free()
 	return out
 
@@ -1754,6 +1767,7 @@ func _vuelcos_checks(short := false) -> void:
 	var st: Dictionary = _long_street()
 	g.player.p = st["p"] + Vector2(40, 40)
 	var total := 0
+	var driven_ok := true
 	var lines: Array = []
 	for kind in (["panda", "z15", "julietta", "tricornio"] if short else VUELCO_MAKES):      # (the full run: the light, the tall, the fast, the police)
 		var town_flips := 0
@@ -1761,6 +1775,11 @@ func _vuelcos_checks(short := false) -> void:
 		var worst := 1.0
 		for route in routes:
 			var r: Dictionary = await _vuelco_run(kind, route, 45.0 if short else 75.0)
+			var route_len := 0.0
+			for q in range(1, route.size()):
+				route_len += route[q - 1].distance_to(route[q])
+			print("  vuelcos: %s on a route of %.0f m (%s to %s): %.0f m driven, left off %.0f m from its end at %s doing %.0f km/h, set back on its way %d times" % [kind, route_len, route[0].round(), route[route.size() - 1].round(), float(r["dist"]), float(r["left"]), (r["at"] as Vector2).round(), float(r["speed"]) * 3.6, int(r["rescues"])])
+			driven_ok = driven_ok and float(r["dist"]) > minf(route_len * 0.3, 150.0)      # (set back on its way it skips a stretch each time: not all of a route is driven)
 			town_flips += int(r["flips"])
 			metres += float(r["dist"])
 			worst = minf(worst, float(r["worst"]))
@@ -1769,7 +1788,7 @@ func _vuelcos_checks(short := false) -> void:
 		lines.append("%s: %d flips in %.1f km of town, %d at full lock/zig-zag (most tilted: up %.2f / %.2f)" % [kind, town_flips, metres / 1000.0, int(lk["flips"]), worst, float(lk["worst"])])
 	for l in lines:
 		print("  vuelcos: " + l)
-	_check(total == 0 and not routes.is_empty(), "no make of car rolls over when driven hard: flat out through the town (%d routes), full lock and zig-zag at top speed (%d rollovers)" % [routes.size(), total])
+	_check(total == 0 and not routes.is_empty() and driven_ok, "no make of car rolls over when driven hard: flat out through the town (%d routes, 150 m of each driven at least: %s), full lock and zig-zag at top speed (%d rollovers)" % [routes.size(), driven_ok, total])
 
 ## Anonymous neighbours' names (game.gd generic_name; the user, 2 Dec 2026: "se repiten enseguida. Que sean
 ## manchegos/de pueblo/clásico mote rural"): a list for each voice in the three languages, the same lengths; those of
@@ -3824,7 +3843,17 @@ func _coop_checks() -> void:
 ## drawn, to see what they weigh. In a window, with no other Godot running (--tam=1920x1080: the window's size).
 ## `--timing` before it prints what each step of the load took.
 var _bench_rows: Array = []
+var _bench_shared := 0             # rows measured with another Godot running: they are not to be believed
+## other Godots running now (a test of another session, the game): this one is two processes, the console's and its own
+func _other_godots() -> int:
+	if OS.get_name() != "Windows":
+		return 0
+	var out: Array = []
+	OS.execute("tasklist", ["/FI", "IMAGENAME eq Godot*", "/FO", "CSV", "/NH"], out)
+	return maxi(0, String(out[0] if not out.is_empty() else "").count("Godot") - 2)
+
 func _measure(label: String, seconds: float, each := Callable()) -> void:
+	var others_before := _other_godots()
 	for i in range(20):
 		await get_tree().process_frame
 	var vp := get_viewport().get_viewport_rid()
@@ -3852,10 +3881,13 @@ func _measure(label: String, seconds: float, each := Callable()) -> void:
 	var fps := (Engine.get_frames_drawn() - f0) / secs
 	spans.sort()
 	var slow: float = spans[mini(spans.size() - 1, int(spans.size() * 0.99))] if not spans.is_empty() else 0.0
-	var row := "BENCH  %-34s %7.1f fps  %6.2f ms/frame, 1 %% of them over %6.2f ms, the longest %6.1f ms | script %5.2f ms  physics tick %5.2f ms | render cpu %5.2f ms  gpu %5.2f ms | %5d draw calls  %6d objects  %5.2f M tris" % [
+	var others_now := maxi(others_before, _other_godots())
+	if others_now > 0:
+		_bench_shared += 1
+	var row := "BENCH  %-46s %7.1f fps  %6.2f ms/frame, 1 %% of them over %6.2f ms, the longest %6.1f ms | script %5.2f ms  physics tick %5.2f ms | render cpu %5.2f ms  gpu %5.2f ms | %5d draw calls  %6d objects  %5.2f M tris | %s" % [
 		label, fps, 1000.0 / maxf(fps, 0.01), slow, spans[-1] if not spans.is_empty() else 0.0, proc / n * 1000.0, phys / n * 1000.0, cpu / n, gpu / n,
 		int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME)),
-		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0]
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000000.0, "alone" if others_now == 0 else "NOT ALONE: %d other Godot processes" % others_now]
 	print(row)
 	_bench_rows.append(row)
 
@@ -3881,8 +3913,8 @@ func _bench() -> void:
 	var graphics := {}
 	for k in Settings.GRAPHICS:
 		graphics[k] = Settings.data.get(k)
-	print("BENCH  %s | %s | window %d x %d, drawn at %s | %s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name(), DisplayServer.window_get_size().x, DisplayServer.window_get_size().y,
-		get_viewport().get_visible_rect().size, RenderingServer.get_current_rendering_method()])
+	print("BENCH  %s | %s | window %d x %d, the 3D drawn at %s x %.2f | %s" % [RenderingServer.get_video_adapter_name(), OS.get_processor_name(), DisplayServer.window_get_size().x, DisplayServer.window_get_size().y,
+		get_viewport().size, get_viewport().scaling_3d_scale, RenderingServer.get_current_rendering_method()])
 	print("BENCH  graphics (preset %d): %s" % [Settings.preset(), graphics])
 	var tree_meshes: int = g.world._tree_root.get_child_count() if g.world._tree_root != null else 0
 	print("BENCH  the town: %d trees of the map's in %d meshes, %d blocks of houses, %.1f km of streets for cars; %d neighbours, %d parked cars, %d lanterns; you at %s" % [
@@ -3928,13 +3960,12 @@ func _bench() -> void:
 			await _measure("driving across the town, " + tag, 24.0, drive)
 			car.set_speed(Vector2.ZERO)
 	await both.call("by day")
+	if g.world._tree_root != null:               # (one after the other: the same light, the same people about)
+		g.world._tree_root.visible = false
+		await both.call("by day, trees not drawn")
+		g.world._tree_root.visible = true
 	g.set_time(23.0)
 	await _frames(30)
 	await both.call("by night")
 	g.set_time(13.0)
-	await _frames(30)
-	if g.world._tree_root != null:
-		g.world._tree_root.visible = false
-		await both.call("by day, trees not drawn")
-		g.world._tree_root.visible = true
-	print("BENCH OK (0 failed)")
+	print("BENCH %s (%d failed)%s" % ["OK" if _bench_shared == 0 else "FAILED", _bench_shared, "" if _bench_shared == 0 else ": rows measured with another Godot running"])
