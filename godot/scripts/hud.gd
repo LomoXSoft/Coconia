@@ -603,8 +603,19 @@ func _ready() -> void:
 	root.add_child(bigmap)
 
 	# the title over the town from the air: the name in a joined-up hand, and "press any button" at the foot
-	title_name = TextureRect.new()
-	title_name.texture = load("res://assets/titulo/matritellus.png")
+	title_name = TextureRect.new()                   # (no picture yet: the name is written in the sign-writer's letters, menu.gd)
+	var title_word := Label.new()
+	title_word.text = "Coconia"
+	title_word.add_theme_font_override("font", preload("res://scripts/menu.gd").paint_font())
+	title_word.add_theme_font_size_override("font_size", 132)
+	title_word.add_theme_color_override("font_color", Color("fbf3df"))
+	title_word.add_theme_color_override("font_outline_color", Color("3a2a1e"))
+	title_word.add_theme_constant_override("outline_size", 16)
+	title_word.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	title_word.set_anchors_preset(Control.PRESET_FULL_RECT)
+	title_word.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title_name.add_child(title_word)
 	title_name.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	title_name.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	title_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -797,7 +808,6 @@ func _ready() -> void:
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 8)
 	ov_logo = TextureRect.new()
-	ov_logo.texture = preload("res://scripts/parts.gd").texture("res://assets/logo.png")
 	ov_logo.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	ov_logo.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ov_logo.custom_minimum_size = Vector2(84, 84)

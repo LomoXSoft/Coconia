@@ -57,9 +57,9 @@ static func lite_badge(pic: TextureRect, font_size: int, at := Vector2(0.7, 0.5)
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pic.add_child(l)
 	var place := func() -> void:
-		if pic.texture == null:
+		var ts: Vector2 = pic.texture.get_size() if pic.texture != null else pic.size      # (no picture: the corner of its box)
+		if ts.x <= 0.0 or ts.y <= 0.0:
 			return
-		var ts: Vector2 = pic.texture.get_size()
 		var k := minf(pic.size.x / ts.x, pic.size.y / ts.y)
 		var drawn := ts * k
 		var corner := (pic.size - drawn) / 2.0 + drawn
@@ -122,7 +122,6 @@ func _ready() -> void:
 	_box.custom_minimum_size = Vector2(560, 0)
 	centre.add_child(_box)
 	_crest = TextureRect.new()
-	_crest.texture = preload("res://scripts/parts.gd").texture("res://assets/logo.png")
 	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_crest.custom_minimum_size = Vector2(96, 96)
