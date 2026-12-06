@@ -25,6 +25,10 @@ func run(t) -> void:
 	if not (g.phase in ["play", "free"]):
 		return
 	_town_checks()
+	if T.shots:                                  # `coconia shots`: what the town looks like (godot/shots/coconia_*.png)
+		await _pictures()
+		if OS.get_cmdline_user_args().has("--solofotos"):
+			return
 	await _drive_across()
 	await _walk()
 	await _save_and_continue()
@@ -136,6 +140,21 @@ func _town_checks() -> void:
 
 ## the two ends of the town: of the streets' nodes cars can use with houses by them, the farthest from their middle,
 ## and the farthest from that one
+## pictures of the town as it stands, from where you start and from the air (only with `shots`)
+func _v3(p: Vector2, up: float) -> Vector3:
+	return Vector3(p.x, MapData.height(p) + up, p.y)
+
+func _pictures() -> void:
+	var here: Vector2 = g.player.p
+	var c: Vector2 = MapData.town_centre
+	var r: float = maxf(MapData.town_radius, 200.0)
+	await T._shot("coconia_1_inicio")
+	await T._view_at(_v3(here + Vector2(-26, 18), 11.0), _v3(here, 1.5), "coconia_2_ayuntamiento", 60.0)
+	await T._view_at(_v3(here + Vector2(4, 30), 2.0), _v3(here + Vector2(0, -40), 3.0), "coconia_3_calle", 65.0)
+	await T._view_at(_v3(c + Vector2(0, r * 1.5), r * 0.75), _v3(c, 0.0), "coconia_4_pueblo_sur", 55.0)
+	await T._view_at(_v3(c + Vector2(-r * 1.3, -r * 0.6), r * 0.45), _v3(c, 0.0), "coconia_5_pueblo_oeste", 55.0)
+	await T._view_at(_v3(c + Vector2(r * 0.25, r * 0.15), 60.0), _v3(c + Vector2(-r * 0.2, -r * 0.3), 0.0), "coconia_6_tejados", 60.0)
+
 func _town_ends() -> Array:
 	var seen := {}
 	var list: Array = []
