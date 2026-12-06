@@ -4,7 +4,7 @@ extends Node
 const RESOLUTIONS := [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440), Vector2i(3840, 2160)]     # (only ever added to: saves keep an index)
 const FPS_CAPS := [0, 30, 60, 120, 144]         # 0 = no limit
 
-var path := "user://matritellus_settings.json"
+var path := "user://coconia_settings.json"
 var testing := false
 ## Matritellus Lite (the user, 5 Dec 2026: "Vamos a probar a añadir una versión Lite con los puntos 1 a 4", and then "Si a
 ## todos"): a package of its own for the humblest phones (tools/android_copia.py, the export feature "lite": the
@@ -111,7 +111,7 @@ func nudge(key: String, by: int, lo: int, hi: int) -> void:
 
 func _ready() -> void:
 	if lite:
-		path = "user://matritellus_settings_lite.json"
+		path = "user://coconia_settings_lite.json"
 	testing = OS.get_cmdline_user_args().has("--selftest")
 	fresh = OS.get_cmdline_user_args().has("--idioma") if testing else not FileAccess.file_exists(path)
 	for bus in ["Music", "SFX"]:

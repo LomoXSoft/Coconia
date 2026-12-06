@@ -1,7 +1,7 @@
 extends Node
 ## Co-op mode manager for Matritellus:
 ##   - WebSocket transport (Relay room codes over wss:// or ws://, AND direct/LAN WebSocket host via TCPServer)
-##   - Persistent local co-op profile (user://matritellus_coop.json) + read-only import from Story/Golismeo slots
+##   - Persistent local co-op profile (user://coconia_coop.json) + read-only import from Story/Golismeo slots
 ##   - Room settings (police, friendly fire, clock speed, hour, rain, house state, free money)
 ##   - Synchronization of remote Chara avatars, vehicles (driver + co-pilot), interiors, clock/weather, bat, and chat
 ##   - Event dispatch to multiplayer minigames (ajedrez_humano, xandro)
@@ -11,8 +11,8 @@ const Creator = preload("res://scripts/creator.gd")
 const Entradas = preload("res://scripts/entradas.gd")
 const CarS = preload("res://scripts/car.gd")
 
-const PROFILE_PATH := "user://matritellus_coop.json"
-const DEFAULT_RELAY_URL := "wss://matritellus-coop-relay.matritellus.workers.dev"
+const PROFILE_PATH := "user://coconia_coop.json"
+const DEFAULT_RELAY_URL := ""       # Coconia has no relay of its own yet: Matritellus's must not be used (another game on the same rooms)
 const DEFAULT_PORT := 8765
 const LAN_BCAST_PORT := 8766
 const MAX_PEERS := 4
@@ -57,7 +57,7 @@ var room_code := ""
 var status := ""                 # "" | "connecting" | "waiting" | "ok" | "error"
 var status_msg := ""
 
-# Profile (saved in user://matritellus_coop.json)
+# Profile (saved in user://coconia_coop.json)
 var ephemeral_profile := false   # true during --selftest so tests never overwrite real user profile
 var profile_name := "Vecino"
 var profile_look_sel: Array = []

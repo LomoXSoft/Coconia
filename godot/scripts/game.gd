@@ -185,7 +185,7 @@ var police
 var traffic
 var money := 0
 var checkpoint: Dictionary      # where you come back to after being caught
-var save_prefix := "user://matritellus_save_"     # three slots: ..._1.json, ..._2.json, ..._3.json (..._chavisca_1.json... for that mode)
+var save_prefix := "user://coconia_save_"     # three slots: ..._1.json, ..._2.json, ..._3.json (..._chavisca_1.json... for that mode)
 ## The Modo Chavisca (the user, 23 Nov 2026: "Un modo con sus guardados aparte sin misiones, sin heat level, sin azafrán.
 ## Solo dar vueltas por el pueblo y hablar con los NPCs"): chosen on the main menu, its saves apart (_slot_path).
 var chavisca := false

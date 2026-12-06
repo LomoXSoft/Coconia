@@ -10,8 +10,9 @@ extends Node
 ## - On Android, OS security prevents silent self-install without a custom Play/PackageInstaller flow, so "Actualizar"
 ##   opens the APK download in the system browser (OS.shell_open) after the pre-load check saves the loading wait.
 
-const API := "https://api.github.com/repos/LomoXSoft/Matritellus/releases/latest"
-const HOME := "https://github.com/LomoXSoft/Matritellus/"            # the only place a link may lead to
+const ENABLED := false                                              # Coconia has no published releases yet: ask nobody
+const API := "https://api.github.com/repos/LomoXSoft/Coconia/releases/latest"
+const HOME := "https://github.com/LomoXSoft/Coconia/"            # the only place a link may lead to
 const TIMEOUT := 8.0
 const BOOT_WAIT := 3.0
 const SUMS_NAME := "SHA256SUMS.txt"
@@ -81,12 +82,15 @@ func progress_text() -> String:
 func check() -> void:
 	if state != "idle":
 		return
+	if not ENABLED:
+		state = "failed"
+		return
 	state = "asking"
 	_http = HTTPRequest.new()
 	_http.timeout = TIMEOUT
 	add_child(_http)
 	_http.request_completed.connect(_answer)
-	if _http.request(API, PackedStringArray(["User-Agent: Matritellus", "Accept: application/vnd.github+json"])) != OK:
+	if _http.request(API, PackedStringArray(["User-Agent: Coconia", "Accept: application/vnd.github+json"])) != OK:
 		state = "failed"
 
 func _answer(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
@@ -175,7 +179,7 @@ func start_download() -> void:
 		_sums_http.use_threads = true
 		add_child(_sums_http)
 		_sums_http.request_completed.connect(_on_sums_done.bind(token))
-		if _sums_http.request(sums_link, PackedStringArray(["User-Agent: Matritellus"])) != OK:
+		if _sums_http.request(sums_link, PackedStringArray(["User-Agent: Coconia"])) != OK:
 			_drop_http("_sums_http")
 			_fail_dl(Loc.t("upd_err_net"))
 	else:
@@ -219,7 +223,7 @@ func _begin_file_download(token: int) -> void:
 	dl_state = "downloading"
 	_notify_changed()
 	_dl_http.request_completed.connect(_on_dl_done.bind(token))
-	if _dl_http.request(link, PackedStringArray(["User-Agent: Matritellus"])) != OK:
+	if _dl_http.request(link, PackedStringArray(["User-Agent: Coconia"])) != OK:
 		_drop_http("_dl_http")
 		_fail_dl(Loc.t("upd_err_net"))
 

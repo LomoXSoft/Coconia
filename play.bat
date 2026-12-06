@@ -1,5 +1,5 @@
 @echo off
-rem Double-click to play Matritellus (Godot version).
+rem Double-click to play Coconia (Godot version).
 set GODOT=C:\Users\luis_\Fable\tools\godot\Godot_v4.7.2-stable_win64.exe
 if not exist "%GODOT%" (
   echo Godot not found at %GODOT%
