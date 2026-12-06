@@ -9,7 +9,7 @@ extends Control
 ## in the creator); `active` says the sheet has the keys. Saved in stats.nombre.
 
 const Casas = preload("res://scripts/casas.gd")
-const HOME_HOUSE := "alemania_5"           # the house you inherit (game.gd HOME_DOOR is before its door)
+const HOME_HOUSE := ""                     # the id, in the map's houses built by hand, of the one that is yours (none yet)
 const MAX_LEN := 16
 const KNOWN := 50                       # trust from which a neighbour with a name calls you by yours
 const TOWN_SHARE := 0.5                 # share of the story's missions done from which everybody else does
@@ -538,9 +538,10 @@ func plaque() -> void:
 	var nm := player_name()
 	if nm == "" or G.world == null:
 		return
-	# over the door of the house you inherit: its front (the map's o, u, len), the door's place along it and its height
-	# (casas.gd's SPECS); the wall found by a ray, and the tile a hand's breadth out from it, square to the front
-	var door: Vector2 = G.HOME_DOOR
+	# over the door of your house: if the map has it as a house built by hand (HOME_HOUSE: its front, the door's place
+	# along it and its height, casas.gd's SPECS), there; if not -- no house is yours yet, you start on a pavement --, on
+	# the front that pavement is before. The wall found by a ray, and the tile a hand's breadth out from it
+	var door: Vector2 = G.home_spot
 	var along_u := Vector2.ZERO
 	var y := MapData.foot(door) + 2.6
 	for hd in MapData.houses:
@@ -559,8 +560,11 @@ func plaque() -> void:
 		var n := Vector2(along_u.y, -along_u.x)
 		out = n if n.dot(out) > 0.0 else -n
 	var space: PhysicsDirectSpaceState3D = G.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(Vector3(door.x - out.x * 3.0, y, door.y - out.y * 3.0), Vector3(door.x + out.x * 3.0, y, door.y + out.y * 3.0), 1)
+	var reach := 3.0 if along_u != Vector2.ZERO else 7.0
+	var q := PhysicsRayQueryParameters3D.create(Vector3(door.x - out.x * 3.0, y, door.y - out.y * 3.0), Vector3(door.x + out.x * reach, y, door.y + out.y * reach), 1)
 	var hit := space.intersect_ray(q)
+	if hit.is_empty() and along_u == Vector2.ZERO:      # (no front there: no tile in the air)
+		return
 	var face := Vector3(-out.x, 0.0, -out.y)
 	var at := Vector3(door.x, y, door.y) + face * 0.1
 	if not hit.is_empty():

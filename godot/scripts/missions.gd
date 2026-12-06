@@ -36,30 +36,9 @@ extends RefCounted
 ##
 ## Rule of thumb for writing more: two missions fill a day, three if the third one happens at night.
 
+## Coconia has no story yet: the chain is its last step alone, the free roam ("tbc": nothing to do but the town).
+## The engine that plays a chain is still in game.gd (begin_step and what follows), for when there is one to write.
 const STEPS := [
-	# --- La crisis del aceite ---
-	{"id": "paca", "type": "talk", "npc": "paca", "lines": "paca_intro", "obj": "obj_paca", "card": "m1", "toast": "t_takecar"},
-	{"id": "loli", "type": "talk", "npc": "loli", "lines": "loli_load", "obj": "obj_coop", "then": "coop_open"},
-	{"id": "load", "type": "goto", "place": "coop_yard", "obj": "obj_load", "gate": true},
-	{"id": "deliver", "type": "deliver", "place": "kiosk", "obj": "obj_kiosk", "time": 150.0, "npc": "eusebio", "done": true, "gate": true, "thanks": "paca"},
-	# --- El velatorio ---
-	{"id": "maruja", "type": "talk", "npc": "maruja", "lines": "maruja_m2", "obj": "obj_maruja", "card": "m2"},
-	{"id": "wake", "type": "goto", "place": "tanatorio", "obj": "obj_tanatorio", "passenger": "maruja", "npc": "venancio", "lines": "venancio_m2", "done": true, "pay": 20, "thanks": "maruja"},
-	# --- home and bed ---
-	{"id": "home", "type": "goto", "place": "home", "obj": "obj_home", "card": "m3", "log": false},
-	{"id": "sleep", "type": "sleep", "npc": "paca", "lines": "paca_night"},
-	# --- El móvil de la Josefa ---
-	{"id": "call", "type": "call", "npc": "paca", "lines": "paca_phone", "obj": "obj_phone", "card": "d1_m1"},
-	{"id": "josefa", "type": "talk", "npc": "josefa", "lines": "josefa_problem", "obj": "obj_josefa"},
-	# (the user, 17 Nov 2026: not on walking into the shop but talking to Fonsi, him the mission's objective: a "talk" step,
-	# and "inside" -- he is in a shop of its own, so the way there is to its door until you are in)
-	{"id": "vip", "type": "talk", "place": "vip", "inside": true, "obj": "obj_vip", "npc": "vip", "lines": "vip_fix", "then": "vip_bill"},
-	{"id": "josefa_back", "type": "talk", "npc": "josefa", "lines": "josefa_thanks", "obj": "obj_josefa_back", "then": "josefa_reward", "thanks": "josefa"},
-	# --- El puente de Arroyuelo Medio: five signatures against pulling it down ---
-	{"id": "alberto", "type": "talk", "npc": "alberto", "lines": "alberto_bridge", "obj": "obj_bridge", "card": "d1_m2"},
-	{"id": "firmas", "type": "sign", "need": 5},          # (each one asked: 30 % they sign, game.gd firma_chance)
-	{"id": "alberto_back", "type": "talk", "npc": "alberto", "lines": "alberto_firmas", "obj": "obj_firmas_back", "then": "firmas_done", "thanks": "alberto"},
-	{"id": "puente", "type": "unlock", "obj": "obj_puente", "cost": 10, "done": true, "pc": 0},
 	{"id": "tbc", "type": "tbc", "obj": "obj_free"},
 ]
 
@@ -69,22 +48,10 @@ const STEPS := [
 ## story 5, a minigame 1 the first win of the day; jobs ("Trabajos", trabajos.gd) pay money only.
 
 ## The kinds of business you get to know, and who is in each so far
-const BUSINESSES := {"informatica": "neg_informatica", "restaurantes": "neg_restaurantes"}
+const BUSINESSES := {}
 
-## minigames, unlocked as the story goes. levels: who you face at each level (more to come)
-const MINIGAMES := {
-	"box": {"title": "mg_box", "unlock": "mg_box_unlock", "levels": [{"npc": "vip"}]},
-	"jamon": {"title": "mg_jamon", "unlock": "mg_jamon_unlock", "levels": [{"npc": "henry"}]},      # the roast ham riot (motin.gd)
-	# (ajedrez) the mayor from his window, at the four levels the user asked for, all open at once (ajedrez_humano.gd)
-	"ajedrez": {"title": "mg_ajedrez", "unlock": "mg_ajedrez_unlock", "all_open": true, "levels": [{"npc": "alcalde", "name": "aj_lv_0"},
-		{"npc": "alcalde", "name": "aj_lv_1"}, {"npc": "alcalde", "name": "aj_lv_2"}, {"npc": "alcalde", "name": "aj_lv_3"}]},
-	# (kokas) Koke's taxi once its story run is passed (koke.gd): to the yellow Z15 and off, once a day and for money; not
-	# in the Modo Golismeo, where Koke never rings (game.gd _chavisca_unlock)
-	"kokas": {"title": "mg_kokas", "unlock": "mg_kokas_unlock", "run": true, "levels": [{"npc": "koke"}]},
-	# (apuestas) Julianito El Cuartos's bets on the football at the campo nuevo, opened by Koke's call after his taxi
-	# (apuestas.gd): no levels, a match a day; open in the Modo Golismeo as the rest (no call there)
-	"apuestas": {"title": "mg_apuestas", "unlock": "mg_apuestas_unlock", "bets": true, "levels": [{"npc": "cuartos"}]},
-}
+## minigames, unlocked as the story goes: {id: {title, unlock, levels: [{npc}]}}. None yet (their places are not built).
+const MINIGAMES := {}
 
 static func index_of(id: String) -> int:
 	for i in range(STEPS.size()):

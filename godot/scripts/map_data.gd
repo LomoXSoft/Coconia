@@ -4,6 +4,14 @@ extends Node
 
 const CELL := 40.0
 
+## The folder every file baked for the town is read from: map.json, campo.json, sierras.json, aceras_suelos.json. To
+## take the game to another town, bake it into a folder of its own and change this one line (data_file() is what
+## everybody asks: no script names the folder itself).
+const DATA := "res://data/"
+
+func data_file(file: String) -> String:
+	return DATA + file
+
 class Seg:
 	var a: Vector2
 	var b: Vector2
@@ -91,7 +99,7 @@ var _dist := PackedFloat64Array()
 var _next := PackedInt32Array()
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/map.json"))
+	var data = JSON.parse_string(FileAccess.get_file_as_string(data_file("map.json")))
 	var nn: Array = data["nodes"]
 	for i in range(0, nn.size(), 2):
 		nodes.append(Vector2(nn[i], nn[i + 1]))
@@ -161,6 +169,47 @@ func _ready() -> void:
 	xmin = b[0]; xmax = b[1]; zmin = b[2]; zmax = b[3]
 	_build_segments()
 	_build_graph()
+	_measure_town()
+
+## What the game knows of the town without being told its name: where its streets with houses are. A node "of the
+## town" is one of a street a car can use with a building within TOWN_ROOM of it; the roads across the fields are not.
+## town_centre is the middle of those nodes, town_radius the distance most of them (nine in ten) lie within and
+## town_reach how far the farthest is, town_segs the stretches between two of them and town_len what they add up to, in
+## metres. The numbers the game used to carry
+## for one town (cars within 1150 m, neighbours within 850) come from these now.
+const TOWN_ROOM := 14.0
+var town_centre := Vector2.ZERO
+var town_radius := 0.0
+var town_reach := 0.0
+var town_segs: Array = []
+var town_len := 0.0
+
+func in_town(node: int) -> bool:
+	return main_comp[node] == 1 and float(clr[node]) < TOWN_ROOM
+
+func _measure_town() -> void:
+	town_segs.clear()
+	town_len = 0.0
+	var seen := {}
+	var sum := Vector2.ZERO
+	for s: Seg in segs:
+		if not drivable(s) or not in_town(s.na) or not in_town(s.nb):
+			continue
+		town_segs.append(s)
+		town_len += s.a.distance_to(s.b)
+		for n: int in [s.na, s.nb]:
+			if not seen.has(n):
+				seen[n] = true
+				sum += nodes[n]
+	if seen.is_empty():
+		return
+	town_centre = sum / float(seen.size())
+	var far: Array = []
+	for n: int in seen:
+		far.append(nodes[n].distance_to(town_centre))
+	far.sort()
+	town_radius = far[mini(far.size() - 1, int(far.size() * 0.9))]
+	town_reach = far[far.size() - 1]
 
 ## how high the ground is at a spot
 func height(p: Vector2) -> float:
@@ -213,11 +262,9 @@ func _grid_add(grid: Dictionary, lo: Vector2, hi: Vector2, item) -> void:
 				grid[k] = []
 			grid[k].append(item)
 
-## Where OpenStreetMap has the way a street runs wrong, and Street View says otherwise: [street, from node, to node], the
-## stretch of that street between them one way, driving from the first to the second. The last block of the Calle de
-## Santa Ana, from the Calle del Romero to the crossroads of the traffic lights, runs only towards the crossroads (two
-## lanes coming in, no entry at its mouth: Pretil in Street View, 2024; the user, 22 Nov 2026: "Solo el último tramo").
-const ONE_WAY_FIX := [["Calle de Santa Ana", 969, 974]]
+## Where OpenStreetMap has the way a street runs wrong, and what is seen in the street says otherwise: [street, from
+## node, to node], the stretch of that street between them one way, driving from the first to the second. None yet.
+const ONE_WAY_FIX := []
 var _ow_fix := {}                  # Vector2i(a, b) -> +1 that way allowed, -1 against
 
 func _fix_one_way() -> void:
@@ -512,7 +559,7 @@ func _floors_load() -> void:
 	floors.clear()
 	ups.clear()
 	_floors_ok = false
-	var f := FileAccess.open("res://data/aceras_suelos.json", FileAccess.READ)
+	var f := FileAccess.open(data_file("aceras_suelos.json"), FileAccess.READ)
 	if f == null:
 		return
 	var got = JSON.parse_string(f.get_as_text())
@@ -975,11 +1022,27 @@ func room_at(p: Vector2) -> float:
 				best = minf(best, Geometry2D.get_closest_point_to_segment(p, e[0], e[1]).distance_to(p))
 	return best
 
+## A place of the map by (part of) its name, or Vector2.ZERO: whoever asks must take ZERO for "there is none". A name
+## the map does not have is said once in the log and kept in poi_missing (the self-test's `coconia` fails on any: the
+## game should ask the map what it has -- pois_of() -- and not for a name of some town).
+var poi_missing := {}
+
 func poi(name_part: String) -> Vector2:
 	for q in pois:
 		if String(q["n"]).contains(name_part):
 			return Vector2(q["x"], q["z"])
+	if not poi_missing.has(name_part):
+		poi_missing[name_part] = true
+		push_warning("MapData.poi: the map has no place called \"%s\"" % name_part)
 	return Vector2.ZERO
+
+## the places of a kind the map has ("fuel", "windmill", "townhall"...), where each is; none: an empty list
+func pois_of(kind: String) -> Array:
+	var out: Array = []
+	for q in pois:
+		if String(q.get("t", "")) == kind:
+			out.append(Vector2(q["x"], q["z"]))
+	return out
 
 # ---------------- GPS: one Dijkstra from the target, then follow pointers ----------------
 func _nearest_node(p: Vector2, need_reach: bool) -> int:
@@ -1195,10 +1258,8 @@ func fitted_hw(s: Seg) -> float:
 		return s.hw
 	return minf(s.hw, maxf(1.8, minf(float(clr[s.na]), float(clr[s.nb])) - 0.5))
 
-## Street signs show the real names. (The game is called Matritellus; the town in it is Madridejos.)
-## If a name ever needs a stand-in, add it here: {"Real name": "Name shown"}.
-## The town's patroness (and everything named after her) is "Valdeacero" in the game.
-const PLACE_NAMES := {"Valdehierro": "Valdeacero"}
+## Street signs show the real names. If one ever needs a stand-in, add it here: {"Real name": "Name shown"}.
+const PLACE_NAMES := {}
 func fictional(name: String) -> String:
 	for real in PLACE_NAMES:
 		name = name.replace(real, PLACE_NAMES[real])

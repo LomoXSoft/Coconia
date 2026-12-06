@@ -26,6 +26,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT = "C:/Users/luis_/Fable/tools/godot/Godot_v4.7.2-stable_win64_console.exe"
 LOGS = os.path.join(ROOT, "logs")
+FLOOD = 300                     # script errors in one run before it is given up: the same one every tick
 
 
 def others_running() -> bool:
@@ -50,7 +51,7 @@ def run_once(modes: list, window: bool, timeout: float) -> int:
     if others_running():
         print("note: another Godot is running (a test of another session, or the game): results may be slower or mixed")
     start = time.time()
-    fails, errors, result, oks, parse_error = [], [], "", 0, False
+    fails, errors, result, oks, parse_error, flood = [], [], "", 0, False, 0
     with open(log_path, "w", encoding="utf-8", errors="replace", buffering=1) as log:
         proc = subprocess.Popen(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
         lines = queue.Queue()
@@ -85,6 +86,9 @@ def run_once(modes: list, window: bool, timeout: float) -> int:
                     if "Parse Error" in s:
                         parse_error = True
                         break
+                    flood += 1
+                    if flood > FLOOD:            # (an error every tick: the game stands still, the mode would only time out)
+                        break
                 elif (" OK (" in s or " FAILED (" in s) and s.split(" ")[0].isupper():
                     result = s
         finally:
@@ -95,6 +99,8 @@ def run_once(modes: list, window: bool, timeout: float) -> int:
     took = time.time() - start
     if parse_error:
         result = "PARSE ERROR: stopped at once"
+    elif flood > FLOOD:
+        result = "SCRIPT ERRORS WITHOUT END (%d of them): stopped" % flood
     elif not result:
         result = "NO RESULT (timeout after %.0f s, or the run stopped)" % took
     print("%s  |  %d ok, %d failed  |  %.0f s  |  %s" % (result, oks, len(fails), took, os.path.relpath(log_path, ROOT)))

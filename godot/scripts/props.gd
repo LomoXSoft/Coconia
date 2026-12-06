@@ -728,7 +728,6 @@ func _try_terraza(s, rng: RandomNumberGenerator, spacing: float) -> bool:
 ## and flaking, as if it had been there for years. Paint over another peña's and your own goes on in its place, fresh.
 const TAGS_EACH := 10
 const TAG_REACH := 650.0                 # metres from the middle of the town, at most
-const TOWN := preload("res://scripts/limite.gd").CENTRE      # the middle of the town (where its buildings average out)
 const TAG_H := 1.7                       # how tall a logo is painted (less, if the wall is short)
 const TAG_FOOT := 0.55                   # how far off the ground it starts
 const TAG_SHADER := """
@@ -793,14 +792,9 @@ func _tag_keep_off() -> Array:
 		var u := _v2(h["u"])
 		var length := float(h.get("len", 10.0))
 		out.append([o + u * length / 2.0, length / 2.0 + 3.0])
-	if MapData.church.has("o"):
-		out.append([_v2(MapData.church["o"]), 45.0])
-	if MapData.townhall.has("m"):
-		out.append([_v2(MapData.townhall["m"]), 30.0])
-	if MapData.salud.has("o"):
-		out.append([_v2(MapData.salud["o"]), 45.0])
-	if MapData.coop.has("o"):
-		out.append([_v2(MapData.coop["o"]), 40.0])
+	for kind in ["place_of_worship", "townhall"]:       # (the landmarks the map knows of: no paint on the church or the town hall)
+		for q in MapData.pois_of(kind):
+			out.append([q, 40.0])
 	return out
 
 func _place_tags() -> void:
@@ -823,7 +817,7 @@ func _place_tags() -> void:
 			var a := Vector2(w[o], w[o + 1])
 			var b := Vector2(w[o + 2], w[o + 3])
 			var length := a.distance_to(b)
-			if length < 4.2 or float(w[o + 4]) < 3.0 or a.distance_to(TOWN) > TAG_REACH + 40.0:
+			if length < 4.2 or float(w[o + 4]) < 3.0 or a.distance_to(MapData.town_centre) > TAG_REACH + 40.0:
 				continue
 			var u := (b - a) / length
 			var n := Vector2(u.y, -u.x)                              # outwards (walls are baked counter-clockwise)
@@ -831,7 +825,7 @@ func _place_tags() -> void:
 			if best.is_empty():
 				continue
 			var at := a + u * float(best[0])
-			if at.distance_to(TOWN) > TAG_REACH:
+			if at.distance_to(MapData.town_centre) > TAG_REACH:
 				continue
 			if MapData.road_edge_dist(at + n * 2.5) > 2.5 or MapData.room_at(at + n * 1.2) < 0.9:
 				continue                                                 # must face a street you can stand in

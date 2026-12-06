@@ -135,7 +135,6 @@ func _call_tricornios(pp: Vector2) -> void:
 	Sfx.jingle([392, 392, 523, 392, 523, 659], 0.16)
 
 func _end_chase() -> void:
-	game.comunidad.add("com_escapes")             # (shaken off: the Comunidad's count)
 	reset()
 	game.hud.toast(Loc.t("t_lost"), 3.0)
 

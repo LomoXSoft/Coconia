@@ -154,7 +154,7 @@ func key_items() -> Array:
 		"key": true,
 	})
 	# The Agenda: Tía Paca's, from the first talk (comunidad.gd); used, it opens on its first page
-	if G.comunidad != null and G.comunidad.has_agenda():
+	if G.get("comunidad") != null and G.comunidad.has_agenda():
 		out.append({
 			"id": "agenda",
 			"icon": "agenda",
@@ -195,7 +195,7 @@ func key_items() -> Array:
 			"key": true,
 		})
 	# Tokken 9 posters
-	if G.recress != null and G.recress.stage() == "carteles":
+	if G.get("recress") != null and G.recress.stage() == "carteles":
 		var left: int = maxi(1, G.recress.POSTERS - (G.recress.st.get("posters", []) as Array).size())
 		out.append({
 			"id": "carteles",

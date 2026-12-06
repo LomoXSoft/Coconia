@@ -19,11 +19,8 @@ func run(t) -> void:
 	T = t
 	g = t.g
 	for i in range(3):                           # (no saves of an earlier run: the first slot is ours)
-		for free in [true, false]:
-			g.chavisca = free
-			if FileAccess.file_exists(g._slot_path(i)):
-				DirAccess.remove_absolute(g._slot_path(i))
-	g.chavisca = false
+		if FileAccess.file_exists(g._slot_path(i)):
+			DirAccess.remove_absolute(g._slot_path(i))
 	await _new_game()
 	if not (g.phase in ["play", "free"]):
 		return

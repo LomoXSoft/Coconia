@@ -976,7 +976,7 @@ func _tick_slot(s: Dictionary, dt: float, show_ui: bool, frozen: bool) -> void:
 		if horn_pressed:
 			Sfx.horn_down(sc.kind)
 			get_tree().create_timer(0.18).timeout.connect(Sfx.horn_up)
-		if interact_pressed and not (G.xandro != null and G.xandro.running() and G.side.get("stage", "") == "countdown"):
+		if interact_pressed and not (G.get("xandro") != null and G.xandro.running() and G.side.get("stage", "") == "countdown"):
 			_exit_car(s)
 	elif sp != null:
 		ch.p = sp.p
@@ -1162,7 +1162,7 @@ func _exit_passenger(s: Dictionary) -> void:
 	Sfx.beep(140.0, 0.08)
 
 func _drive_slot_car(s: Dictionary, c, dt: float, thr: float, steer: float, hand: bool) -> void:
-	if G.xandro != null and G.xandro.countdown_hold(c, thr):
+	if G.get("xandro") != null and G.xandro.countdown_hold(c, thr):
 		c.drive(0.0, 0.0, true, true, dt)
 		return
 	var on_road: bool = MapData.road_edge_dist(c.p) < 1.6

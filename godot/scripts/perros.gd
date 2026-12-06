@@ -22,7 +22,7 @@ const VET_BUY_REACH := 2.25
 ## the dispenser on its counter, world.veterinario.dentro.galletas (Pretil's veterinario_dentro.gd), bought only while
 ## you are in that set. So with the clinic shut there are none there. (Its pavement spot, by the door, went: it was
 ## 0.7 m from the green arrow in, and "Entrar" and "Comprar" would have shared the button.)
-const VET_SPOTS := [Vector2(74.9, -328.4)]
+const VET_SPOTS := []           # (where a vet sells them at the door: none in the map yet)
 
 ## the clinic's inside (null on a map without it)
 func _vet_inside():
@@ -248,8 +248,6 @@ func rodolfo_act() -> String:
 		G.folk.add(RODOLFO, RODOLFO_HELLO)
 	elif what == "biscuit":
 		G.folk.add(RODOLFO, RODOLFO_BISCUIT)
-	if what == "hello" or what == "biscuit":
-		G.comunidad.meet(RODOLFO)                 # (his hello is his talk: in the Comunidad, comunidad.gd)
 	return what
 
 ## two little barks, a hop on his stool and a heart over his head
@@ -787,7 +785,7 @@ func _witness(p: Vector2, reach: float, key: String) -> void:
 func _count(stat: String, at: int, news: String) -> void:
 	var k: int = int(G.stats.get(stat, 0)) + 1
 	G.stats[stat] = k
-	if k == at and G.chismes != null:
+	if k == at and G.get("chismes") != null:
 		G.chismes.mission_over(news)
 
 ## check if a moving car hits or nudges any dog (called for the player's car and duty vehicles)

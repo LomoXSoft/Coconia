@@ -323,11 +323,10 @@ func one_way_ok(a: int, b: int) -> bool:
 		return true
 	return a < b
 
-## The story starts on foot in the Calle de Alemania, Tía Paca's car at the door: until that first talk with her is
-## over nobody drives down that street (no car comes out of nowhere through the scene, or through hers).
-const QUIET_STREET := "Calle de Alemania"
-func quiet(s) -> bool:
-	return s != null and game.si <= 0 and String(s.road["n"]) == QUIET_STREET
+## a street the traffic keeps out of for now (Matritellus kept the one its story opens in clear until the first talk
+## was over; with no story, none)
+func quiet(_s) -> bool:
+	return false
 
 func _spawn(pp: Vector2) -> void:
 	var centre := pp

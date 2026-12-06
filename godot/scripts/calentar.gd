@@ -137,12 +137,7 @@ func _hud() -> void:
 
 ## the camera over the town: the flyover's places and a ring of streets round them
 func _fly(start: Vector2, frames := 3, ring_step := 1) -> void:
-	var spots: Array = []
-	for name in ["Plaza del Ayuntamiento", "Molino"]:
-		var p: Vector2 = MapData.poi(name)
-		if p != Vector2.ZERO:
-			spots.append(p)
-	spots.append(start)
+	var spots: Array = [MapData.town_centre, start]
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	for k in range(0, 8, ring_step):
