@@ -1,5 +1,8 @@
-"""Draws the Matritellus crest (our own design: a towerless castle wall and a palm tree) and writes
-godot/icon.png (512), godot/assets/logo.png (1024) and godot/icon.ico (for Windows installers/executables).
+"""Draws the Coconia crest and writes godot/icon.png (512), godot/assets/logo.png (1024) and godot/icon.ico.
+
+Our own drawing, in the style of the Matritellus crest (ink outline, gold border, flat warm colours, the name on a
+ribbon), of what the crest of Camuñas carries: the eight-pointed cross, the horned mask of the Pecados and the
+saffron flowers at the foot. The real one (referencias/camunas/escudo_real.png) is only the reference.
 
   pip install pillow
   python tools/make_logo.py
@@ -14,15 +17,17 @@ img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
 d = ImageDraw.Draw(img)
 def P(x, y): return (x * S, y * S)
 def poly(pts, **kw): d.polygon([P(*p) for p in pts], **kw)
-def rect(x0, y0, x1, y1, **kw): d.rectangle([P(x0, y0), P(x1, y1)], **kw)
 
-INK = (62, 42, 28, 255); GOLD = (232, 178, 58, 255); TERRA = (201, 96, 58, 255); STONE = (245, 232, 200, 255)
-SKY = (120, 186, 226, 255); GRASS = (104, 168, 84, 255); TRUNK = (138, 96, 56, 255); LEAF = (58, 140, 78, 255)
+INK = (62, 42, 28, 255); GOLD = (232, 178, 58, 255); STONE = (245, 232, 200, 255)
+RED = (196, 66, 50, 255); STRAW = (247, 214, 108, 255); SKY = (120, 186, 226, 255)
+SILVER = (244, 242, 234, 255); SHADE = (203, 206, 210, 255)
+MASK = (214, 62, 46, 255); BEAD = (252, 250, 244, 255)
+PETAL = (150, 104, 196, 255); PETAL_D = (116, 76, 164, 255); THREAD = (226, 74, 40, 255); LEAF = (58, 140, 78, 255)
 
-# --- shield outline: flat top, straight sides, rounded point ---
+# --- shield outline: flat top, straight sides, rounded point (the same one as Matritellus's) ---
 def shield(inset):
     pts = [(152 + inset, 96 + inset), (872 - inset, 96 + inset), (872 - inset, 520)]
-    for i in range(0, 41):      # right curve down to the tip
+    for i in range(0, 41):
         t = i / 40
         pts.append((512 + (360 - inset) * math.cos(t * math.pi / 2), 520 + (340 - inset) * math.sin(t * math.pi / 2)))
     for i in range(40, -1, -1):
@@ -33,60 +38,98 @@ def shield(inset):
 
 poly(shield(-14), fill=INK)
 poly(shield(0), fill=GOLD)
+poly(shield(21), fill=INK)                                  # a thin ink line, so the straw half does not melt into the gold
 mask = Image.new('L', (W, W), 0)
-ImageDraw.Draw(mask).polygon([P(*p) for p in shield(26)], fill=255)
+ImageDraw.Draw(mask).polygon([P(*p) for p in shield(27)], fill=255)
 field = Image.new('RGBA', (W, W), (0, 0, 0, 0))
 f = ImageDraw.Draw(field)
-f.rectangle([P(0, 0), P(512, 1024)], fill=TERRA)          # left: terracotta
-f.rectangle([P(512, 0), P(1024, 1024)], fill=SKY)         # right: sky
-f.rectangle([P(512, 610), P(1024, 1024)], fill=GRASS)     # ground under the palm
+def fpoly(pts, col): f.polygon([P(*p) for p in pts], fill=col)
+def fline(a, b, col, w): f.line([P(*a), P(*b)], fill=col, width=int(w * S))
+def fdot(x, y, r, col): f.ellipse([P(x - r, y - r), P(x + r, y + r)], fill=col)
 
-# --- left: a castle wall with battlements and a gate, and no tower ---
-def fr(x0, y0, x1, y1, col): f.rectangle([P(x0, y0), P(x1, y1)], fill=col)
-fr(214, 420, 478, 640, STONE)
-for i in range(5):
-    fr(214 + i * 58, 372, 214 + i * 58 + 34, 424, STONE)
-for row in range(5):                                        # stone courses
-    y = 452 + row * 40
-    f.line([P(214, y), P(478, y)], fill=(200, 180, 140, 255), width=4 * S)
-    for k in range(6):
-        x = 214 + k * 52 + (26 if row % 2 else 0)
-        if 214 < x < 478:
-            f.line([P(x, y), P(x, y + 40)], fill=(200, 180, 140, 255), width=4 * S)
-f.pieslice([P(306, 510), P(386, 590)], 180, 360, fill=INK)  # arched gate
-fr(306, 550, 386, 640, INK)
-fr(244, 470, 266, 512, INK); fr(426, 470, 448, 512, INK)    # arrow slits
+f.rectangle([P(0, 0), P(512, 1024)], fill=RED)             # left: red
+f.rectangle([P(512, 0), P(1024, 1024)], fill=STRAW)        # right: straw yellow
 
-# --- right: a palm tree ---
-trunk = []
-for i in range(0, 21):
-    t = i / 20
-    trunk.append((690 + 40 * math.sin(t * 1.4) - 16 * (1 - t * 0.5), 640 - t * 250))
-for i in range(20, -1, -1):
-    t = i / 20
-    trunk.append((690 + 40 * math.sin(t * 1.4) + 16 * (1 - t * 0.5), 640 - t * 250))
-f.polygon([P(*p) for p in trunk], fill=TRUNK)
-for k in range(9):                                          # rings on the trunk
-    t = (k + 0.5) / 9
-    x = 690 + 40 * math.sin(t * 1.4); y = 640 - t * 250
-    f.line([P(x - 14, y), P(x + 14, y - 5)], fill=(104, 70, 40, 255), width=4 * S)
-cx, cy = 690 + 40 * math.sin(1.4), 390
-for ang, length in [(-165, 150), (-135, 170), (-100, 160), (-70, 165), (-40, 170), (-12, 150), (165, 120), (18, 120)]:
+# --- the foot: a blue point rising between the two halves ---
+APEX = (512, 596)
+def foot_side(sign):
+    return [(512 + sign * 400 * t, APEX[1] + 300 * t ** 1.55) for t in [i / 30 for i in range(31)]]
+left, right = foot_side(-1), foot_side(1)
+fpoly(left[::-1] + right + [(1024, 1024), (0, 1024)], SKY)
+
+# --- left: the eight-pointed cross, each arm with a lit and a shaded half ---
+CX, CY, R = 345, 372, 146
+def arm(a):
+    ca, sa = math.cos(a), math.sin(a)
+    def tp(u, v): return (CX + u * ca - v * sa, CY + u * sa + v * ca)   # u along the arm, v across it
+    tip_l, tip_r, notch = tp(R, -R * 0.40), tp(R, R * 0.40), tp(R * 0.70, 0)
+    fpoly([(CX, CY), tip_l, notch], SILVER)
+    fpoly([(CX, CY), notch, tip_r], SHADE)
+for k in range(4):
+    arm(math.radians(-90 + 90 * k))
+
+# --- right: the horned mask ---
+MX, MY = 692, 400
+horns = Image.new('L', (W, W), 0)
+h = ImageDraw.Draw(horns)
+h.ellipse([P(MX - 118, 168), P(MX + 118, 404)], fill=255)   # a crescent open to the sky
+h.ellipse([P(MX - 86, 120), P(MX + 86, 322)], fill=0)
+h.rectangle([P(MX - 40, 120), P(MX + 40, 250)], fill=0)
+field.paste(Image.new('RGBA', (W, W), INK), (0, 0), horns)
+for sgn in (-1, 1):                                         # beads up each horn
+    for a, r in ((187, 7.5), (168, 8), (150, 8)):
+        ang = math.radians(a)
+        x = MX + sgn * abs(math.cos(ang)) * 102
+        y = 286 - math.sin(ang) * 108 if a < 180 else 286 + abs(math.sin(ang)) * 108
+        fdot(x, y, r, BEAD)
+f.ellipse([P(MX - 102, MY - 122), P(MX + 102, MY + 142)], fill=INK)       # the fringe round the face
+f.ellipse([P(MX - 84, MY - 78), P(MX + 84, MY + 98)], fill=MASK)          # the face
+for a in list(range(-130, -49, 16)) + list(range(50, 131, 16)):           # beads on the fringe, brow and chin
+    ang = math.radians(a)
+    fdot(MX + math.cos(ang) * 78, MY + 10 + math.sin(ang) * 113, 8.5, BEAD)
+for sgn in (-1, 1):                                         # eyes
+    fdot(MX + sgn * 36, MY - 22, 23, INK)
+    fdot(MX + sgn * 36 - 7, MY - 30, 6, BEAD)
+f.rounded_rectangle([P(MX - 11, MY - 34), P(MX + 11, MY + 34)], radius=9 * S, outline=INK, width=7 * S)   # the long nose
+f.rectangle([P(MX - 11, MY - 40), P(MX + 11, MY - 22)], fill=MASK)        # open at the top, between the eyes
+f.chord([P(MX - 50, MY + 18), P(MX + 50, MY + 82)], 0, 180, fill=INK)     # a wide grin
+fpoly([(MX - 26, MY + 50), (MX - 14, MY + 50), (MX - 20, MY + 64)], BEAD) # two fangs
+fpoly([(MX + 14, MY + 50), (MX + 26, MY + 50), (MX + 20, MY + 64)], BEAD)
+
+# --- the foot: saffron flowers, lilac with their three red threads ---
+ROOT = (512, 836)
+def blade(a, length, col, w):
+    fline(ROOT, (ROOT[0] + math.cos(a) * length, ROOT[1] + math.sin(a) * length), col, w)
+def petal(x, y, a, length, half, col):
+    ca, sa = math.cos(a), math.sin(a)
     pts = []
-    a = math.radians(ang)
-    for i in range(0, 13):                                  # a drooping frond
-        t = i / 12
-        x = cx + math.cos(a) * length * t
-        y = cy + math.sin(a) * length * t + 90 * t * t
-        pts.append((x, y))
-    for i, (x, y) in enumerate(pts[:-1]):
-        w = int((26 - i * 1.8) * S)
-        f.line([P(x, y), P(*pts[i + 1])], fill=LEAF, width=max(w, 4 * S))
-        f.ellipse([P(x - w / S / 2, y - w / S / 2), P(x + w / S / 2, y + w / S / 2)], fill=LEAF)
-for ox, oy in [(-10, 14), (12, 18), (2, 30)]:               # dates
-    f.ellipse([P(cx + ox - 11, cy + oy - 11), P(cx + ox + 11, cy + oy + 11)], fill=(120, 72, 36, 255))
+    for i in range(0, 25):                                   # a pointed leaf shape
+        t = i / 24
+        v = half * math.sin(t * math.pi) ** 0.8 * (1 - 0.35 * t)
+        pts.append((t * length, v))
+    pts += [(u, -v) for u, v in pts[::-1]]
+    fpoly([(x + u * ca - v * sa, y + u * sa + v * ca) for u, v in pts], col)
+def flower(a, stem, size):
+    x, y = ROOT[0] + math.cos(a) * stem, ROOT[1] + math.sin(a) * stem
+    fline(ROOT, (x, y), LEAF, 7)
+    for da in (-0.52, 0.52):
+        petal(x, y, a + da, size, size * 0.30, PETAL_D)
+    for da in (-0.22, 0.0, 0.22):
+        tx, ty = x + math.cos(a + da) * size * 1.16, y + math.sin(a + da) * size * 1.16
+        fline((x, y), (tx, ty), THREAD, 6)
+        fdot(tx, ty, 5, THREAD)
+    petal(x, y, a, size * 0.84, size * 0.30, PETAL)
+for deg, length in ((-158, 150), (-22, 150), (-124, 120), (-56, 120)):   # leaves first, behind
+    blade(math.radians(deg), length * 0.55, LEAF, 6)
+for deg, stem, size in ((-141, 128, 62), (-39, 128, 62), (-116, 108, 66), (-64, 108, 66), (-90, 96, 72)):
+    flower(math.radians(deg), stem, size)
+f.pieslice([P(ROOT[0] - 34, ROOT[1] - 16), P(ROOT[0] + 34, ROOT[1] + 30)], 180, 360, fill=LEAF)   # the tuft they grow from
 
-f.line([P(512, 96), P(512, 880)], fill=GOLD, width=10 * S)  # the pale between the two halves
+# --- gold lines between the three parts ---
+fline((512, 90), APEX, GOLD, 10)
+for side in (left, right):
+    f.line([P(*p) for p in side], fill=GOLD, width=10 * S, joint='curve')
+fdot(APEX[0], APEX[1], 5, GOLD)
 img.paste(field, (0, 0), mask)
 
 # --- ribbon with the name ---
@@ -98,7 +141,7 @@ for name in ('arialbd.ttf', 'segoeuib.ttf', 'DejaVuSans-Bold.ttf'):
         font = ImageFont.truetype(name, 62 * S); break
     except OSError:
         pass
-txt = 'MATRITELLUS'
+txt = 'COCONIA'
 if font:
     box = d.textbbox((0, 0), txt, font=font)
     d.text(((W - (box[2] - box[0])) / 2 - box[0], 901 * S - (box[3] - box[1]) / 2 - box[1]), txt, font=font, fill=INK)
