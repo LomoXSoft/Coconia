@@ -1,0 +1,1 @@
+bus.glb  "Bus" by Poly by Google  --  CC-BY 3.0 (attribution required)  --  https://poly.pizza/m/4CPpvEmrMoF  --  downloaded 2026-11-28 from Poly Pizza  --  used for: the two coaches parked at the bus station (estacion.gd), lettered "SUMAR" and "BOLSA" (made-up names); bus_bolsa.png is its palette with the white turned blue (tools/estacion/autocar.py)

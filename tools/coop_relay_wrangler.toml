@@ -1,0 +1,17 @@
+name = "matritellus-coop-relay"
+main = "coop_relay_worker.js"
+compatibility_date = "2026-12-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

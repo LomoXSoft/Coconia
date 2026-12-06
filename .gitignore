@@ -1,0 +1,32 @@
+# Godot's own cache and imports (rebuilt on opening the project)
+godot/.godot/
+# pictures the self-test takes
+godot/shots/
+# built games and installers (they go up as release files, not in the history)
+dist/
+# walk-through videos: too big for GitHub (over 100 MB)
+*.mp4
+# packed videos for the social networks: the same (over 100 MB)
+*.rar
+# Python
+__pycache__/
+*.pyc
+# this machine's own settings
+.claude/settings.local.json
+# self-test logs (tools/run_tests.py)
+logs/
+# the trailer's song (a WAV of a real song, 28 MB: kept on this machine only)
+trailer song/
+# work files of this machine's helpers: never in the public history (the user, 5 Dec 2026)
+agente/
+tools/agente_noche.ps1
+tools/claude_api.ps1
+tools/claude_chat.ps1
+godot/scripts/audit_clip.gd
+godot/scripts/audit_clip.gd.uid
+godot/scripts/xandro.gd.uid
+# the caches a package brings made (tools/caches_envio.py, made again for each package)
+godot/envio/
+# Texturas' aerial photos and review pictures of the planting grids (tools/campo/rejillas.py fetches/makes them again)
+tools/campo/ign/
+tools/campo/ver_*.jpg

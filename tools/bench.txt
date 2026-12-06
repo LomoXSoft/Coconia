@@ -1,0 +1,31 @@
+Matritellus bench · AMD Radeon RX 9060 XT · Intel(R) Core(TM) i7-10700F CPU @ 2.90GHz · drawn at 1280 x 720 · MSAA 4x
+(view: on foot in the Plaza del Ayuntamiento, midday; 254 neighbours, 89 parked cars, 509 lanterns)
+as the game is                       100.0 fps   10.00 ms/frame | script 13.82 ms  physics tick  7.83 ms | render cpu  2.49 ms  gpu  6.31 ms |  1821 draw calls    2062 objects  14.21 M tris
+    neighbours (_update_npcs)               0.608 ms a call
+      of which keeping them apart           0.117 ms a call
+    traffic (tick)                          0.161 ms a call
+    police (tick, no chase)                 0.001 ms a call
+    tow truck (tick)                        0.001 ms a call
+    sky (clouds, birds)                     0.076 ms a call
+    lanterns (tick)                         0.009 ms a call
+    light of day (_apply_sky)               0.083 ms a call
+    what is near me (_find_interaction)     0.317 ms a call
+    GPS (update_route)                      0.000 ms a call
+    sound (_update_audio)                   0.011 ms a call
+    camera (_update_camera)                 0.015 ms a call
+    garages, door, gate                     0.004 ms a call
+no ink outline                       100.8 fps    9.93 ms/frame | script 120.36 ms  physics tick  6.62 ms | render cpu  2.47 ms  gpu  6.33 ms |  1838 draw calls    2084 objects  14.24 M tris
+no SSAO (contact shadows)             96.9 fps   10.32 ms/frame | script  9.77 ms  physics tick  8.58 ms | render cpu  2.50 ms  gpu  6.30 ms |  1842 draw calls    2088 objects  14.23 M tris
+no glow                               90.6 fps   11.03 ms/frame | script  8.21 ms  physics tick  9.88 ms | render cpu  2.55 ms  gpu  6.32 ms |  1857 draw calls    2099 objects  14.24 M tris
+no sun shadows                       112.2 fps    8.91 ms/frame | script  7.87 ms  physics tick 28.32 ms | render cpu  1.88 ms  gpu  4.73 ms |   819 draw calls    1009 objects   4.70 M tris
+no MSAA (it is 4x)                    91.4 fps   10.94 ms/frame | script 48.00 ms  physics tick  8.96 ms | render cpu  2.57 ms  gpu  6.02 ms |  1782 draw calls    2023 objects  14.20 M tris
+3D at half resolution                 94.8 fps   10.55 ms/frame | script  7.38 ms  physics tick 11.04 ms | render cpu  2.53 ms  gpu  5.70 ms |  1784 draw calls    2026 objects  14.23 M tris
+no HUD at all                         99.1 fps   10.09 ms/frame | script  7.77 ms  physics tick  7.45 ms | render cpu  2.38 ms  gpu  6.39 ms |  1740 draw calls    1812 objects  14.26 M tris
+no minimap                            98.8 fps   10.12 ms/frame | script  8.70 ms  physics tick  7.99 ms | render cpu  2.54 ms  gpu  6.38 ms |  1872 draw calls    1946 objects  14.28 M tris
+no clouds, birds, stars               95.5 fps   10.47 ms/frame | script  7.29 ms  physics tick  7.72 ms | render cpu  2.57 ms  gpu  6.38 ms |  1881 draw calls    2123 objects  14.21 M tris
+at night (lanterns, windows)          85.5 fps   11.70 ms/frame | script 22.12 ms  physics tick  7.34 ms | render cpu  2.92 ms  gpu  6.85 ms |  2210 draw calls    2637 objects  15.04 M tris
+- neighbours gone                    102.6 fps    9.74 ms/frame | script 14.12 ms  physics tick  7.12 ms | render cpu  2.49 ms  gpu  6.15 ms |  1794 draw calls    2204 objects  14.19 M tris
+- and no traffic                     139.9 fps    7.15 ms/frame | script 12.18 ms  physics tick  5.60 ms | render cpu  2.25 ms  gpu  4.80 ms |  1746 draw calls    1987 objects  14.18 M tris
+- and no parked cars                 148.7 fps    6.72 ms/frame | script 28.65 ms  physics tick  5.04 ms | render cpu  2.10 ms  gpu  4.65 ms |  1607 draw calls    1844 objects  14.15 M tris
+- and no outline/SSAO/glow/MSAA      155.4 fps    6.43 ms/frame | script 11.78 ms  physics tick  4.77 ms | render cpu  1.95 ms  gpu  4.15 ms |  1603 draw calls    1840 objects  14.14 M tris
+- and no shadows                     194.7 fps    5.14 ms/frame | script  9.09 ms  physics tick  4.67 ms | render cpu  1.47 ms  gpu  3.18 ms |   712 draw calls     897 objects   4.67 M tris

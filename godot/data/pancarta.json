@@ -1,0 +1,14 @@
+{
+  "nota": "Las pancartas de fiestas del pueblo (pancarta.gd). Lo que dicen y sus colores valen para TODAS: se cambia aquí una vez. Para un evento, en el juego: Pancarta.cambiar([...]). Sitios: dónde cuelga cada una (en el pueblo); la de la estación de autobuses va en estacion.gd.",
+  "lineas": [
+    {"texto": "JORNADAS DEL AZAFRÁN", "color": "6a2c8e"},
+    {"texto": "MADRIDEJOS · LA MANCHA", "color": "5a2410"}
+  ],
+  "tela": [0.93, 0.56, 0.16],
+  "sitios": [
+    {"donde": "Calle del Salvador, en la boca de la Calle de Cervantes: de la esquina de cervantes_2 a la fachada de la casa 13 (salvador_13)",
+     "a": [-40.81, 12.05], "b": [-35.70, 6.44], "ancho": 5.2, "alto": 4.3, "anclas": [5.9, 5.2]},
+    {"donde": "Calle de Santa Ana, pasado el bar del cartel de cerveza (acera sur, stana_28): de un poste de hierro en la acera sur a la fachada de stana_43, enfrente",
+     "a": [283.14, 112.92], "b": [285.40, 104.77], "ancho": 4.0, "alto": 4.6, "anclas": [6.6, 6.4], "postes": [true, false]}
+  ]
+}

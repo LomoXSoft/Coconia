@@ -1,0 +1,1 @@
+cocker.glb: el cocker spaniel del mostrador de la Clínica Veterinaria Matritellus, generado en Blender por tools/make_cocker.py a partir de godot/assets/ajedrez/perro.glb ("Shiba Inu" de Quaternius, CC0, https://poly.pizza/m/y4wdQpg767): la raza deformada sobre la malla y una animación propia ("Mostrador").
