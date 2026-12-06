@@ -6,7 +6,8 @@ extends Node
 ## it would join here, in _more.)
 
 const BEYOND := 300.0                    # metres past the town's farthest street with houses (MapData.town_centre and
-                                         # town_reach: the circle is the town's own, whatever town is baked)
+                                         # town_reach: the circle is the town's own, whatever town is baked) -- or past
+                                         # its farthest fuel station or garage, where you go to mend the car (`reach`)
 const EDGE := 80.0                       # ...and never past the end of the built map: out this far short of its edge
 const WARN := 30.0                       # seconds to turn back
 const EVERY := 30.0                      # seconds out, the chase on, for each new car and the next 5 %
@@ -19,11 +20,17 @@ var hunting := false                      # past the count-down: the chase it se
 var added := 0                            # cars added to that chase since it began
 var _more_t := EVERY
 
+var reach := 0.0                          # how far from the middle of the town the circle is measured from
+
 func setup(game) -> void:
 	G = game
+	reach = MapData.town_reach
+	for kind in ["fuel", "car_repair"]:      # (a station out on the road is still somewhere to go: props.gd _place_repairs)
+		for q in MapData.pois_of(kind):
+			reach = maxf(reach, (q as Vector2).distance_to(MapData.town_centre))
 
 func outside(p: Vector2) -> bool:
-	return p.distance_to(MapData.town_centre) > MapData.town_reach + BEYOND or p.x < MapData.xmin + EDGE or p.x > MapData.xmax - EDGE \
+	return p.distance_to(MapData.town_centre) > reach + BEYOND or p.x < MapData.xmin + EDGE or p.x > MapData.xmax - EDGE \
 		or p.y < MapData.zmin + EDGE or p.y > MapData.zmax - EDGE
 
 ## call every physics tick while in the world; `frozen`: talking, a menu, a scene (the clock stops)

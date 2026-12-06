@@ -556,6 +556,11 @@ func slabs_add(mesh: Mesh, xf: Transform3D) -> void:
 					cell.append(t)
 					_slab_cells[key] = cell
 
+## the houses built by hand have pavements of their own, and theirs are not known yet (lotes.gd tells of them as it
+## places them): till then nobody is set down. A town with no such house has nothing to wait for.
+func _no_slabs() -> bool:
+	return _slab_v.is_empty() and not houses.is_empty()
+
 func slab_count() -> int:
 	return _slab_v.size() / 3
 
@@ -605,7 +610,7 @@ const DRAWN_CELL := 0.5
 var _drawn_memo := {}
 
 func drawn_depth(p: Vector2) -> float:
-	if built_roots.is_empty() or floors_off or not _floors_ok or _slab_v.is_empty():
+	if built_roots.is_empty() or floors_off or not _floors_ok or _no_slabs():
 		return 0.0
 	_built_check()
 	var key := Vector2i(floori(p.x / DRAWN_CELL), floori(p.y / DRAWN_CELL))
@@ -747,7 +752,7 @@ func sunk(p: Vector2, plain := false) -> float:
 		return 0.0
 	var k := minf(1.0, minf(off, inside) / SUNK_RAMP)
 	if not plain:
-		if floors_off or not _floors_ok or _slab_v.is_empty() or floors.has(Vector2i(floori(p.x / FLOOR_CELL), floori(p.y / FLOOR_CELL))):
+		if floors_off or not _floors_ok or _no_slabs() or floors.has(Vector2i(floori(p.x / FLOOR_CELL), floori(p.y / FLOOR_CELL))):
 			return 0.0
 		if on_deck(p):           # (a deck laid over the pavement's sheet -- Pretil's strip by the mural, 5 Dec 2026 --: foot() stands people on it)
 			return 0.0

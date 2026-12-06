@@ -261,7 +261,8 @@ var padron                      # the Padrón Municipal after the creator: your 
 var first_person := false       # (no longer: indoors it was through your own eyes until 16 Nov 2026; now a fixed camera, entradas.gd)
 var cine_lock := false          # a scene of a side mission is playing: your hands are off, the town goes on
 var comida                      # eating, and what comes of eating too much (comida.gd)
-var home_spot := Vector2.ZERO   # the pavement in front of your own door
+var home_spot := Vector2.ZERO   # the pavement you start on and come back to: in front of your own door, when a house is yours
+var home_door := false          # a house is yours (not yet: you start before the town hall, _pick_home; padron.gd hangs no tile)
 var vip                         # where the boxing is: a shop with a ring (none yet: Matritellus' vipshop.gd was the V.I.P.'s)
 var casa                        # inside your house: the bed and the wardrobe (casa_dentro.gd; off until a house is yours)
 var caballete                   # the easel with your peña's graffiti, by you in the creator (caballete.gd)
@@ -1808,26 +1809,27 @@ func _dress_flowers() -> void:
 		if is_instance_valid(f["node"]):
 			pickups.dress(f["node"])
 
-## The house you start at, until the user says which one is yours: by the map alone, with no street's name and no
-## coordinates. A stretch of a residential street of the town a car can use, 18 m or more of it, with the houses close
-## on it (3 to 7 m of room), the nearest there is to a third of the way out from the middle of the town.
+## Where a new game starts, and where you come back to while no house is yours (Luis, 6 Dec 2026: «De momento empezar
+## en el ayuntamiento»): the street before the town hall, by what the map says -- its "townhall" place, and the map's
+## origin when that lies at the hall (the bake of a town puts it at the middle of the hall's front). A map with no
+## town hall: the middle of its streets. "front" is the spot the street is before: you stand on its side of it.
 func _pick_home() -> Dictionary:
-	var ring: float = MapData.town_radius * 0.3
+	var at: Vector2 = MapData.town_centre
+	var halls: Array = MapData.pois_of("townhall")
+	if not halls.is_empty():
+		at = halls[0]
+		if at.length() < 40.0:
+			at = Vector2.ZERO
 	var best = null
 	var bd := 1e12
-	for s in MapData.town_segs:
-		if s.road["h"] != "residential" or s.a.distance_to(s.b) < 18.0:
-			continue
-		var room: float = float(MapData.clr[s.na])
-		if room < 3.0 or room > 7.0:
-			continue
-		var d: float = absf(((s.a + s.b) / 2.0).distance_to(MapData.town_centre) - ring)
+	for s in MapData.town_segs:                  # (a street cars use, with houses by it: the car left for you is parked on it)
+		var d: float = Geometry2D.get_closest_point_to_segment(at, s.a, s.b).distance_to(at)
 		if d < bd:
 			bd = d
 			best = s
-	if best == null:
-		return MapData.nearest_road(MapData.town_centre)
-	return MapData.nearest_road((best.a + best.b) / 2.0)
+	var road: Dictionary = MapData.nearest_road(Geometry2D.get_closest_point_to_segment(at, best.a, best.b) if best != null else at)
+	road["front"] = at
+	return road
 
 ## What the free mode needs and nothing else: you at your door, a car by it, the town's parked cars and its
 ## neighbours, and the engines that ask nothing of a place (dogs, the padrón, skids, the speed limit, pickups, the
@@ -1850,8 +1852,11 @@ func _setup_places_and_actors() -> void:
 	player.collision_mask = ON_FOOT_MASK
 	player.car_floor = car_floor_at              # (the player can stand on a car: chara.gd _stand)
 	var off: float = minf(_start["seg"].hw + 1.0, maxf(1.0, MapData.side_room(_start) - 0.7))
-	var home_side := 1.0                 # (the pavement on the side where the houses are nearer)
-	if MapData.room_at(_start["p"] - _perp(su) * off) < MapData.room_at(_start["p"] + _perp(su) * off):
+	var home_side := 1.0                 # (the pavement on the side of the place you start before; failing that, where the houses are nearer)
+	var front: Vector2 = _start.get("front", _start["p"])
+	if front.distance_to(_start["p"]) > 0.5:
+		home_side = 1.0 if (front - (_start["p"] as Vector2)).dot(_perp(su)) > 0.0 else -1.0
+	elif MapData.room_at(_start["p"] - _perp(su) * off) < MapData.room_at(_start["p"] + _perp(su) * off):
 		home_side = -1.0
 	player.p = _start["p"] + _perp(su) * home_side * off
 	_home_pavement = player.p
@@ -2052,7 +2057,7 @@ func _menu_page(id: String) -> Dictionary:
 			items.append({"text": Loc.t("m_howto"), "do": _goto.bind("howto")})
 			items.append({"text": Loc.t("m_credits"), "do": _goto.bind("credits")})
 			items.append({"text": Loc.t("m_quit"), "do": _quit_app})
-			return {"title": "", "sub": Loc.t("m_place"), "items": items, "foot": Loc.t("m_foot")}      # (no name on its plaque: it has just faded in and out over the town, the user, 14 Nov 2026)
+			return {"title": "", "sub": Loc.t("m_place"), "crest": true, "items": items, "foot": Loc.t("m_foot")}      # (no name on its plaque: it has just faded in and out over the town, the user, 14 Nov 2026)
 		"lang_pick":                             # a new install: which language (_pick_language)
 			var names := {"es": "Español (manchego)", "en": "English", "ja": "日本語"}
 			for code in Loc.LANGS:
@@ -2222,7 +2227,7 @@ func _menu_page(id: String) -> Dictionary:
 			for line in Loc.t("credits"):
 				items.append(_plain(line, 16))
 			items.append(back)
-			return {"title": Loc.t("credits_title"), "items": items, "back": "main"}
+			return {"title": Loc.t("credits_title"), "crest": true, "items": items, "back": "main"}
 		"choice":
 			var opts: Array = _choice.get("options", [])
 			for k in range(opts.size()):
@@ -5346,7 +5351,7 @@ func faint_wake(told := "") -> void:
 	cam_pos = Vector3(player.p.x - sin(cam_yaw) * 5.0, MapData.height(player.p) + 3.0, player.p.y - cos(cam_yaw) * 5.0)
 	cam_look = MapData.at(player.p, 1.6)
 	if told == "":                               # (the faint's own word; the helicopter's says its own: rescate.gd)
-		hud.toast(Loc.t("t_faint_wake" if at == home_spot else "t_faint_salud"), 6.0)
+		hud.toast(Loc.t(("t_faint_wake" if home_door else "t_faint_hall") if at == home_spot else "t_faint_salud"), 6.0)
 		Sfx.jingle([392, 523, 659], 0.14)
 	elif told != "-":
 		hud.toast(told, 6.0)

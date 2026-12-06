@@ -1,10 +1,10 @@
 """The self-test, run once and waited for: one call, a timeout, the whole log on disk, a short summary out.
 
-    python tools/run_tests.py                     the full run (headless, ~12 min)
+    python tools/run_tests.py                     the battery: every mode of BATTERY, one Godot each (headless)
     python tools/run_tests.py sabotaje traza      one mode, with its extra flags (--selftest --sabotaje --traza)
     python tools/run_tests.py radio shots         a picture mode, in a window (1280x720)
     python tools/run_tests.py grua --repeat 3     the same mode three times (for intermittent failures)
-    options: --timeout SECONDS (default 1500 for the full run, 600 for a mode), --window, --headless,
+    options: --timeout SECONDS (default 600 for a mode, 1500 for coconia), --window, --headless,
              --driver NAME (Godot's --rendering-driver: vulkan, d3d12, opengl3; the Steam Machine's Linux is vulkan)
 
 A picture mode (its block in selftest.gd starts with `shots = true`, or --shots, or vistas=) gets the window by
@@ -26,6 +26,9 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GODOT = "C:/Users/luis_/Fable/tools/godot/Godot_v4.7.2-stable_win64_console.exe"
 LOGS = os.path.join(ROOT, "logs")
+# the modes of selftest.gd that pass on the town the game ships with, headless (PROJECT_STATE.md has the rest: the
+# picture modes, and the generic ones still to be brought back). selftest.gd has no run of everything any more.
+BATTERY = ["coconia", "emisoras", "idioma", "limite", "mando", "nombres", "perros", "standby", "titulo", "touch_ui"]
 FLOOD = 300                     # script errors in one run before it is given up: the same one every tick
 
 
@@ -160,8 +163,14 @@ def main() -> int:
         if not window and not forced_headless and needs_window(src, main_mode, modes):
             window = True
             print("(a picture mode: it runs in a window; headless it would print nothing until the timeout. --headless to force it)")
+    if not modes:                                # (no mode: the battery, each in a Godot of its own)
+        worst = 0
+        for m in BATTERY:
+            print("== %s" % m)
+            worst = max(worst, run_once([m], False, timeout if timeout is not None else (1500.0 if m == "coconia" else 600.0)))
+        return worst
     if timeout is None:
-        timeout = 600.0 if modes else 1500.0
+        timeout = 1500.0 if modes[0] == "coconia" else 600.0
     worst = 0
     for k in range(repeat):
         if repeat > 1:

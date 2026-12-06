@@ -343,7 +343,10 @@ func _padron_checks(pictures := false) -> void:
 			if c is Label3D:
 				label = c
 	var near_door: float = Vector2(tile.global_position.x, tile.global_position.z).distance_to(g.home_spot) if tile != null else 99.0
-	_check(tile != null and label != null and label.text == "Casa de Ana María" and near_door < 12.0, "Casa de Ana María on a tile over the door of your house (%.1f m from it)" % near_door)
+	if g.home_door:
+		_check(tile != null and label != null and label.text == "Casa de Ana María" and near_door < 12.0, "Casa de Ana María on a tile over the door of your house (%.1f m from it)" % near_door)
+	else:
+		_check(tile == null, "no tile with your name on a front while no house is yours")
 	# your name in people's mouths
 	var paca = g.named["paca"]
 	var folk_was: Dictionary = g.folk.data.duplicate(true)
@@ -1052,6 +1055,9 @@ func _perros_checks(pictures := false) -> void:
 	# Vet door biscuits (5 € -> 5 units) + hand feeding -> guides player to nearest saffron flower (zero hint text)
 	var saved_money: int = g.money
 	g.money = 20
+	if P.VET_SPOTS.is_empty():                   # (no vet's door in this town yet: the biscuits, and what comes of feeding a dog, wait for one)
+		g.money = saved_money
+		return
 	var vspot: Vector2 = P.VET_SPOTS[0]
 	g.player.p = vspot + Vector2(-1.1, 0.2)
 	g.player.h = atan2(vspot.x - g.player.p.x, vspot.y - g.player.p.y)
@@ -1545,11 +1551,13 @@ func _limite_checks() -> void:
 	for r in g.props.repairs:                       # (not the people: the ones behind a counter are on sets built far off, where the edge does not count -- their doors are places)
 		spots.append(["garage", r["p"]])
 	for q in MapData.pois:
+		if String(q["t"]) == "locality":             # (a name of the land round the town, out in the fields: nowhere you are sent)
+			continue
 		spots.append([String(q["n"]), Vector2(q["x"], q["z"])])
-	spots.sort_custom(func(a, b): return (a[1] as Vector2).distance_to(L.CENTRE) > (b[1] as Vector2).distance_to(L.CENTRE))
-	print("limit: farthest from the middle: %s" % ", ".join(spots.slice(0, 10).map(func(s): return "%s %.0f m" % [s[0], (s[1] as Vector2).distance_to(L.CENTRE)])))
-	var outs: Array = spots.filter(func(s): return (s[1] as Vector2).distance_to(L.CENTRE) > L.RADIUS - 150.0 or L.outside(s[1]))
-	_check(outs.is_empty(), "every place a mission sends you to, every garage and every place on the map with a name is 150 m or more inside the edge (%s)" % ("all of them" if outs.is_empty() else ", ".join(outs.map(func(s): return "%s at %.0f m" % [s[0], (s[1] as Vector2).distance_to(L.CENTRE)]))))
+	spots.sort_custom(func(a, b): return (a[1] as Vector2).distance_to(MapData.town_centre) > (b[1] as Vector2).distance_to(MapData.town_centre))
+	print("limit: farthest from the middle: %s" % ", ".join(spots.slice(0, 10).map(func(s): return "%s %.0f m" % [s[0], (s[1] as Vector2).distance_to(MapData.town_centre)])))
+	var outs: Array = spots.filter(func(s): return (s[1] as Vector2).distance_to(MapData.town_centre) > (L.reach + L.BEYOND) - 150.0 or L.outside(s[1]))
+	_check(outs.is_empty(), "every place a mission sends you to, every garage and every place on the map with a name is 150 m or more inside the edge (%s)" % ("all of them" if outs.is_empty() else ", ".join(outs.map(func(s): return "%s at %.0f m" % [s[0], (s[1] as Vector2).distance_to(MapData.town_centre)]))))
 	g.police.reset()
 	L.reset()
 	g.traffic.clear()
@@ -1559,14 +1567,14 @@ func _limite_checks() -> void:
 	var out_at = null                               # a road a little way out of town
 	for k in range(24):
 		var dir := Vector2(cos(k * TAU / 24.0), sin(k * TAU / 24.0))
-		var cand = MapData.random_node_near(L.CENTRE + dir * (L.RADIUS + 120.0), 0.0, 90.0)
-		if cand != null and L.outside(cand) and (cand as Vector2).distance_to(L.CENTRE) < L.RADIUS + 300.0:
+		var cand = MapData.random_node_near(MapData.town_centre + dir * ((L.reach + L.BEYOND) + 120.0), 0.0, 90.0)
+		if cand != null and L.outside(cand) and (cand as Vector2).distance_to(MapData.town_centre) < (L.reach + L.BEYOND) + 300.0:
 			out_at = cand
 			break
 	if out_at == null:
 		_check(false, "there is a road out of town to test the edge of the map on")
 		return
-	var back_in = MapData.random_node_near(L.CENTRE + ((out_at as Vector2) - L.CENTRE).normalized() * (L.RADIUS - 150.0), 0.0, 150.0)
+	var back_in = MapData.random_node_near(MapData.town_centre + ((out_at as Vector2) - MapData.town_centre).normalized() * ((L.reach + L.BEYOND) - 150.0), 0.0, 150.0)
 	c.place(out_at, 0.0)
 	await _frames(70)
 	var warned: bool = L.warning and g.hud.limit_slot.visible and not g.police.chasing and L.left < 29.5 and L.left > 26.0

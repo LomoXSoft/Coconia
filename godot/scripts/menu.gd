@@ -122,6 +122,8 @@ func _ready() -> void:
 	_box.custom_minimum_size = Vector2(560, 0)
 	centre.add_child(_box)
 	_crest = TextureRect.new()
+	if FileAccess.file_exists("res://assets/logo.png") or ResourceLoader.exists("res://assets/logo.png"):      # (the game's crest: tools/make_logo.py)
+		_crest.texture = preload("res://scripts/parts.gd").texture("res://assets/logo.png")
 	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_crest.custom_minimum_size = Vector2(96, 96)
@@ -203,7 +205,7 @@ func rebuild() -> void:
 	_title.visible = _title.text != ""
 	_rich_text(_sub, p.get("sub", ""))
 	_sub.visible = _sub.text != ""
-	_crest.visible = p.get("crest", false)
+	_crest.visible = p.get("crest", false) and _crest.texture != null
 	_skin = p.get("skin", "")
 	_tab = int(p.get("tab", 0))
 	_tabs = p.get("tabs", TABS)

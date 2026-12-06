@@ -536,7 +536,7 @@ func plaque() -> void:
 		_plaque.queue_free()
 		_plaque = null
 	var nm := player_name()
-	if nm == "" or G.world == null:
+	if nm == "" or G.world == null or not G.home_door:      # (no house is yours yet: no tile on somebody else's front)
 		return
 	# over the door of your house: if the map has it as a house built by hand (HOME_HOUSE: its front, the door's place
 	# along it and its height, casas.gd's SPECS), there; if not -- no house is yours yet, you start on a pavement --, on

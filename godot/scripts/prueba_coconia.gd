@@ -89,6 +89,10 @@ func _town_checks() -> void:
 	var road: Dictionary = MapData.nearest_road(here)
 	var off: float = (road["p"] as Vector2).distance_to(here)
 	T._check(off < 14.0, "you stand by a street (%.1f m from the middle of the nearest one)" % off)
+	var halls: Array = MapData.pois_of("townhall")      # (a new game starts before the town hall, if the map has one: game.gd _pick_home)
+	if not halls.is_empty():
+		var from_hall: float = (halls[0] as Vector2).distance_to(g.player.p)
+		T._check(from_hall < 30.0, "you start before the town hall the map has (%.1f m from its place on the map, at %s)" % [from_hall, str(g.player.p)])
 	var hit := PhysicsRayQueryParameters3D.create(MapData.at(here, 30.0), MapData.at(here, -30.0), 1)
 	var floor_hit: Dictionary = g.get_world_3d().direct_space_state.intersect_ray(hit)
 	T._check(not floor_hit.is_empty() and absf(float(floor_hit["position"].y) - g.player.global_position.y) < 1.5,
@@ -114,6 +118,21 @@ func _town_checks() -> void:
 				heaped += 1
 	T._check(heaped == 0, "no two cars stand on the same spot (%d pairs)" % heaped)
 	T._check(g.traffic != null and g.police != null and g.hud != null and g.hud.play_ui.visible, "the traffic, the police and the HUD are there")
+	var mend := 0                                # (the map's fuel stations and garages: props.gd _place_repairs)
+	for e in g.props.repairs:
+		if (e["p"] as Vector2).length() > 3.0 and MapData.road_edge_dist(e["p"]) < 12.0:
+			mend += 1
+	T._check(mend >= 1, "there is somewhere to mend the car, by a street (%d repair points, %d of them by one)" % [g.props.repairs.size(), mend])
+	var low := 0                                 # (MapData.sunk: the pavements are drawn 6 cm under the ground the cars drive on)
+	var asked := 0
+	for sg in MapData.town_segs:
+		if int(sg.road.get("paved", 0)) != 0 or sg.a.distance_to(sg.b) < 20.0:
+			continue
+		var q: Vector2 = (sg.a + sg.b) / 2.0 + (sg.b - sg.a).normalized().orthogonal() * (MapData.fitted_hw(sg) + 1.0)
+		asked += 1
+		if MapData.sunk(q) < -0.03:
+			low += 1
+	T._check(low * 4 > asked, "people are set down on the pavements, not left in the air over them (%d of %d spots a metre in from the kerb)" % [low, asked])
 
 ## the two ends of the town: of the streets' nodes cars can use with houses by them, the farthest from their middle,
 ## and the farthest from that one
