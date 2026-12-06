@@ -1,18 +1,18 @@
 """Makes the Linux package of the game (SteamOS on a Steam Machine or a Steam Deck, or any x86_64 Linux):
-dist/Matritellus-Linux.tar.gz, one file to pass around.
+dist/Coconia-Linux.tar.gz, one file to pass around.
 
     python tools/make_linux.py
 
 What it does:
   1. Godot exports the "Linux" preset (godot/export_presets.cfg) with the Linux template installed on this machine:
-     Matritellus.x86_64 (the engine) and Matritellus.pck (the game);
+     Coconia.x86_64 (the engine) and Coconia.pck (the game);
   2. puts beside them the icon, the radio stations (radio1, radio2... with their music) and the ready-cut ground (so the
      first start is not slow), with instalar.sh, desinstalar.sh and LEEME.txt;
   3. packs that folder into a .tar.gz, the programs and scripts marked as runnable (a zip would lose that).
 
 On the machine: unpack it, run instalar.sh (from a terminal or by double-clicking in Dolphin, in SteamOS's desktop
-mode). It goes to ~/.local/share/Matritellus, with an entry in the applications menu; then Steam > Add a non-Steam
-game > Matritellus, and it can be played from Game Mode with the pad.
+mode). It goes to ~/.local/share/Coconia, with an entry in the applications menu; then Steam > Add a non-Steam
+game > Coconia, and it can be played from Game Mode with the pad.
 """
 import datetime, io, os, shutil, subprocess, sys, tarfile
 
@@ -20,28 +20,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 GODOT = r'C:\Users\luis_\Fable\tools\godot\Godot_v4.7.2-stable_win64_console.exe'
 DIST = os.path.join(ROOT, 'dist')
-GAME = os.path.join(DIST, 'Matritellus-Linux')
-OUT = os.path.join(DIST, 'Matritellus-Linux.tar.gz')
-USERDATA = os.path.join(os.environ.get('APPDATA', ''), 'Godot', 'app_userdata', 'Matritellus')
+GAME = os.path.join(DIST, 'Coconia-Linux')
+OUT = os.path.join(DIST, 'Coconia-Linux.tar.gz')
+USERDATA = os.path.join(os.environ.get('APPDATA', ''), 'Godot', 'app_userdata', 'Coconia')
 
 INSTALAR = r'''#!/bin/bash
-# Instala Matritellus en ~/.local/share/Matritellus, con su entrada en el menú de aplicaciones.
+# Instala Coconia en ~/.local/share/Coconia, con su entrada en el menú de aplicaciones.
 set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
-DEST="$HOME/.local/share/Matritellus"
-DATA="$HOME/.local/share/godot/app_userdata/Matritellus"
+DEST="$HOME/.local/share/Coconia"
+DATA="$HOME/.local/share/godot/app_userdata/Coconia"
 mkdir -p "$DEST" "$DATA" "$HOME/.local/share/applications"
-rm -f "$DEST/Matritellus.x86_64"
+rm -f "$DEST/Coconia.x86_64"
 rm -rf "$DEST/radio"
-cp -r "$HERE/Matritellus.x86_64" "$HERE/Matritellus.pck" "$HERE/icon.png" "$HERE/radio" "$HERE/desinstalar.sh" "$HERE/LEEME.txt" "$DEST/"
-chmod +x "$DEST/Matritellus.x86_64" "$DEST/desinstalar.sh"
+cp -r "$HERE/Coconia.x86_64" "$HERE/Coconia.pck" "$HERE/icon.png" "$HERE/radio" "$HERE/desinstalar.sh" "$HERE/LEEME.txt" "$DEST/"
+chmod +x "$DEST/Coconia.x86_64" "$DEST/desinstalar.sh"
 [ -f "$HERE/ground.cache" ] && cp "$HERE/ground.cache" "$DATA/ground.cache"     # el suelo ya cortado: el primer arranque no tarda
-cat > "$HOME/.local/share/applications/matritellus.desktop" <<EOD
+cat > "$HOME/.local/share/applications/coconia.desktop" <<EOD
 [Desktop Entry]
 Type=Application
-Name=Matritellus
+Name=Coconia
 Comment=Madridejos, como nunca lo has visto
-Exec="$DEST/Matritellus.x86_64"
+Exec="$DEST/Coconia.x86_64"
 Path=$DEST
 Icon=$DEST/icon.png
 Terminal=false
@@ -51,44 +51,44 @@ EOD
 # arranque de verdad ya no tarda más que los demás (Luis, 29/11/2026). Si falla, el juego queda instalado igual.
 echo "Preparando el pueblo para que luego cargue antes (solo esta vez, un minuto o así)…"
 if command -v timeout >/dev/null; then
-  ( cd "$DEST" && timeout 300 "$DEST/Matritellus.x86_64" -- --preparar >/dev/null 2>&1 ) || true
+  ( cd "$DEST" && timeout 300 "$DEST/Coconia.x86_64" -- --preparar >/dev/null 2>&1 ) || true
 else
-  ( cd "$DEST" && "$DEST/Matritellus.x86_64" -- --preparar >/dev/null 2>&1 ) || true
+  ( cd "$DEST" && "$DEST/Coconia.x86_64" -- --preparar >/dev/null 2>&1 ) || true
 fi
 echo
-echo "Matritellus instalado en $DEST"
-echo "Para jugar desde el Modo Juego: Steam > Añadir un juego que no es de Steam > Matritellus."
-command -v notify-send >/dev/null && notify-send "Matritellus" "Instalado. Añádelo a Steam como juego que no es de Steam." || true
+echo "Coconia instalado en $DEST"
+echo "Para jugar desde el Modo Juego: Steam > Añadir un juego que no es de Steam > Coconia."
+command -v notify-send >/dev/null && notify-send "Coconia" "Instalado. Añádelo a Steam como juego que no es de Steam." || true
 '''
 
 DESINSTALAR = r'''#!/bin/bash
-# Quita Matritellus. Las partidas guardadas se quedan (en ~/.local/share/godot/app_userdata/Matritellus) salvo que
+# Quita Coconia. Las partidas guardadas se quedan (en ~/.local/share/godot/app_userdata/Coconia) salvo que
 # se diga --todo.
-DEST="$HOME/.local/share/Matritellus"
-rm -f "$HOME/.local/share/applications/matritellus.desktop"
+DEST="$HOME/.local/share/Coconia"
+rm -f "$HOME/.local/share/applications/coconia.desktop"
 rm -rf "$DEST"
 if [ "$1" = "--todo" ]; then
-  rm -rf "$HOME/.local/share/godot/app_userdata/Matritellus"
-  echo "Matritellus quitado, partidas incluidas."
+  rm -rf "$HOME/.local/share/godot/app_userdata/Coconia"
+  echo "Coconia quitado, partidas incluidas."
 else
-  echo "Matritellus quitado. Tus partidas siguen guardadas (desinstalar.sh --todo las borra también)."
+  echo "Coconia quitado. Tus partidas siguen guardadas (desinstalar.sh --todo las borra también)."
 fi
 '''
 
-LEEME = '''Matritellus para Linux (SteamOS: Steam Machine o Steam Deck; o cualquier Linux de 64 bits, x86_64)
+LEEME = '''Coconia para Linux (SteamOS: Steam Machine o Steam Deck; o cualquier Linux de 64 bits, x86_64)
 =====================================================================================
 
 Instalar
-  1. Descomprime Matritellus-Linux.tar.gz (en SteamOS: en el Modo Escritorio, clic derecho > Extraer).
+  1. Descomprime Coconia-Linux.tar.gz (en SteamOS: en el Modo Escritorio, clic derecho > Extraer).
   2. Ejecuta instalar.sh (doble clic, o desde una terminal: ./instalar.sh).
      Abre el juego un momento para preparar el pueblo y se cierra solo: así luego carga antes.
-  3. En Steam: Añadir un juego > Añadir un juego que no es de Steam > Matritellus. Ya sale en el Modo Juego.
+  3. En Steam: Añadir un juego > Añadir un juego que no es de Steam > Coconia. Ya sale en el Modo Juego.
 
-Se juega con el mando. Las partidas se guardan en ~/.local/share/godot/app_userdata/Matritellus.
+Se juega con el mando. Las partidas se guardan en ~/.local/share/godot/app_userdata/Coconia.
 
-Sin instalar: ./Matritellus.x86_64 desde esta misma carpeta también funciona.
+Sin instalar: ./Coconia.x86_64 desde esta misma carpeta también funciona.
 
-Quitarlo: ~/.local/share/Matritellus/desinstalar.sh (deja las partidas; con --todo las borra también).
+Quitarlo: ~/.local/share/Coconia/desinstalar.sh (deja las partidas; con --todo las borra también).
 
 Versión del %s.
 '''
@@ -108,8 +108,8 @@ def assemble():
     os.makedirs(GAME)
     import caches_envio, pathlib                         # (the ground and the dry plants made, inside the package: envio.gd)
     caches_envio.make(pathlib.Path(ROOT) / 'godot', False)
-    run([GODOT, '--headless', '--path', os.path.join(ROOT, 'godot'), '--export-release', 'Linux', os.path.join(GAME, 'Matritellus.x86_64')])
-    for need in ('Matritellus.x86_64', 'Matritellus.pck'):
+    run([GODOT, '--headless', '--path', os.path.join(ROOT, 'godot'), '--export-release', 'Linux', os.path.join(GAME, 'Coconia.x86_64')])
+    for need in ('Coconia.x86_64', 'Coconia.pck'):
         if not os.path.exists(os.path.join(GAME, need)):
             sys.exit('export left no ' + need)
     from PIL import Image
@@ -130,11 +130,11 @@ def assemble():
 
 def pack():
     today = datetime.date.today().strftime('%d/%m/%Y')
-    runnable = {'Matritellus.x86_64', 'instalar.sh', 'desinstalar.sh'}
+    runnable = {'Coconia.x86_64', 'instalar.sh', 'desinstalar.sh'}
     with tarfile.open(OUT, 'w:gz', compresslevel=6) as t:
         def add_text(name, text):
             data = text.replace('\r\n', '\n').encode('utf8')
-            info = tarfile.TarInfo('Matritellus/' + name)
+            info = tarfile.TarInfo('Coconia/' + name)
             info.size = len(data)
             info.mode = 0o755 if name in runnable else 0o644
             info.mtime = int(datetime.datetime.now().timestamp())
@@ -144,7 +144,7 @@ def pack():
             for name in sorted(files):
                 full = os.path.join(folder, name)
                 rel = os.path.relpath(full, GAME).replace('\\', '/')
-                info = t.gettarinfo(full, 'Matritellus/' + rel)
+                info = t.gettarinfo(full, 'Coconia/' + rel)
                 info.mode = 0o755 if rel in runnable else 0o644
                 info.uid = info.gid = 1000
                 info.uname = info.gname = ''

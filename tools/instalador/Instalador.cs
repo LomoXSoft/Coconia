@@ -1,14 +1,14 @@
-// The installer of Matritellus, and (compiled with /define:UNINSTALL) its uninstaller.
+// The installer of Coconia, and (compiled with /define:UNINSTALL) its uninstaller.
 //
 // It is built by tools/make_installer.py with the C# compiler that comes with Windows (.NET Framework 4), so nothing
 // has to be downloaded to make it, and it runs on any Windows 10 or 11 as it is. The game travels inside it as a zip
 // (the resource "payload.zip"). It installs for the current user only: no administrator rights, nothing outside the
 // user's own folders and their own branch of the registry.
 //
-//   <folder chosen>\Matritellus.exe, Matritellus.pck, Matritellus.ico, radio\..., Desinstalar.exe
+//   <folder chosen>\Coconia.exe, Coconia.pck, Coconia.ico, radio\..., Desinstalar.exe
 //   shortcuts in the Start menu and (if ticked) on the desktop
 //   an entry in "Apps" so that it can be removed from Windows' own list
-//   _userdata\... in the zip goes to %APPDATA%\Godot\app_userdata\Matritellus, only where there is nothing yet
+//   _userdata\... in the zip goes to %APPDATA%\Godot\app_userdata\Coconia, only where there is nothing yet
 //
 // Saved games and settings live in that last folder and the uninstaller leaves them alone.
 using System;
@@ -24,8 +24,8 @@ using Microsoft.Win32;
 
 static class Where
 {
-    public const string NAME = "Matritellus";
-    public const string KEY = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Matritellus";
+    public const string NAME = "Coconia";
+    public const string KEY = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Coconia";
 
     public static string Desktop() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), NAME + ".lnk"); }
     public static string Menu() { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), NAME + ".lnk"); }
@@ -42,19 +42,19 @@ static class Program
         Application.EnableVisualStyles();
         bool silent = args.Length > 0 && args[0].Equals("/silent", StringComparison.OrdinalIgnoreCase);     // (no questions, no windows)
         string dir = Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location);
-        if (!File.Exists(Path.Combine(dir, "Matritellus.pck")))
+        if (!File.Exists(Path.Combine(dir, "Coconia.pck")))
         {
-            if (!silent) MessageBox.Show("Aquí no está el juego. No toco na.", "Desinstalar Matritellus", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            if (!silent) MessageBox.Show("Aquí no está el juego. No toco na.", "Desinstalar Coconia", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }
-        DialogResult yes = silent ? DialogResult.Yes : MessageBox.Show("¿Quitamos Matritellus de este ordenador?\n\nLas partidas guardadas no se tocan.", "Desinstalar Matritellus",
+        DialogResult yes = silent ? DialogResult.Yes : MessageBox.Show("¿Quitamos Coconia de este ordenador?\n\nLas partidas guardadas no se tocan.", "Desinstalar Coconia",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question);
         if (yes != DialogResult.Yes)
             return;
         try
         {
             // only what the installer put there, by name: never the whole folder, whatever it is
-            foreach (string name in new string[] { "Matritellus.exe", "Matritellus.pck", "Matritellus.ico" })
+            foreach (string name in new string[] { "Coconia.exe", "Coconia.pck", "Coconia.ico" })
                 if (File.Exists(Path.Combine(dir, name)))
                     File.Delete(Path.Combine(dir, name));
             if (Directory.Exists(Path.Combine(dir, "radio")))
@@ -66,10 +66,10 @@ static class Program
         }
         catch (Exception e)
         {
-            if (!silent) MessageBox.Show("No se ha podido quitar todo (¿está el juego abierto?).\n\n" + e.Message, "Desinstalar Matritellus", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            if (!silent) MessageBox.Show("No se ha podido quitar todo (¿está el juego abierto?).\n\n" + e.Message, "Desinstalar Coconia", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return;
         }
-        if (!silent) MessageBox.Show("Quitao. Las partidas guardadas siguen en\n" + Where.UserData(), "Desinstalar Matritellus", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        if (!silent) MessageBox.Show("Quitao. Las partidas guardadas siguen en\n" + Where.UserData(), "Desinstalar Coconia", MessageBoxButtons.OK, MessageBoxIcon.Information);
         // this program cannot delete itself while it runs: a moment after it closes, it goes, and the folder if it is left empty
         string me = Assembly.GetExecutingAssembly().Location;
         ProcessStartInfo later = new ProcessStartInfo("cmd.exe", "/c ping -n 3 127.0.0.1 >nul & del \"" + me + "\" & rmdir \"" + dir + "\"");
@@ -103,7 +103,7 @@ class Setup : Form
 
     public Setup()
     {
-        Text = "Instalar Matritellus";
+        Text = "Instalar Coconia";
         ClientSize = new Size(560, 372);
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MaximizeBox = false;
@@ -126,7 +126,7 @@ class Setup : Form
         Controls.Add(crest);
 
         Label title = new Label();
-        title.Text = "Matritellus";
+        title.Text = "Coconia";
         title.Font = new Font("Georgia", 26f, FontStyle.Bold);
         title.ForeColor = TERRA;
         title.SetBounds(172, 26, 370, 48);
@@ -145,7 +145,7 @@ class Setup : Form
         Controls.Add(prompt_where);
 
         where = new TextBox();
-        where.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Matritellus");
+        where.Text = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Coconia");
         where.SetBounds(24, 196, 410, 26);
         Controls.Add(where);
 
@@ -206,7 +206,7 @@ class Setup : Form
         wait_pid = pid;
         auto_launch = launch;
         dir = targetDir;
-        Text = "Actualizando Matritellus";
+        Text = "Actualizando Coconia";
         blurb.Text = "Instalando la versión " + Version() + "…\nTus partidas guardadas se conservan.";
         prompt_where.Visible = false;
         where.Visible = false;
@@ -227,7 +227,7 @@ class Setup : Form
     static string ResolveDir(string raw, bool updating)
     {
         string d = Path.GetFullPath(raw.Trim());
-        if (updating && File.Exists(Path.Combine(d, "Matritellus.pck")))
+        if (updating && File.Exists(Path.Combine(d, "Coconia.pck")))
             return d;
         if (!String.Equals(Path.GetFileName(d.TrimEnd('\\')), Where.NAME, StringComparison.OrdinalIgnoreCase))
             d = Path.Combine(d, Where.NAME);
@@ -248,7 +248,7 @@ class Setup : Form
         }
         for (int i = 0; i < 20; i++)
         {
-            if (Process.GetProcessesByName("Matritellus").Length == 0)
+            if (Process.GetProcessesByName("Coconia").Length == 0)
                 break;
             tell(0, "Cerrando el juego…");
             Thread.Sleep(250);
@@ -275,7 +275,7 @@ class Setup : Form
     {
         using (FolderBrowserDialog d = new FolderBrowserDialog())
         {
-            d.Description = "El juego irá en una carpeta «Matritellus» dentro de la que elijas.";
+            d.Description = "El juego irá en una carpeta «Coconia» dentro de la que elijas.";
             if (d.ShowDialog(this) == DialogResult.OK)
                 where.Text = Path.Combine(d.SelectedPath, Where.NAME);
         }
@@ -285,7 +285,7 @@ class Setup : Form
     {
         if (done)                                                  // (the same button, afterwards: play)
         {
-            ProcessStartInfo play = new ProcessStartInfo(Path.Combine(dir, "Matritellus.exe"));
+            ProcessStartInfo play = new ProcessStartInfo(Path.Combine(dir, "Coconia.exe"));
             play.WorkingDirectory = dir;
             Process.Start(play);
             Close();
@@ -304,7 +304,7 @@ class Setup : Form
         if (!String.Equals(Path.GetFileName(dir.TrimEnd('\\')), Where.NAME, StringComparison.OrdinalIgnoreCase))
             dir = Path.Combine(dir, Where.NAME);
         where.Text = dir;
-        if (Process.GetProcessesByName("Matritellus").Length > 0)
+        if (Process.GetProcessesByName("Coconia").Length > 0)
         {
             MessageBox.Show(this, "El juego está abierto. Ciérralo y dale otra vez.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
@@ -374,8 +374,8 @@ class Setup : Form
             }
         }
         tell(1000, "Accesos directos…");
-        string exe = Path.Combine(dir, "Matritellus.exe");
-        string ico = Path.Combine(dir, "Matritellus.ico");
+        string exe = Path.Combine(dir, "Coconia.exe");
+        string ico = Path.Combine(dir, "Coconia.ico");
         Shortcut(Where.Menu(), exe, ico);
         if (on_desktop)
             Shortcut(Where.Desktop(), exe, ico);
@@ -407,7 +407,7 @@ class Setup : Form
         tell(1000, "Preparando el pueblo para que luego cargue antes (solo esta vez, un minuto o así)…");
         try
         {
-            ProcessStartInfo run = new ProcessStartInfo(Path.Combine(dir, "Matritellus.exe"), "-- --preparar");
+            ProcessStartInfo run = new ProcessStartInfo(Path.Combine(dir, "Coconia.exe"), "-- --preparar");
             run.WorkingDirectory = dir;
             run.UseShellExecute = false;
             using (Process p = Process.Start(run))
@@ -430,7 +430,7 @@ class Setup : Form
         st.InvokeMember("TargetPath", BindingFlags.SetProperty, null, s, new object[] { target });
         st.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, s, new object[] { Path.GetDirectoryName(target) });
         st.InvokeMember("IconLocation", BindingFlags.SetProperty, null, s, new object[] { icon + ",0" });
-        st.InvokeMember("Description", BindingFlags.SetProperty, null, s, new object[] { "Matritellus" });
+        st.InvokeMember("Description", BindingFlags.SetProperty, null, s, new object[] { "Coconia" });
         st.InvokeMember("Save", BindingFlags.InvokeMethod, null, s, new object[0]);
     }
 
@@ -450,7 +450,7 @@ class Setup : Form
             status.Text = "¡Apañao! Abriendo el juego…";
             if (auto_launch)
             {
-                ProcessStartInfo play = new ProcessStartInfo(Path.Combine(dir, "Matritellus.exe"));
+                ProcessStartInfo play = new ProcessStartInfo(Path.Combine(dir, "Coconia.exe"));
                 play.WorkingDirectory = dir;
                 Process.Start(play);
             }
@@ -477,9 +477,9 @@ class Setup : Form
     /// With nothing after its name, the window. Otherwise, for whoever installs it from a script:
     ///   /silent            installs without a window (exit code 0 if it went well)
     ///   /update            auto-update mode: waits for running game, installs without asking, preserves desktop shortcut
-    ///   /launch            launches Matritellus.exe once done (with /silent or /update)
+    ///   /launch            launches Coconia.exe once done (with /silent or /update)
     ///   /pid=<id>          PID of the running game to wait on before replacing files
-    ///   /dir=<folder>      where (as in the window, the game goes in a folder called Matritellus unless updating in-place)
+    ///   /dir=<folder>      where (as in the window, the game goes in a folder called Coconia unless updating in-place)
     ///   /nodesktop         no shortcut on the desktop
     ///   /shot=<file.png>   only saves a picture of the window, to see how it looks
     [STAThread]
@@ -541,7 +541,7 @@ class Setup : Form
                     Prepare(dir, delegate(int n, object what) { });
                 if (launch)
                 {
-                    ProcessStartInfo play = new ProcessStartInfo(Path.Combine(dir, "Matritellus.exe"));
+                    ProcessStartInfo play = new ProcessStartInfo(Path.Combine(dir, "Coconia.exe"));
                     play.WorkingDirectory = dir;
                     Process.Start(play);
                 }

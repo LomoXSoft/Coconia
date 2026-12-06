@@ -1,11 +1,11 @@
-"""Makes the Windows installer of the game: dist/Matritellus-Instalador.exe (one file to pass around).
+"""Makes the Windows installer of the game: dist/Coconia-Instalador.exe (one file to pass around).
 
     python tools/make_installer.py            export, assemble, pack
-    python tools/make_installer.py --keep     pack what is already in dist/Matritellus (no new export)
+    python tools/make_installer.py --keep     pack what is already in dist/Coconia (no new export)
 
 What it does:
-  1. exports the game's data from the Godot project (godot/export_presets.cfg) to dist/Matritellus/Matritellus.pck;
-  2. puts beside it the engine as Matritellus.exe, the icon and the radio stations (radio1, radio2... with their music);
+  1. exports the game's data from the Godot project (godot/export_presets.cfg) to dist/Coconia/Coconia.pck;
+  2. puts beside it the engine as Coconia.exe, the icon and the radio stations (radio1, radio2... with their music);
   3. zips that folder, with the uninstaller and the ready-cut ground (so the first start is not slow), and compiles
      tools/instalador/Instalador.cs around the zip with the C# compiler that comes with Windows.
 
@@ -22,9 +22,9 @@ GODOT_CONSOLE = r'C:\Users\luis_\Fable\tools\godot\Godot_v4.7.2-stable_win64_con
 TEMPLATE = os.path.join(os.environ.get('APPDATA', ''), 'Godot', 'export_templates', '4.7.2.stable', 'windows_release_x86_64.exe')
 CSC = r'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe'
 DIST = os.path.join(ROOT, 'dist')
-GAME = os.path.join(DIST, 'Matritellus')
+GAME = os.path.join(DIST, 'Coconia')
 BUILD = os.path.join(DIST, '_build')
-USERDATA = os.path.join(os.environ.get('APPDATA', ''), 'Godot', 'app_userdata', 'Matritellus')
+USERDATA = os.path.join(os.environ.get('APPDATA', ''), 'Godot', 'app_userdata', 'Coconia')
 
 def run(args, **kw):
     print('>', ' '.join(os.path.basename(a) if os.path.isabs(a) else a for a in args))
@@ -41,9 +41,9 @@ def assemble():
     os.makedirs(GAME)
     import caches_envio, pathlib                         # (the ground and the dry plants made, inside the package: envio.gd)
     caches_envio.make(pathlib.Path(ROOT) / 'godot', False)
-    run([GODOT_CONSOLE, '--headless', '--path', os.path.join(ROOT, 'godot'), '--export-pack', 'Windows Desktop', os.path.join(GAME, 'Matritellus.pck')])
-    shutil.copy2(TEMPLATE if os.path.exists(TEMPLATE) else GODOT, os.path.join(GAME, 'Matritellus.exe'))
-    shutil.copy2(os.path.join(ROOT, 'godot', 'icon.ico'), os.path.join(GAME, 'Matritellus.ico'))
+    run([GODOT_CONSOLE, '--headless', '--path', os.path.join(ROOT, 'godot'), '--export-pack', 'Windows Desktop', os.path.join(GAME, 'Coconia.pck')])
+    shutil.copy2(TEMPLATE if os.path.exists(TEMPLATE) else GODOT, os.path.join(GAME, 'Coconia.exe'))
+    shutil.copy2(os.path.join(ROOT, 'godot', 'icon.ico'), os.path.join(GAME, 'Coconia.ico'))
     radio = os.path.join(ROOT, 'godot', 'radio')
     os.makedirs(os.path.join(GAME, 'radio'))
     shutil.copy2(os.path.join(radio, 'LEEME.txt'), os.path.join(GAME, 'radio', 'LEEME.txt'))
@@ -62,8 +62,8 @@ def pack():
     src = os.path.join(HERE, 'instalador', 'Instalador.cs')
     info = os.path.join(BUILD, 'version.cs')
     with open(info, 'w', encoding='utf8') as f:
-        f.write('[assembly: System.Reflection.AssemblyVersion("%s")]\n[assembly: System.Reflection.AssemblyTitle("Matritellus")]\n'
-                '[assembly: System.Reflection.AssemblyProduct("Matritellus")]\n[assembly: System.Reflection.AssemblyCompany("LomoXGames")]\n' % version)
+        f.write('[assembly: System.Reflection.AssemblyVersion("%s")]\n[assembly: System.Reflection.AssemblyTitle("Coconia")]\n'
+                '[assembly: System.Reflection.AssemblyProduct("Coconia")]\n[assembly: System.Reflection.AssemblyCompany("LomoXGames")]\n' % version)
     ico = os.path.join(ROOT, 'godot', 'icon.ico')
     refs = ['/r:System.dll', '/r:System.Drawing.dll', '/r:System.Windows.Forms.dll', '/r:System.IO.Compression.dll']
     # the uninstaller first: it goes inside the zip
@@ -92,7 +92,7 @@ def pack():
     from PIL import Image
     logo = os.path.join(BUILD, 'logo.png')
     Image.open(os.path.join(ROOT, 'godot', 'assets', 'logo.png')).convert('RGBA').resize((264, 264), Image.LANCZOS).save(logo)
-    out = os.path.join(DIST, 'Matritellus-Instalador.exe')
+    out = os.path.join(DIST, 'Coconia-Instalador.exe')
     run([CSC, '/nologo', '/codepage:65001', '/target:winexe', '/optimize+', '/platform:x64', '/win32icon:' + ico, '/out:' + out,
          '/resource:' + payload + ',payload.zip', '/resource:' + logo + ',logo.png'] + refs + [src, info])
     print('%s  (%.0f MB, version %s)' % (out, os.path.getsize(out) / 2 ** 20, version))

@@ -3,7 +3,7 @@
     python tools/caches_envio.py dist/_android/godot --movil     the Android copy: ground, dry plants and houses
     python tools/caches_envio.py godot                           the computer's: ground and dry plants
     python tools/caches_envio.py godot --casas                   ...and its houses too (to try the houses' path on a computer)
-    python tools/caches_envio.py dist/_android_lite/godot --movil --lite     Matritellus Lite's (the Compatibility renderer)
+    python tools/caches_envio.py dist/_android_lite/godot --movil --lite     Coconia Lite's (the Compatibility renderer)
 
 The user, 5 Dec 2026: "la instalación tanto en PC como en android es rapidísima pero la carga muy lenta. No se podrían
 "instalar" más cosas y quitarlas de la carga?". A phone's first start cut the ground to the relief, grew the dry plants
@@ -20,10 +20,11 @@ phone). The ground and the plants are the game's own caches in user://, which th
 envio/ is never in the history (.gitignore): it is made again for each package.
 """
 import hashlib, os, pathlib, shutil, subprocess, sys, time
+import re
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GODOT = 'C:/Users/luis_/Fable/tools/godot/Godot_v4.7.2-stable_win64_console.exe'
-USER = pathlib.Path(os.environ.get('APPDATA', '')) / 'Godot' / 'app_userdata' / 'Matritellus'
+USER = pathlib.Path(os.environ.get('APPDATA', '')) / 'Godot' / 'app_userdata' / 'Coconia'
 SCRIPTS = ["casas", "casas_calles", "lotes", "parts", "texturas", "tela", "map_data", "world", "matojos", "envio"]
 
 
@@ -37,7 +38,8 @@ def make(project: pathlib.Path, movil: bool, casas: bool = False, lite: bool = F
     h = hashlib.md5()
     for s in SCRIPTS:
         h.update((project / 'scripts' / (s + '.gd')).read_bytes())
-    h.update((project / 'data' / 'map.json').read_bytes())
+    town = re.search(r'const DATA := "res://([^"]+)"', (project / 'scripts' / 'map_data.gd').read_text(encoding='utf8')).group(1)
+    h.update((project / town / 'map.json').read_bytes())      # the town the game reads (MapData.DATA)
     kind = 'lite' if lite else 'movil' if movil else 'pc'
     sello = '%s-%s-%s' % (time.strftime('%Y%m%d%H%M%S'), kind, h.hexdigest()[:12])
     (out / 'sello.txt').write_text(sello + '\n', encoding='utf8', newline='\n')
