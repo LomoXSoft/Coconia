@@ -29897,6 +29897,11 @@ func _puente_save_checks() -> void:
 
 func _run() -> void:
 	await _frames(10)
+	if OS.get_cmdline_user_args().has("--coconia"):      # the first playable version, on whatever town is baked (prueba_coconia.gd)
+		await preload("res://scripts/prueba_coconia.gd").new().run(self)
+		print("COCONIA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if OS.get_cmdline_user_args().has("--hitvip"):
 		await _hit_vip_checks()
 		print("HITVIP %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
