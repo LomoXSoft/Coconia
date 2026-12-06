@@ -40,7 +40,7 @@ cat > "$HOME/.local/share/applications/coconia.desktop" <<EOD
 [Desktop Entry]
 Type=Application
 Name=Coconia
-Comment=Madridejos, como nunca lo has visto
+Comment=Camuñas, como nunca lo has visto
 Exec="$DEST/Coconia.x86_64"
 Path=$DEST
 Icon=$DEST/icon.png
