@@ -150,7 +150,7 @@ var _mat: ShaderMaterial
 var _hito_mat: ShaderMaterial
 
 func _ready() -> void:
-	var f := FileAccess.open("res://data/sierras.json", FileAccess.READ)
+	var f := FileAccess.open(MapData.data_file("sierras.json"), FileAccess.READ)
 	if f == null:
 		visible = false
 		return

@@ -9,7 +9,8 @@ extends RefCounted
 ## "fn:member.method"; "!" in front denies, a space is and, " | " is or. An empty condition is true.
 
 const Missions = preload("res://scripts/missions.gd")
-const PATH := "res://data/misiones.json"
+const MapDataS = preload("res://scripts/map_data.gd")
+const PATH := "misiones.json"          # in the town's data folder (MapData.data_file); none yet: an empty register
 static var _all: Array = []
 static var _by: Dictionary = {}
 
@@ -21,7 +22,8 @@ func _init(game) -> void:
 ## every entry, in the file's order
 static func todas() -> Array:
 	if _all.is_empty():
-		var d = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		var file: String = MapDataS.DATA + PATH
+		var d = JSON.parse_string(FileAccess.get_file_as_string(file)) if FileAccess.file_exists(file) else null
 		if d is Dictionary:
 			_all = d.get("misiones", [])
 			for m in _all:

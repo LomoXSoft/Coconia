@@ -344,7 +344,7 @@ var _sheet_i := 0
 var _sheets_new := false
 
 func _cache_key() -> String:
-	return "3|" + FileAccess.get_md5("res://data/map.json")
+	return "3|" + FileAccess.get_md5(MapData.data_file("map.json"))
 
 func _load_sheets() -> void:
 	_sheets = []
@@ -582,7 +582,7 @@ func _vine_plots() -> Array:
 		return _k2_plots
 	_k2_plots = []
 	var by_i := {}
-	var f := FileAccess.open("res://data/campo.json", FileAccess.READ)
+	var f := FileAccess.open(MapData.data_file("campo.json"), FileAccess.READ)
 	if f != null:
 		for e in (JSON.parse_string(f.get_as_text()) as Dictionary).get("parcelas", []):
 			if int(e["k"]) == 2:

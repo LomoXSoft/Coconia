@@ -102,7 +102,7 @@ static func cache_key() -> String:
 	if envio_out:
 		return ship_key()
 	var parts: Array = [CACHE_MARK, str(ProjectSettings.get_setting("application/config/version", "")), str(Engine.get_version_info().get("string", "")),
-		RenderingServer.get_current_rendering_method(), FileAccess.get_md5("res://data/map.json"), str(CELL), str(CELL_BIG), "packed" if packed else "plain"]
+		RenderingServer.get_current_rendering_method(), FileAccess.get_md5(MapData.data_file("map.json")), str(CELL), str(CELL_BIG), "packed" if packed else "plain"]
 	for s in CACHE_SCRIPTS:                       # (an exported game has them compiled: .gdc)
 		var p := "res://scripts/%s.gd" % s
 		parts.append(FileAccess.get_md5(p) + FileAccess.get_md5(p + "c"))
@@ -122,7 +122,7 @@ static func ship_key() -> String:
 	Tex.pick("render")
 	return "|".join([CACHE_MARK, "envio", Envio.sello(), str(ProjectSettings.get_setting("application/config/version", "")),
 		str(Engine.get_version_info().get("string", "")), RenderingServer.get_current_rendering_method(),
-		FileAccess.get_md5("res://data/map.json"), str(CELL), str(CELL_BIG), "packed" if packed else "plain", str(Tex._picks)])
+		FileAccess.get_md5(MapData.data_file("map.json")), str(CELL), str(CELL_BIG), "packed" if packed else "plain", str(Tex._picks)])
 
 ## before the houses are built: is there a cache for this town as it is? If not, one is begun
 func cache_begin(use: bool) -> void:

@@ -2052,7 +2052,7 @@ func _menu_page(id: String) -> Dictionary:
 			items.append({"text": Loc.t("m_howto"), "do": _goto.bind("howto")})
 			items.append({"text": Loc.t("m_credits"), "do": _goto.bind("credits")})
 			items.append({"text": Loc.t("m_quit"), "do": _quit_app})
-			return {"title": "", "sub": Loc.t("m_place"), "crest": true, "items": items, "foot": Loc.t("m_foot")}      # (no name on its plaque: it has just faded in and out over the town, the user, 14 Nov 2026)
+			return {"title": "", "sub": Loc.t("m_place"), "items": items, "foot": Loc.t("m_foot")}      # (no name on its plaque: it has just faded in and out over the town, the user, 14 Nov 2026)
 		"lang_pick":                             # a new install: which language (_pick_language)
 			var names := {"es": "Español (manchego)", "en": "English", "ja": "日本語"}
 			for code in Loc.LANGS:
@@ -2222,7 +2222,7 @@ func _menu_page(id: String) -> Dictionary:
 			for line in Loc.t("credits"):
 				items.append(_plain(line, 16))
 			items.append(back)
-			return {"title": Loc.t("credits_title"), "crest": true, "items": items, "back": "main"}
+			return {"title": Loc.t("credits_title"), "items": items, "back": "main"}
 		"choice":
 			var opts: Array = _choice.get("options", [])
 			for k in range(opts.size()):
@@ -3604,6 +3604,12 @@ func _hide_easel() -> void:
 	if caballete != null:
 		caballete.visible = false
 
+
+## (the self-test's way to an option of the creator)
+func creator_goto(option: int) -> void:
+	var at: Array = Creator.where(option)
+	creator_tab = at[0]
+	creator_row = at[1]
 
 ## what: up | down | left | right | random | tab | tab_prev | accept | back
 ## The page turns only with the shoulder buttons or Tab ("tab", "tab_prev"), or going on and back (Siguiente, Volver);

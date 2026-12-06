@@ -17,7 +17,25 @@ extends "res://scripts/obra.gd"
 ## top_at() tells a place built by hand on such a pavement how high its floor is, before the pavements are built.
 ## A stretch may also bring 'steps': spots by its kerb where a flight comes down to the road, out from its wall.
 
-const Puente = preload("res://scripts/puente.gd")
+## the chequered tiles of the high pavements (Matritellus: the old bridge's, puente.gd TILES)
+const TILES := "
+shader_type spatial;
+render_mode cull_disabled;
+varying vec3 at;
+void vertex() {
+	at = VERTEX;
+}
+void fragment() {
+	vec2 g = at.xz / 0.4;
+	vec2 cell = floor(g);
+	vec2 f = fract(g);
+	float joint = step(0.04, f.x) * step(0.04, f.y);
+	float wear = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+	vec3 tile = mix(vec3(0.83, 0.78, 0.68), vec3(0.56, 0.33, 0.31), mod(cell.x + cell.y, 2.0)) * (0.88 + 0.16 * wear);
+	ALBEDO = mix(vec3(0.5, 0.47, 0.43), tile, joint);
+	ROUGHNESS = 1.0;
+}
+"
 
 const OUT := 3.2            # how far past the edge of the asphalt the floor goes
 const RISER := 0.17         # the steps at the ends
@@ -55,7 +73,7 @@ func _material(key) -> Material:
 			m = Tex.mat("granular_concrete", Color(0.86, 0.84, 0.8), false)
 		"tiling":           # the chequered tiles of the floor (the same as by the old bridge)
 			var sh := Shader.new()
-			sh.code = Puente.TILES
+			sh.code = TILES
 			var sm := ShaderMaterial.new()
 			sm.shader = sh
 			m = sm

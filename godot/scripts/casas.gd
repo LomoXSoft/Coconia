@@ -1951,14 +1951,9 @@ func _acera(L: float) -> void:
 		quad(_ground(xs[i], deep[i] - 0.2, 0.05), _ground(xs[i + 1], deep[i + 1] - 0.2, 0.05), _ground(xs[i + 1], deep[i + 1] + 0.02, 0.05), _ground(xs[i], deep[i] + 0.02, 0.05), 0xb9b4a8, Vector3.UP)       # the kerb
 		pavement += 1
 
-## whether a spot is in the stretch of the Arroyuelo Medio that is still the bed of the stream, wall to wall (puente.gd)
-func _in_old_bed(at: Vector2) -> bool:
-	var pu: Dictionary = MapData.puente
-	if pu.is_empty():
-		return false
-	var along := Vector2(pu["u"][0], pu["u"][1])
-	var rel: Vector2 = at - Vector2(pu["o"][0], pu["o"][1])
-	return absf(rel.dot(Vector2(along.y, -along.x))) < 8.0 and rel.dot(along) > -45.0 and rel.dot(along) < 8.0
+## whether a spot is in a stretch of street that is still the bed of a stream, wall to wall: none in this town
+func _in_old_bed(_at: Vector2) -> bool:
+	return false
 
 ## where a point of the frame that is set is on the map
 func _on_map(x: float, z: float) -> Vector2:

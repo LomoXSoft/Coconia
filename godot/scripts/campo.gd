@@ -13,7 +13,7 @@ extends Node3D
 const Parts = preload("res://scripts/parts.gd")
 
 const ROAD_Y := -0.18           # (world.gd's: the drawn ground lies this far under the physics one; the vineyard sheet +0.03)
-const PLOTS := "res://data/campo.json"   # each plot's planting grid, read off the aerial photo (tools/campo/rejillas.py)
+const PLOTS := "campo.json"     # each plot's planting grid, read off the aerial photo (tools/campo/rejillas.py); in the town's data folder
 const VCELL := 48.0             # the squares they are built and drawn in
 const VFAR := 100.0             # drawn no further (times the draw-distance option, as Parts._range does)
 const VFAR_PHONE := 60.0        # on a phone (Optimización, 6 Dec 2026: the worst spot has ~1900 stocks within 60 m, ~7500 within 120)
@@ -55,7 +55,7 @@ func _ready() -> void:
 	_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_mat.roughness = 1.0
 	var grids: Array = []                        # campo.json's vineyards, in map.json's order
-	var f := FileAccess.open(PLOTS, FileAccess.READ)
+	var f := FileAccess.open(MapData.data_file(PLOTS), FileAccess.READ)
 	if f != null:
 		for e in (JSON.parse_string(f.get_as_text()) as Dictionary).get("parcelas", []):
 			if int(e["k"]) == 2:

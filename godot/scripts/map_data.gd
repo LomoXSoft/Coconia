@@ -7,7 +7,7 @@ const CELL := 40.0
 ## The folder every file baked for the town is read from: map.json, campo.json, sierras.json, aceras_suelos.json. To
 ## take the game to another town, bake it into a folder of its own and change this one line (data_file() is what
 ## everybody asks: no script names the folder itself).
-const DATA := "res://data/"
+const DATA := "res://data/camunas/"
 
 func data_file(file: String) -> String:
 	return DATA + file
@@ -28,8 +28,6 @@ var roofs_gable: Array = []    # [cx, cz, long, short, rot, h, colour]
 var roofs_flat: Array = []     # [h, colour, x, z, x, z, ...]
 var outlines: Array = []       # PackedVector2Array per city block (collision + map drawing)
 var towers: Array = []
-var coop: Dictionary = {}        # the cooperative's frame: {o: [x, z] on the avenue, u: [x, z] north along it, len, depth}
-var townhall: Dictionary = {}    # the town hall's frame: {m: [x, z], u: [x, z] along the facade, len, depth}
 var wall_y: Array = []           # per facade style: the level each of those walls' buildings stands at
 var looks: Array = []            # the houses drawn after the real ones: the look (fachadas.gd) of facade style 7, 8, 9...
 var houses: Array = []           # the houses built by hand (casas.gd): {id, o: left end of the front, u: along it, len, h, base}
@@ -41,35 +39,6 @@ var rx0 := 0.0
 var rz0 := 0.0
 var rnx := 0
 var rnz := 0
-var salud: Dictionary = {}       # the health centre's frame: {o: south-west corner, u: east along the Callejón Pando}
-var church: Dictionary = {}      # the parish church's frame: {o: south-west corner, u: east along the south wall, len, wid, tower}
-var petril: Dictionary = {}      # the Petril's frame (petril.gd): {o: south-west corner of its church, u: east along the church's front}
-var molino: Dictionary = {}      # the windmill's (molino.gd): {o: the middle of the mill, u: east along the north wall of its corral}; empty on a map baked without it
-var toros: Dictionary = {}       # the old bullring's (toros.gd): {o: the middle of its ring}; empty on a map baked without it
-var calasanz: Dictionary = {}    # the nursery school of the Calle del Palo's (calasanz.gd): {o: the north-west corner of its front, u: along the front}; empty on a map baked without it
-var caridad: Dictionary = {}     # the hermitage of the Caridad's island (caridad.gd): {o: the hermitage's south-west corner, u: along its south side}; empty on a map baked without it
-var mercamona: Dictionary = {}   # the supermarket's (mercamona.gd): {o: the shop's north-west corner, u: along its west side, low: its car park's level}; empty on a map baked without it
-var correos: Dictionary = {}     # the post office of the Calle de Zaragoza's (correos.gd): {o: its front's middle}; empty on a map baked without it
-var polideportivo: Dictionary = {}   # the Polideportivo Municipal (polideportivo.gd): {o: its north-west corner, u: along its north wall, to the east}; empty on a map baked without it
-var veterinario: Dictionary = {} # the veterinary clinic (veterinario.gd): {o: its front's south end, u: along its front, to the north}; empty on a map baked without it
-var sorpasso: Dictionary = {}    # the pizzeria of the Paseo del Cristo (sorpasso.gd): {o: its front's east end, u: along its front, to the west}; empty on a map baked before it
-var estacion: Dictionary = {}    # the bus station (estacion.gd): {o: the north edge of its roof where the west end begins, u: along the building, to the east}; empty on a map baked without it
-var cristobal: Dictionary = {}   # the little hermitage of San Cristóbal (cristobal.gd): {o: its south-west corner, u: the street's way}; empty on a map baked without it
-var almazara: Dictionary = {}    # the oil mill of the road to Villacañas (almazara.gd): {o: its corner on the road, u: along its front}; empty on a map baked without it
-var cuevas: Dictionary = {}      # the dance hall of the old Madrid-Cádiz road (cuevas.gd): {o: Catastro's north-west corner of the hall, u: along its front}; empty on a map baked without it
-var rize: Dictionary = {}        # the Cafetería Rize and its alley, off the Avenida de Juan Carlos I (rize.gd): {o: the corner of the café and the end wall}; empty on a map baked without it
-var travesia: Dictionary = {}    # the Travesía del Clavel, a raised walk for people on foot (travesia.gd): {o: the south end of its east row's front, u: north along it}; empty on a map baked without it
-var cristoprado: Dictionary = {}   # the hermitage of the Cristo del Prado (cristoprado.gd): {o: the nave's south-west corner, u: its south side's way}; empty on a map baked without it
-var residencia: Dictionary = {}   # the old people's home beside it (residencia.gd): {o: its frame's origin}; empty on a map baked without it
-var sebastian: Dictionary = {}   # the hermitage of San Sebastián and its park (sebastian.gd): {o: its front's south-west corner, u: the front's way}; empty on a map baked without it
-var cultura: Dictionary = {}     # the block of the Casa Grande, the library and the music school (cultura.gd): {o: its north-west corner}; empty on a map baked without it
-var merkocarry: Dictionary = {}  # the supermarket of the Calle de Santa Ana's (merkocarry.gd): {o: the middle of its front}; empty on a map baked without it
-var masahorro: Dictionary = {}   # the supermarket of the Calle de las Viñas's (masahorro.gd): {o: the corner of its front on the Noria, u: along the front}; empty on a map baked without it
-var noche: Dictionary = {}       # the Noche of the Calle del Teniente Infante's (noche.gd): {o: the east end of its front, u: along the front}; empty on a map baked without it
-var cuartel: Dictionary = {}     # the barracks' (cuartel.gd): {o: the north end of its main front, u: along that front}; empty on a map baked without it
-var colegio: Dictionary = {}     # the old school's (colegio.gd): {o: the south-west corner of its west tower, u: along its front}; empty on a map baked without it
-var santaana: Dictionary = {}    # the convent of Santa Ana's (santaana.gd): {o: the south end of its front, u: along the front}; empty on a map baked without it
-var puente: Dictionary = {}      # the old bridge of the Arroyuelo Medio's (puente.gd): {o: its middle, u: down the bed, top: its deck, pav: [[z, level], ...] the pavements}; empty on a map baked without it
 var aceras: Array = []          # high pavements on walls of rubble (aceras_altas.gd): [{street, side, h, w, pts: [[x, z, nx, nz, top, node a, node b, f], ...]}]; empty on a map baked without them
 var decks: Array = []            # things people walk over: {o, ax: along it, half, wide (half-width), top: its height, ramp} (the old bridge)
 var _blocked := {}               # stretches of street no car can use (Seg -> true)
@@ -113,39 +82,8 @@ func _ready() -> void:
 	roofs_gable = data["roofs_gable"]
 	roofs_flat = data["roofs_flat"]
 	towers = data["towers"]
-	townhall = data.get("townhall", {})
-	coop = data.get("coop", {})
 	garages = data.get("garages", [])
-	church = data.get("church", {})
-	salud = data.get("salud", {})
-	petril = data.get("petril", {})
-	molino = data.get("molino", {})
-	toros = data.get("toros", {})
-	puente = data.get("puente", {})
 	aceras = data.get("aceras", [])
-	calasanz = data.get("calasanz", {})
-	caridad = data.get("caridad", {})
-	santaana = data.get("santaana", {})
-	colegio = data.get("colegio", {})
-	cuartel = data.get("cuartel", {})
-	mercamona = data.get("mercamona", {})
-	masahorro = data.get("masahorro", {})
-	merkocarry = data.get("merkocarry", {})
-	correos = data.get("correos", {})
-	cultura = data.get("cultura", {})
-	sebastian = data.get("sebastian", {})
-	cristobal = data.get("cristobal", {})
-	polideportivo = data.get("polideportivo", {})
-	estacion = data.get("estacion", {})
-	veterinario = data.get("veterinario", {})
-	sorpasso = data.get("sorpasso", {})
-	almazara = data.get("almazara", {})
-	rize = data.get("rize", {})
-	cuevas = data.get("cuevas", {})
-	travesia = data.get("travesia", {})
-	cristoprado = data.get("cristoprado", {})
-	residencia = data.get("residencia", {})
-	noche = data.get("noche", {})
 	wall_y = data.get("wall_y", [])
 	looks = data.get("looks", [])
 	houses = data.get("houses", [])
@@ -1265,9 +1203,3 @@ func fictional(name: String) -> String:
 		name = name.replace(real, PLACE_NAMES[real])
 	return name
 
-## a spot at the cooperative: s metres north along the avenue from its south corner, d metres in from the centre of the avenue
-func coop_point(s: float, d: float) -> Vector2:
-	if coop.is_empty():
-		return poi("Labradores")
-	var u := Vector2(coop["u"][0], coop["u"][1])
-	return Vector2(coop["o"][0], coop["o"][1]) + u * s + Vector2(-u.y, u.x) * d
