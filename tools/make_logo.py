@@ -1,8 +1,8 @@
 """Draws the Coconia crest and writes godot/icon.png (512), godot/assets/logo.png (1024) and godot/icon.ico.
 
 Our own drawing, in the style of the Matritellus crest (ink outline, gold border, flat warm colours, the name on a
-ribbon), of what the crest of Camuñas carries: the eight-pointed cross, the horned mask of the Pecados and the
-saffron flowers at the foot. The real one (referencias/camunas/escudo_real.png) is only the reference.
+ribbon), of what the crest of Camuñas carries: the eight-pointed cross, the horned mask of the Pecados, the
+saffron flowers at the foot and the crown over it. The real one (referencias/camunas/escudo_real.png) is only the reference.
 
   pip install pillow
   python tools/make_logo.py
@@ -145,6 +145,42 @@ txt = 'COCONIA'
 if font:
     box = d.textbbox((0, 0), txt, font=font)
     d.text(((W - (box[2] - box[0])) / 2 - box[0], 901 * S - (box[3] - box[1]) / 2 - box[1]), txt, font=font, fill=INK)
+
+# --- the crown over the shield: the shield and its ribbon go smaller and lower to make room for it ---
+K = 0.80
+body = img.resize((int(W * K), int(W * K)), Image.LANCZOS)
+img = Image.new('RGBA', (W, W), (0, 0, 0, 0))
+img.alpha_composite(body, (int((W - W * K) / 2), int((1006 - 956 * K) * S)))
+c = ImageDraw.Draw(img)
+def cbox(x0, y0, x1, y1): return [P(x0, y0), P(x1, y1)]
+BASE = 240                                                  # where the cap and the hoops stand on the band
+c.pieslice(cbox(274, BASE - 108, 750, BASE + 108), 180, 360, fill=INK)        # the red cap
+c.pieslice(cbox(282, BASE - 100, 742, BASE + 100), 180, 360, fill=RED)
+HOOPS = ((347, 85, 90), (512, 85, 128), (677, 85, 90))      # centre x, half width, height
+for hx, rx, ry in HOOPS:
+    c.arc(cbox(hx - rx - 5, BASE - ry - 5, hx + rx + 5, BASE + ry + 5), 180, 360, fill=INK, width=28 * S)
+for hx, rx, ry in HOOPS:
+    c.arc(cbox(hx - rx, BASE - ry, hx + rx, BASE + ry), 180, 360, fill=GOLD, width=18 * S)
+for hx, rx, ry in HOOPS:                                    # pearls up the hoops
+    for a in ((-130, -90, -50) if hx != 512 else (-128, -52)):
+        ang = math.radians(a)
+        x, y = hx + math.cos(ang) * (rx - 9), BASE + math.sin(ang) * (ry - 9)
+        c.ellipse(cbox(x - 11, y - 11, x + 11, y + 11), fill=INK)
+        c.ellipse(cbox(x - 7.5, y - 7.5, x + 7.5, y + 7.5), fill=BEAD)
+c.rectangle(cbox(250, BASE - 8, 774, BASE + 50), fill=INK)  # the band
+c.rectangle(cbox(256, BASE - 2, 768, BASE + 44), fill=GOLD)
+for i, gx in enumerate((312, 412, 512, 612, 712)):          # its stones
+    gy = BASE + 21
+    if i % 2 == 0:
+        c.polygon([P(gx, gy - 15), P(gx + 15, gy), P(gx, gy + 15), P(gx - 15, gy)], fill=INK)
+        c.polygon([P(gx, gy - 10), P(gx + 10, gy), P(gx, gy + 10), P(gx - 10, gy)], fill=MASK)
+    else:
+        c.ellipse(cbox(gx - 13, gy - 13, gx + 13, gy + 13), fill=INK)
+        c.ellipse(cbox(gx - 8.5, gy - 8.5, gx + 8.5, gy + 8.5), fill=SKY)
+c.rectangle(cbox(500, 16, 524, 84), fill=INK); c.rectangle(cbox(478, 32, 546, 56), fill=INK)   # the cross on the orb
+c.rectangle(cbox(505, 21, 519, 84), fill=GOLD); c.rectangle(cbox(483, 37, 541, 51), fill=GOLD)
+c.ellipse(cbox(485, 73, 539, 127), fill=INK)                # the orb
+c.ellipse(cbox(491, 79, 533, 121), fill=GOLD)
 
 out = img.resize((1024, 1024), Image.LANCZOS)
 os.makedirs(os.path.join(HERE, '..', 'godot', 'assets'), exist_ok=True)
