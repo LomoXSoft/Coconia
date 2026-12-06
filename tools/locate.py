@@ -1,29 +1,29 @@
-"""Finds a street address of Madridejos in the game's own metres, through the public Catastro services.
+"""Finds a street address of the town (tools/pueblo.py) in the game's own metres, through the public Catastro services.
 
     python tools/locate.py CL "REYES CATOLICOS" 21        (CL calle, AV avenida, PS paseo, CR carretera, PZ plaza...)
     python tools/locate.py ? CATOLICOS                    lists how Catastro spells the streets that contain a word
 
 Prints the cadastral reference, longitude/latitude and x (east) / z (south) as used by bake_godot.py.
 """
-import math, re, sys, urllib.parse, urllib.request
+import math, os, re, sys, urllib.parse, urllib.request
 
-LAT0, LON0 = 39.4690, -3.5335
-KX = math.cos(math.radians(LAT0)) * 111320.0
-KZ = 110574.0
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pueblo
+LAT0, LON0, KX, KZ = pueblo.LAT0, pueblo.LON0, pueblo.KX, pueblo.KZ
 BASE = 'https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC/'
 
 def get(service, **q):
     url = BASE + service + '?' + urllib.parse.urlencode(q)
-    req = urllib.request.Request(url, headers={'User-Agent': 'map-tool/1.0'})
+    req = urllib.request.Request(url, headers={'User-Agent': pueblo.UA})
     return urllib.request.urlopen(req, timeout=60).read().decode('utf8', 'replace')
 
 def streets(word):
-    xml = get('OVCCallejero.asmx/ConsultaVia', Provincia='TOLEDO', Municipio='MADRIDEJOS', TipoVia='', NombreVia=word)
+    xml = get('OVCCallejero.asmx/ConsultaVia', Provincia=pueblo.P.PROVINCIA, Municipio=pueblo.P.MUNICIPIO, TipoVia='', NombreVia=word)
     for tv, nv in re.findall(r'<tv>([^<]*)</tv>\s*<nv>([^<]*)</nv>', xml):
         print(tv, nv)
 
 def locate(sigla, street, number):
-    xml = get('OVCCallejero.asmx/Consulta_DNPLOC', Provincia='TOLEDO', Municipio='MADRIDEJOS', Sigla=sigla, Calle=street,
+    xml = get('OVCCallejero.asmx/Consulta_DNPLOC', Provincia=pueblo.P.PROVINCIA, Municipio=pueblo.P.MUNICIPIO, Sigla=sigla, Calle=street,
               Numero=number, Bloque='', Escalera='', Planta='', Puerta='')
     refs = []
     for pc1, pc2 in re.findall(r'<pc1>([^<]*)</pc1>\s*<pc2>([^<]*)</pc2>', xml):

@@ -1,50 +1,68 @@
-"""The mountains on the horizon (the user, 23 Nov 2026: "unas texturas o algo de fondo en la lejanía para que se viesen
-las montañas en el horizonte como en algunos puntos del pueblo"): the IGN's 200 m elevation model (MDT200, EPSG:4258,
-(c) Instituto Geográfico Nacional, CC BY 4.0) for 100 km round Madridejos, written into godot/data/sierras.json for
-godot/scripts/sierras.gd, which draws from it the outline of the Sierra de Madridejos, the Montes de Toledo and the rest
-as seen from wherever the camera is.
+"""The mountains on the horizon: the IGN's 200 m elevation model (MDT200, EPSG:4258, (c) Instituto Geográfico Nacional,
+CC BY 4.0) for some 50 km each way round the town (tools/pueblo.py), written into godot/data/<town>/sierras.json for
+godot/scripts/sierras.gd, which draws from it the outline of the hills round as seen from wherever the camera is.
 
-    python tools/sierras.py      ->  tools/ign/mdt200_ll.asc (the download, kept)  +  godot/data/sierras.json
+    python tools/sierras.py      ->  tools/datos/<town>/ign/mdt200_ll.asc (the download, kept)  +  godot/data/<town>/sierras.json
 
-On top of the ridges, the landmarks seen from the town (the user, 23 Nov 2026: "que se vea el castillo de consuegra y
-los molinos"): the Castillo de la Muela and the twelve windmills of the Cerro Calderico, where OpenStreetMap has them
-(an Overpass query, kept in tools/ign/consuegra_osm.json), as "hitos": [kind, x, z] in the game's metres.
+On top of the ridges, the landmarks seen from the town: the windmills and castles that OpenStreetMap has inside the
+boxes the town's file gives (HITOS_BOXES; the download is kept in tools/datos/<town>/ign/hitos_osm.json), as "hitos":
+[kind, x, z] in the game's metres.
 
-A lat/long grid is used because the game's own map is a straight scaling of lat/long (bake_godot.py proj), so its rows
-and columns are the game's own axes. The heights go in as half floats (1 m steps above 1024 m, finer below), base64.
+A lat/long grid is used because the game's own map is a straight scaling of lat/long (pueblo.proj), so its rows and
+columns are the game's own axes. The heights go in as half floats (1 m steps above 1024 m, finer below), base64.
 """
-import base64, io, json, math, os, subprocess
+import base64, io, json, os, subprocess, sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LAT0, LON0 = 39.4690, -3.5335                     # the map's origin (bake_godot.py)
-KX = math.cos(math.radians(LAT0)) * 111320.0
-KZ = 110574.0
-DLAT, DLON = 0.45, 0.58                           # ~50 km each way
+sys.path.insert(0, HERE)
+import pueblo, fetch_osm
+
+LAT0, LON0, KX, KZ = pueblo.LAT0, pueblo.LON0, pueblo.KX, pueblo.KZ
+DLAT, DLON = pueblo.P.SIERRAS_SPAN                # degrees each way: ~50 km
 URL = ('https://servicios.idee.es/wcs-inspire/mdt?SERVICE=WCS&VERSION=2.0.1&REQUEST=GetCoverage&COVERAGEID=Elevacion4258_200'
        '&SUBSET=lat(%.4f,%.4f)&SUBSET=long(%.4f,%.4f)&FORMAT=application/asc' % (LAT0 - DLAT, LAT0 + DLAT, LON0 - DLON, LON0 + DLON))
 
-OVERPASS = ('[out:json];(nwr["man_made"="windmill"](39.43,-3.64,39.48,-3.58);'
-            'nwr["historic"="castle"](39.43,-3.64,39.48,-3.58););out center tags;')
-
 def landmarks():
-    cache = os.path.join(HERE, 'ign', 'consuegra_osm.json')
-    if not os.path.exists(cache):
-        subprocess.run(['curl', '-sS', '-A', 'map-tool/1.0', '--data-urlencode', 'data=' + OVERPASS,
-                        'https://overpass-api.de/api/interpreter', '-o', cache], check=True)
+    boxes = getattr(pueblo.P, 'HITOS_BOXES', [])
+    if not boxes:
+        return []
+    if not os.path.exists(pueblo.HITOS):
+        els, asked = [], []
+        for s, w, n, e in boxes:
+            q = ('[out:json][timeout:60];(nwr["man_made"="windmill"](%.4f,%.4f,%.4f,%.4f);nwr["historic"="castle"](%.4f,%.4f,%.4f,%.4f););out center tags;'
+                 % (s, w, n, e, s, w, n, e))
+            d, url = fetch_osm.from_overpass(q)
+            if d is None:                           # (no Overpass: the whole box from the main API, and its centres worked out here)
+                d, url = fetch_osm.from_api(s, w, n, e)
+                q = url
+                at = {x['id']: x for x in d['elements'] if x['type'] == 'node'}
+                for x in d['elements']:
+                    if x['type'] == 'way':
+                        ps = [at[i] for i in x['nodes'] if i in at]
+                        if ps: x['center'] = {'lat': sum(p['lat'] for p in ps) / len(ps), 'lon': sum(p['lon'] for p in ps) / len(ps)}
+            asked.append(q)
+            els += [x for x in d['elements'] if x.get('tags', {}).get('man_made') == 'windmill' or x.get('tags', {}).get('historic') == 'castle']
+        os.makedirs(os.path.dirname(pueblo.HITOS), exist_ok=True)
+        json.dump({'consulta': asked, 'elements': els}, open(pueblo.HITOS, 'w', encoding='utf-8', newline='\n'), ensure_ascii=False)
     out = []
-    for e in json.load(open(cache, encoding='utf-8'))['elements']:
+    for e in json.load(open(pueblo.HITOS, encoding='utf-8'))['elements']:
         c = e.get('center', e)
         t = e.get('tags', {})
-        kind = 'molino' if t.get('man_made') == 'windmill' else ('castillo' if t.get('historic') == 'castle' and 'man_made' not in t else '')   # (not the Prior's palace tower down in Consuegra)
+        if 'lat' not in c:
+            continue
+        kind = 'molino' if t.get('man_made') == 'windmill' else ('castillo' if t.get('historic') == 'castle' and 'man_made' not in t else '')   # (not a palace's tower down in the town)
         if kind:
             out.append([kind, round((c['lon'] - LON0) * KX, 1), round(-(c['lat'] - LAT0) * KZ, 1)])
-    return out
+    return sorted(out)
 
 def main():
-    cache = os.path.join(HERE, 'ign', 'mdt200_ll.asc')
+    cache = pueblo.MDT200
     if not os.path.exists(cache):
-        raw = subprocess.run(['curl', '-sS', '-A', 'map-tool/1.0', URL], check=True, capture_output=True).stdout
+        raw = subprocess.run(['curl', '-sS', '--fail', '--max-time', '300', '-A', pueblo.UA, URL], check=True, capture_output=True).stdout
+        if b'ncols' not in raw:
+            raise SystemExit('not a grid: ' + raw[:300].decode('utf8', 'replace'))
+        os.makedirs(os.path.dirname(cache), exist_ok=True)
         open(cache, 'wb').write(raw)
     raw = open(cache, 'rb').read()
     text = raw[raw.index(b'ncols'):].decode('ascii', 'replace').split('\n')
@@ -65,9 +83,10 @@ def main():
         'hitos': landmarks(),
         'hm': base64.b64encode(z.astype('<f2').tobytes()).decode('ascii'),
     }
-    path = os.path.join(HERE, '..', 'godot', 'data', 'sierras.json')
-    json.dump(out, open(path, 'w', encoding='utf-8', newline='\n'))
-    print('sierras.json', z.shape, 'from %.0f to %.0f m' % (z.min(), z.max()), '%.0f KB' % (os.path.getsize(path) / 1024))
+    os.makedirs(pueblo.SALIDA, exist_ok=True)
+    json.dump(out, open(pueblo.SIERRAS, 'w', encoding='utf-8', newline='\n'))
+    print('sierras.json', z.shape, 'from %.0f to %.0f m' % (z.min(), z.max()), '%d hitos' % len(out['hitos']),
+          '%.0f KB' % (os.path.getsize(pueblo.SIERRAS) / 1024))
 
 if __name__ == '__main__':
     main()

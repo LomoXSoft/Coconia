@@ -5,7 +5,7 @@ the official aerial photo with the footprint drawn on it, and Catastro's own pho
     python tools/house_data.py CL ALEMANIA 7            (as tools/locate.py: CL calle, AV avenida, PZ plaza...)
     python tools/house_data.py 4294305VJ5649S           (or straight from the cadastral reference)
 
-Writes tools/casas/<reference>/: datos.json, aerea.jpg (+ aerea_plano.png with the parts and their walls numbered) and
+Writes tools/datos/<town>/casas/<reference>/: datos.json, aerea.jpg (+ aerea_plano.png with the parts and their walls numbered) and
 fachada.jpg. Prints a summary.
 """
 import io, json, math, os, re, sys, urllib.parse, urllib.request, zipfile
@@ -14,10 +14,10 @@ from shapely.geometry import Polygon, LineString, Point
 from shapely.geometry.polygon import orient
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-LAT0, LON0 = 39.4690, -3.5335
-KX = math.cos(math.radians(LAT0)) * 111320.0
-KZ = 110574.0
-UA = {'User-Agent': 'map-tool/1.0'}
+sys.path.insert(0, HERE)
+import pueblo
+LAT0, LON0, KX, KZ = pueblo.LAT0, pueblo.LON0, pueblo.KX, pueblo.KZ
+UA = {'User-Agent': pueblo.UA}
 OVC = 'https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC/'
 
 def get(url, binary=False):
@@ -44,7 +44,7 @@ def utm30_to_local(e, n):
 def reference(args):
     if len(args) == 1:
         return args[0][:14]
-    xml = get(OVC + 'OVCCallejero.asmx/Consulta_DNPLOC?' + urllib.parse.urlencode(dict(Provincia='TOLEDO', Municipio='MADRIDEJOS', Sigla=args[0],
+    xml = get(OVC + 'OVCCallejero.asmx/Consulta_DNPLOC?' + urllib.parse.urlencode(dict(Provincia=pueblo.P.PROVINCIA, Municipio=pueblo.P.MUNICIPIO, Sigla=args[0],
               Calle=' '.join(args[1:-1]), Numero=args[-1], Bloque='', Escalera='', Planta='', Puerta='')))
     m = re.search(r'<pc1>([^<]*)</pc1>\s*<pc2>([^<]*)</pc2>', xml)
     if not m:
@@ -64,7 +64,7 @@ def record(rc):
     return {'address': one('ldt'), 'use': one('luso'), 'built_m2': one('sfc'), 'year': one('ant'), 'units': units, 'properties': len(re.findall(r'<rc>', xml))}
 
 def parts_of(rc):
-    zf = zipfile.ZipFile(os.path.join(HERE, 'catastro', 'A.ES.SDGC.BU.45088.zip'))
+    zf = zipfile.ZipFile(pueblo.CATASTRO_ZIP)
     gml = zf.read([n for n in zf.namelist() if n.endswith('.buildingpart.gml')][0]).decode('utf8')
     out = []
     for m in re.finditer(r'<bu-ext2d:BuildingPart gml:id="ES\.SDGC\.BU\.(%s[^"]*)">(.*?)</bu-ext2d:BuildingPart>' % rc, gml, re.S):
@@ -80,11 +80,11 @@ def main():
     fast = '--fast' in sys.argv                    # (no aerial photo: for doing a whole street at once)
     if fast: sys.argv.remove('--fast')
     rc = reference(sys.argv[1:])
-    out_dir = os.path.join(HERE, 'casas', rc)
+    out_dir = os.path.join(pueblo.CASAS, rc)
     os.makedirs(out_dir, exist_ok=True)
     rec = record(rc)
     parts = parts_of(rc)
-    game = json.load(open(os.path.join(HERE, '..', 'godot', 'data', 'map.json'), encoding='utf8'))
+    game = json.load(open(pueblo.MAP, encoding='utf8'))
     N = game['nodes']
     roads = [(r['n'], r['w'], LineString([(N[i * 2], N[i * 2 + 1]) for i in r['p']])) for r in game['roads'] if len(r['p']) > 1]
     rel = game['relief']

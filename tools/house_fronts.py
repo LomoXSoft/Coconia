@@ -1,4 +1,4 @@
-"""From what tools/house_data.py has gathered (tools/casas/<reference>/datos.json), works out each house's front on a
+"""From what tools/house_data.py has gathered (tools/datos/<town>/casas/<reference>/datos.json), works out each house's front on a
 street: its two ends as you face it, its length, and which of its parts stand on it -- the lines to paste into HOUSES
 in bake_godot.py.
 
@@ -9,15 +9,17 @@ from shapely.geometry import Polygon, Point, LineString
 from shapely.ops import unary_union
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pueblo
 
 def main():
     street = sys.argv[1]
-    game = json.load(open(os.path.join(HERE, '..', 'godot', 'data', 'map.json'), encoding='utf8'))
+    game = json.load(open(pueblo.MAP, encoding='utf8'))
     N = game['nodes']
     lines = [LineString([(N[i * 2], N[i * 2 + 1]) for i in r['p']]) for r in game['roads'] if r['n'] == street and len(r['p']) > 1]
     line = max(lines, key=lambda l: l.length)
     for rc in sys.argv[2:]:
-        d = json.load(open(os.path.join(HERE, 'casas', rc, 'datos.json'), encoding='utf8'))
+        d = json.load(open(os.path.join(pueblo.CASAS, rc, 'datos.json'), encoding='utf8'))
         parts = [p for p in d['parts'] if p['floors'] >= 1]
         # the parts that stand on the street, and how many storeys the tallest of them has
         on = [p for p in parts if any(w['street'] == street and w['len'] > 1.0 for w in p['walls'])]

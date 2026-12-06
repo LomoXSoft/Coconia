@@ -4,13 +4,13 @@ The user, 6 Dec 2026: «Los olivares y las viñas tienen las plantaciones en cua
 aéreas, perfectamente perpendiculares y paralelas, entre un terreno y otro solo cambia la inclinación de esta cuadrícula».
 
 For each area of map.json of kind 2 (vineyard) or 3 (orchard: the olive groves) it fetches the photo of the plot
-(tools/campo/ign/, kept), looks at its 2-D spectrum inside the plot (drawn in a little from the edge) for the two
+(tools/campo/ign/<town>/, kept), looks at its 2-D spectrum inside the plot (drawn in a little from the edge) for the two
 strongest peaks about 90° apart in the right band of spacings (vines 1.9-4 m, olives 4.5-13 m), refines them and reads
 from their phases where the plants stand. The grid is kept as an origin and two steps: o + i·b1 + j·b2.
 Where the photo shows no clear grid (bare, young or trellised plots), the plot's own outline gives the turn (its
 smallest enclosing rectangle) and the usual spacing (vines 2.8 m, olives 7 m), and "src" says "linde".
 
-    python tools/campo/rejillas.py            -> godot/data/campo.json (and a line per plot)
+    python tools/campo/rejillas.py            -> godot/data/<town>/campo.json (and a line per plot)
     python tools/campo/rejillas.py --ver N..  -> tools/campo/ver_<k>_<i>.jpg: the grid's points over the photo
 """
 import io, json, math, os, sys, urllib.request, zlib
@@ -19,12 +19,10 @@ from PIL import Image, ImageDraw
 from shapely.geometry import Polygon
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(os.path.dirname(HERE))
-MAP = os.path.join(ROOT, 'godot', 'data', 'map.json')
-OUT = os.path.join(ROOT, 'godot', 'data', 'campo.json')
-LAT0, LON0 = 39.4690, -3.5335                     # (as tools/fetch_ortho.py)
-KX = math.cos(math.radians(LAT0)) * 111320.0
-KZ = 110574.0
+sys.path.insert(0, os.path.dirname(HERE))
+import pueblo                                     # the town: its origin, its map and where its photos are kept
+MAP, OUT, FOTOS = pueblo.MAP, pueblo.CAMPO, pueblo.FOTOS
+LAT0, LON0, KX, KZ = pueblo.LAT0, pueblo.LON0, pueblo.KX, pueblo.KZ
 KIND = {2: dict(name='viña', mpp=0.3, inset=4.0, planta='cepa'),
         3: dict(name='olivar', mpp=0.4, inset=5.0, planta='olivo')}
 # what grows there, read off the photo: trees first (a grid of 4.5-13 m), then vines (1.9-4 m). OpenStreetMap's
@@ -35,12 +33,7 @@ PEAK = 7.0                                        # a peak this many times the b
 TREES_IN_VINES = 20.0                             # (and this, for trees on a plot OpenStreetMap calls a vineyard)
 # by hand, after looking at every plot's grid over its photo (ver_*.jpg): "k_i": {planta, peak (to read the photo
 # with), or none: the plot's outline and the usual step; planta 'nada' = bare ground, nothing planted}
-FIX = {
-    '2_8': {'planta': 'nada'},                    # a bare ploughed plot (read as trees)
-    '2_64': {'planta': 'nada'},                   # grass
-    '2_37': {'planta': 'olivo', 'peak': 5},       # young trees on ~7 m (read as vines at 3.3 m)
-    '2_101': {'planta': 'olivo', 'peak': 4},      # a row of olives the photo read missed (2_100 is trellised vines)
-}
+FIX = dict(pueblo.P.CAMPO_FIX)                   # (CAMPO_FIX in the town's file)
 
 def fetch(path, x0, z0, x1, z1, mpp):
     if os.path.exists(path):
@@ -50,7 +43,7 @@ def fetch(path, x0, z0, x1, z1, mpp):
     w, h = int(round((x1 - x0) / mpp)), int(round((z1 - z0) / mpp))
     url = ('https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES='
            '&CRS=EPSG:4326&BBOX=%.7f,%.7f,%.7f,%.7f&WIDTH=%d&HEIGHT=%d&FORMAT=image/jpeg' % (lat0, lon0, lat1, lon1, w, h))
-    data = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'map-tool/1.0'}), timeout=90).read()
+    data = urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': pueblo.UA}), timeout=90).read()
     if data[:2] != b'\xff\xd8':
         raise SystemExit('not an image: ' + data[:200].decode('utf8', 'replace'))
     open(path, 'wb').write(data)
@@ -88,7 +81,7 @@ def grid(k, i, poly):
     x0, z0, x1, z1 = poly.bounds
     x0, z0, x1, z1 = math.floor(x0) - 2, math.floor(z0) - 2, math.ceil(x1) + 2, math.ceil(z1) + 2
     mpp = K['mpp'] if max(x1 - x0, z1 - z0) / K['mpp'] < 1800 else max(x1 - x0, z1 - z0) / 1800.0
-    path = os.path.join(HERE, 'ign', 'p%d_%03d.jpg' % (k, i))
+    path = os.path.join(FOTOS, 'p%d_%03d.jpg' % (k, i))
     fetch(path, x0, z0, x1, z1, mpp)
     im = Image.open(path).convert('L')
     W, H = im.size
@@ -154,7 +147,7 @@ def grid(k, i, poly):
 
 def main():
     m = json.load(open(MAP, encoding='utf8'))
-    os.makedirs(os.path.join(HERE, 'ign'), exist_ok=True)
+    os.makedirs(FOTOS, exist_ok=True)
     ver = [a for a in sys.argv[1:] if a != '--ver']
     show = '--ver' in sys.argv
     plots = []

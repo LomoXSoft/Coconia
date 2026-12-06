@@ -1,0 +1,35 @@
+"""Camuñas (Toledo): the town of Coconia. Read by tools/pueblo.py; every map tool takes the town from there.
+
+Sources: OpenStreetMap (ODbL, (c) OpenStreetMap contributors), the Spanish Catastro's INSPIRE buildings ((c) Dirección
+General del Catastro) and the IGN's elevation models and aerial photo ((c) Instituto Geográfico Nacional, CC BY 4.0).
+"""
+NOMBRE = 'Camuñas'
+MUNICIPIO, PROVINCIA = 'CAMUÑAS', 'TOLEDO'        # as the Catastro's street services spell them
+CATASTRO = '45034'                                # the Catastro's (and the INE's) code of the municipality
+CATASTRO_URL = 'https://www.catastro.hacienda.gob.es/INSPIRE/Buildings/45/45034-CAMU%C3%91AS/A.ES.SDGC.BU.45034.zip'
+SALIDA = 'camunas'                                # godot/data/camunas/
+
+# The map's origin, game (0, 0): the door of the town hall. Taken from the data, once (6 Dec 2026), and fixed here, so that
+# no later download moves the map: the building is OpenStreetMap's way 300710773 ("Ayuntamiento de Camuñas", Calle
+# Grande 42) and the Catastro's 0647901VJ6604N (public services; CL GRANDE 42), whose outlines agree to 0.2 m. Its front
+# is its east wall, 12.8 m long, the one on the Calle Grande and the Glorieta del Soriano; the origin is that wall's middle.
+LAT0, LON0 = 39.427665, -3.459600
+BOUNDS = (-1500, 1950, -1800, 1500)               # xmin, xmax, zmin, zmax in metres (x east, z south)
+
+# The relief as it is, not exaggerated. Matritellus draws Madridejos' 2.5 times over, because that town is flat (its
+# streets: half of them under 1.8 %, nine in ten under 5.1 %, once exaggerated). Camuñas climbs a hill: its real streets
+# are already that steep (half under 2.2 %, nine in ten under 5.2 %, the steepest 8.8 %), and at 2.5 times one house in
+# six would stand on a front that falls more than 1.5 m, on streets of 13 to 22 %. One number to change, then bake again.
+RELIEF = 1.0
+
+# What is downloaded (fixed boxes, so a change of origin or bounds needs no new download while they still hold the map)
+OSM_BOX = (39.400, -3.490, 39.454, -3.422)        # south, west, north, east
+MDT_UTM = (457000, 465000, 4360500, 4368500)      # UTM 30N metres: x0, x1, y0, y1
+
+# The horizon (tools/sierras.py): the landmarks seen from the town are the windmills and the castle of Consuegra's Cerro
+# Calderico, 13 km to the west, where OpenStreetMap has them (the same ones Matritellus shows from Madridejos).
+HITOS_BOXES = [(39.43, -3.64, 39.48, -3.58)]      # south, west, north, east
+
+# Nothing is corrected by hand yet: every table of tools/pueblo.py (streets renamed, redrawn or paved, houses and places
+# built by hand, terraces, trees) is empty, no place has a frame of its own in map.json, and every house is one of the
+# map's automatic ones. They go here as Luis asks for them.

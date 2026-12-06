@@ -1,4 +1,4 @@
-"""Puts a whole street of houses into tools/casas/calles.json, for bake_godot.py to take them out of the ordinary
+"""Puts a whole street of houses into tools/datos/<town>/casas/calles.json, for bake_godot.py to take them out of the ordinary
 houses and hand them to casas.gd. Each must have been gathered first with tools/house_data.py.
 
     python tools/house_street.py "Calle Real" real 14:4292708VJ5649S 15:4192008VJ5649S ...
@@ -13,6 +13,8 @@ import json, math, os, sys
 from shapely.geometry import Polygon, Point, LineString
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pueblo
 HEIGHT = {1: 3.6, 2: 6.4, 3: 9.3, 4: 12.3, 5: 15.2}
 
 def front_of(d, street, line, others, reach=11.0):
@@ -61,7 +63,7 @@ def front_of(d, street, line, others, reach=11.0):
 
 def main():
     street, prefix = sys.argv[1], sys.argv[2]
-    game = json.load(open(os.path.join(HERE, '..', 'godot', 'data', 'map.json'), encoding='utf8'))
+    game = json.load(open(pueblo.MAP, encoding='utf8'))
     N = game['nodes']
     from shapely.ops import unary_union, linemerge
     reach = 11.0
@@ -77,13 +79,13 @@ def main():
     mine = [l for r, l in rows if is_mine(r, l)]
     line = unary_union(mine)                 # (every stretch of it, in one piece or several)
     others = unary_union([l for r, l in rows if not is_mine(r, l) and r['k'] == 0])
-    path = os.path.join(HERE, 'casas', 'calles.json')
+    path = os.path.join(pueblo.CASAS, 'calles.json')
     out = json.load(open(path, encoding='utf8')) if os.path.exists(path) else {}
     for item in sys.argv[3:]:
         num, rc = item.split(':')
         name = '%s_%s' % (prefix, num)
         try:
-            d = json.load(open(os.path.join(HERE, 'casas', rc, 'datos.json'), encoding='utf8'))
+            d = json.load(open(os.path.join(pueblo.CASAS, rc, 'datos.json'), encoding='utf8'))
         except FileNotFoundError:
             print('%-9s %s: not gathered yet' % (name, rc)); continue
         fr = front_of(d, street, line, others, reach)
@@ -92,7 +94,7 @@ def main():
         left, right, ln, storeys, lowest, bulge = fr
         keep = out.get(name, {})
         out[name] = {'rc': rc, 'floors': keep.get('floors', lowest), 'front': [list(left), list(right)], 'h': keep.get('h', HEIGHT.get(storeys, 15.2))}
-        photo = os.path.exists(os.path.join(HERE, 'casas', rc, 'fachada.jpg'))
+        photo = os.path.exists(os.path.join(pueblo.CASAS, rc, 'fachada.jpg'))
         print('%-9s %s  %5.2f m  %d storeys (lowest on the street %d)  off the line %.2f m  %s  %s' % (name, rc, ln, storeys, lowest, bulge, 'photo' if photo else 'NO PHOTO', d['record']['year']))
     json.dump(out, open(path, 'w', encoding='utf8'), indent=1)
     print('->', path, len(out), 'houses')
