@@ -618,7 +618,8 @@ func knows_me(who: String) -> bool:
 		return G.folk.trust(n.id) >= KNOWN
 	return town_share() >= TOWN_SHARE
 
-## how much of the story's missions are done (missions.gd STEPS: from each card to the next; "log": false is no mission)
+## how much of the story's missions are done (missions.gd STEPS: from each card to the next; "log": false is no mission).
+## A town with no story has none to wait for: all of it, and its people know the name you signed with from the start.
 func town_share() -> float:
 	var steps: Array = G.steps
 	var total := 0
@@ -635,7 +636,9 @@ func town_share() -> float:
 		total += 1
 		if int(G.si) > last:
 			done += 1
-	return float(done) / maxf(1.0, float(total))
+	if total == 0:
+		return 1.0
+	return float(done) / float(total)
 
 ## what `who` says, with your name where they would have called you "hijo" or "hermosa" -- if they know it
 func by_name(lines: Array, who: String) -> Array:

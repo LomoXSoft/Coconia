@@ -2316,7 +2316,8 @@ func _menu_page(id: String) -> Dictionary:
 				hsub = Loc.t("coop_connecting")
 			elif coop_mgr.status == "error" and coop_mgr.status_msg != "":
 				hsub = coop_mgr.status_msg
-			items.append({"text": Loc.t("coop_host_relay"), "do": _coop_host_relay_flow})
+			if coop_mgr.relay_url != "":          # (a room over the internet needs a relay: none of this game's own yet, coop_net.gd DEFAULT_RELAY_URL; one typed in the co-op settings brings the option back)
+				items.append({"text": Loc.t("coop_host_relay"), "do": _coop_host_relay_flow})
 			items.append({"text": Loc.t("coop_host_lan"), "do": _coop_host_lan_flow})
 			items.append({"text": Loc.t("m_back"), "do": _goto.bind("coop")})
 			return {"title": Loc.t("coop_create_t"), "sub": hsub, "items": items, "back": "coop", "foot": Loc.t("m_foot")}
@@ -2326,7 +2327,8 @@ func _menu_page(id: String) -> Dictionary:
 				jsub = Loc.t("coop_connecting")
 			elif coop_mgr.status == "error" and coop_mgr.status_msg != "":
 				jsub = coop_mgr.status_msg
-			items.append({"text": Loc.t("coop_join_code"), "do": _coop_join_code})
+			if coop_mgr.relay_url != "":          # (a room's code is the relay's: no relay, no codes)
+				items.append({"text": Loc.t("coop_join_code"), "do": _coop_join_code})
 			items.append({"text": Loc.t("coop_join_lan"), "do": func():
 				coop_mgr.start_lan_scan()
 				_goto("coop_lan")})
@@ -2380,7 +2382,7 @@ func _menu_page(id: String) -> Dictionary:
 			items.append({"text": Loc.t("coop_relay_btn"), "do": _coop_edit_relay})
 			items.append({"text": Loc.t("coop_relay_reset_btn"), "do": _coop_reset_relay})
 			items.append({"text": Loc.t("m_back"), "do": _goto.bind("coop")})
-			return {"title": Loc.t("coop_settings_t"), "sub": "Relay: %s" % coop_mgr.relay_url, "items": items, "back": "coop", "foot": Loc.t("m_foot")}
+			return {"title": Loc.t("coop_settings_t"), "sub": "Relay: %s" % (coop_mgr.relay_url if coop_mgr.relay_url != "" else "—"), "items": items, "back": "coop", "foot": Loc.t("m_foot")}
 		"coop_cfg":
 			var can_edit: bool = (not coop) or (coop_local != null and coop_local.active) or (coop_mgr != null and coop_mgr.is_host)
 			var c: Dictionary = coop_mgr.cfg
@@ -4299,6 +4301,8 @@ func _use_door(into: bool, place = null) -> void:
 
 ## into the back room: there is a ring, and the neighbours are already there
 func _start_boxing(on_end = null) -> void:
+	if vip == null or not named.has("vip"):      # (no ring in this town yet, and nobody to fight in it)
+		return
 	phase = "boxing"
 	hud.set_prompt("")
 	_blink()
@@ -4323,6 +4327,8 @@ func _fight_done(won: bool) -> void:
 		add_pc(1)
 
 func _box_over(won: bool) -> void:
+	if vip == null or not named.has("vip"):
+		return
 	var f = named["vip"]
 	_fight_done(won)
 	_leave_ring()
@@ -4435,7 +4441,7 @@ func _retry() -> void:
 	var c = in_car if in_car != null else paca_car
 	if in_car == null:
 		_enter_car(c)
-	var a: Dictionary = places["coop_yard"]       # back to the pallet, nose to the gate
+	var a: Dictionary = places.get("coop_yard", places["home"])       # back to the pallet, nose to the gate (no such yard: where you start)
 	c.repair()
 	police.reset()
 	c.place(a["p"], atan2(-a["u"].x, -a["u"].y))
@@ -5011,6 +5017,8 @@ func _leave_ring() -> void:
 	for n in vip_crowd:
 		n.away = true
 		n.visible = false
+	if not named.has("vip"):
+		return
 	var f = named["vip"]
 	f.p = f.home
 	f.h = PI
@@ -6841,7 +6849,7 @@ func _tick_game(delta: float) -> void:
 	_mark("garages, missions")
 
 	# --- day steps ---
-	if side != null and (phase == "play" or phase == "free") and not frozen:
+	if side != null and (phase == "play" or phase == "free") and not frozen and _side_live():
 		_side_tick(dt, pp)
 
 	if target_follow != null:
@@ -7255,9 +7263,28 @@ func _ham_start(who: String) -> void:
 	Sfx.jingle([392, 523, 659, 784])
 	_side_show()
 
+## A side errand needs its people and its places (Josefa and her bat, Henry and his kitchen, whoever the ham is for):
+## in a town that has not got them it is dropped without a word, rather than asked for somebody who is not there. No
+## game of this town starts one; a save or a test that brings one in ends here.
+func _side_live() -> bool:
+	if side == null:
+		return false
+	var who: String = String(side.get("who", ""))
+	var stage: String = String(side.get("stage", ""))
+	var ok: bool = entradas != null and ((who == "vip" and vip != null and named.has("vip")) or (who != "vip" and named.has(who)))
+	if stage == "bat":
+		ok = ok and (side.has("bat_p") or named.has("josefa"))
+	elif stage == "fetch":
+		ok = ok and places.has("henry") and named.has("henry")
+	if not ok:
+		side = null
+		police.muted = false
+		hud.timer_slot.visible = false
+	return ok
+
 ## what the side mission wants of you right now: objective and GPS
 func _side_show() -> void:
-	if side == null:
+	if not _side_live():
 		return
 	if side["id"] == "luis":
 		return
@@ -7274,7 +7301,7 @@ func _side_show() -> void:
 	var menu_job: bool = side["id"] == "menu"
 	if side["stage"] == "bat":                   # (Josefa's errand: the bat at her feet first)
 		hud.set_objective(_tag(), Loc.t("obj_menu_bat"))
-		set_target(side.get("bat_p", named["josefa"].p), false)
+		set_target(side["bat_p"] if side.has("bat_p") else named["josefa"].p, false)
 		return
 	if side["stage"] == "fetch":
 		hud.set_objective(_tag(), Loc.t("obj_menu_fetch" if menu_job else "obj_ham_fetch"))
@@ -7324,7 +7351,7 @@ func _side_tick(dt: float, pp: Vector2) -> void:
 
 ## the ham is yours: now to whoever is waiting for it
 func ham_loaded() -> void:
-	if side == null or side["stage"] != "fetch":
+	if not _side_live() or side["stage"] != "fetch":
 		return
 	side["stage"] = "bring"
 	folk.meet("henry")

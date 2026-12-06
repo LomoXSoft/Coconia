@@ -619,8 +619,8 @@ const TX := {
 	"t_radio_off": {"es": "Radio apagá. Se oye el motor, que también tiene lo suyo.", "en": "Radio off. Just the engine, which has its charm."},
 	"robbed": {"es": ["¡Que era de mi padre!", "¡Si no tiene ni gasolina!", "¡Déjame por lo menos coger las pipas!", "¡Que lo tengo a medias con mi [[cuñao|cuñá]]!"],
 		"en": ["That was my father’s!", "It hasn’t even got petrol!", "At least let me grab my sunflower seeds!", "I share that with my [[brother-in-law|sister-in-law]]!"]},
-	"witness": {"es": ["¡Pero bueno! ¡Qué cojones pasa!", "¡Esto con Frenco no pasaba!", "¡Malditos forasteros!", "Seguro que es {camuñero|camuñera}.", "¡Llama a los Pitufos, Paqui!", "¡Y a plena luz del día!"],
-		"en": ["What the hell is going on!", "This never happened under Frenco!", "Damned outsiders!", "Bet that one’s from Camuñas.", "Call Los Pitufos, Paqui!", "In broad daylight!"]},
+	"witness": {"es": ["¡Pero bueno! ¡Qué cojones pasa!", "¡Esto con Frenco no pasaba!", "¡Malditos forasteros!", "Seguro que es de Urda.", "¡Llama a los Pitufos, Paqui!", "¡Y a plena luz del día!"],
+		"en": ["What the hell is going on!", "This never happened under Frenco!", "Damned outsiders!", "Bet that one’s from Urda.", "Call Los Pitufos, Paqui!", "In broad daylight!"]},
 	"witness_rare": {"es": "¡Espero que te dé fimosis!", "en": "I hope you get phimosis!"},
 
 	# ---------- day 1: the phone ----------

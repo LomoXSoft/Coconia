@@ -31,6 +31,7 @@ func run(t) -> void:
 			return
 	await _drive_across()
 	await _walk()
+	await _dormant_story()
 	await _save_and_continue()
 	_poi_checks()
 	_release()
@@ -336,6 +337,27 @@ func _walk() -> void:
 		"on foot along the street with the player's keys: %.1f m in six seconds, feet on the ground" % best)
 
 ## saved from the pause, back to the title, and continued: the same you, the same money, by your door
+## The story's code is still in game.gd, asleep: nothing in the free mode sets an errand going. Should anything ever
+## do (an old save, a test), it must fall away quietly, not raise a script error every tick for people who are not here.
+func _dormant_story() -> void:
+	var dropped := 0
+	var stages := ["none", "go", "bat", "fetch", "back"]
+	for stage in stages:
+		g.side = {"id": "prueba", "who": "nadie_de_aqui", "stage": stage, "t": 99.0}
+		await T._frames(4)
+		if g.side == null:
+			dropped += 1
+		g.side = null
+	g.side = {"id": "prueba", "who": "vip", "stage": "none", "t": 99.0}
+	g._side_show()
+	g.ham_loaded()
+	var vip_dropped: bool = g.side == null
+	g.side = null
+	g._start_boxing()
+	await T._frames(2)
+	T._check(dropped == stages.size() and vip_dropped and g.phase in ["play", "free"] and not g.hud.timer_slot.visible,
+		"an errand of the story for somebody this town does not have is dropped, not run (%d of %d stages; a fight with no ring is not begun: phase %s)" % [dropped, stages.size(), g.phase])
+
 func _save_and_continue() -> void:
 	g.money = 37
 	var look: Array = g.look_sel.duplicate()

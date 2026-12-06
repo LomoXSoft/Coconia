@@ -1,11 +1,15 @@
 """The self-test, run once and waited for: one call, a timeout, the whole log on disk, a short summary out.
 
     python tools/run_tests.py                     the battery: every mode of BATTERY, one Godot each (headless)
+    python tools/run_tests.py --window            the battery, and then the modes of BATTERY_WINDOW, each in a window
+    python tools/run_tests.py --boot              no test: the game loaded once as a player's (its caches read, or made
+                                                  and kept), each step timed, and away (the game's --timing --preparar)
     python tools/run_tests.py sabotaje traza      one mode, with its extra flags (--selftest --sabotaje --traza)
     python tools/run_tests.py radio shots         a picture mode, in a window (1280x720)
     python tools/run_tests.py grua --repeat 3     the same mode three times (for intermittent failures)
     options: --timeout SECONDS (default 600 for a mode, 1500 for coconia), --window, --headless,
-             --driver NAME (Godot's --rendering-driver: vulkan, d3d12, opengl3; the Steam Machine's Linux is vulkan)
+             --driver NAME (Godot's --rendering-driver: vulkan, d3d12, opengl3; the Steam Machine's Linux is vulkan),
+             --pack FILE (run the mode from an exported .pck instead of the project's folder: what an export carries)
 
 A picture mode (its block in selftest.gd starts with `shots = true`, or --shots, or vistas=) gets the window by
 itself: headless it would print nothing until the timeout. --headless forces it headless all the same.
@@ -28,7 +32,11 @@ GODOT = "C:/Users/luis_/Fable/tools/godot/Godot_v4.7.2-stable_win64_console.exe"
 LOGS = os.path.join(ROOT, "logs")
 # the modes of selftest.gd that pass on the town the game ships with, headless (PROJECT_STATE.md has the rest: the
 # picture modes, and the generic ones still to be brought back). selftest.gd has no run of everything any more.
-BATTERY = ["coconia", "emisoras", "idioma", "limite", "mando", "nombres", "perros", "standby", "titulo", "touch_ui"]
+# (a mode with its flags is one entry: "vuelcos corto")
+BATTERY = ["coconia", "aceras", "aceras-suelos", "choques", "coop", "coop-lejos", "derrape", "emisoras", "grua", "idioma", "limite", "mando", "nombres",
+           "pausa", "perros", "standby", "titulo", "touch_ui", "vuelcos corto"]
+# the ones that pass too but take pictures as they go: they need a window (python tools/run_tests.py --window)
+BATTERY_WINDOW = ["creador", "padron", "tactil touch", "tow"]
 FLOOD = 300                     # script errors in one run before it is given up: the same one every tick
 
 
@@ -41,6 +49,7 @@ def others_running() -> bool:
 
 
 DRIVER = ""
+PACK = ""                       # an exported .pck to run from (--pack), instead of the project's folder
 
 
 def run_once(modes: list, window: bool, timeout: float) -> int:
@@ -48,7 +57,8 @@ def run_once(modes: list, window: bool, timeout: float) -> int:
     os.makedirs(LOGS, exist_ok=True)
     log_path = os.path.join(LOGS, "selftest_%s_%s.log" % (name, time.strftime("%Y%m%d_%H%M%S")))
     args = [GODOT]
-    args += ["--path", "godot", "--resolution", "1280x720"] if window else ["--headless", "--path", "godot", "--fixed-fps", "60"]
+    where = ["--main-pack", PACK] if PACK else ["--path", "godot"]
+    args += where + ["--resolution", "1280x720"] if window else ["--headless"] + where + ["--fixed-fps", "60"]
     args += ["--rendering-driver", DRIVER] if DRIVER else []
     args += ["--", "--selftest"] + ["--" + m for m in modes] + (["--window"] if window else [])
     if others_running():
@@ -116,6 +126,31 @@ def run_once(modes: list, window: bool, timeout: float) -> int:
     return 0 if (not fails and not errors and " OK (" in result) else 1
 
 
+def run_boot(timeout: float) -> int:
+    """The game's own load, as a player's start: not the self-test (which never reads the caches). In a window."""
+    os.makedirs(LOGS, exist_ok=True)
+    log_path = os.path.join(LOGS, "boot_%s.log" % time.strftime("%Y%m%d_%H%M%S"))
+    args = [GODOT] + (["--main-pack", PACK] if PACK else ["--path", "godot"]) + ["--resolution", "1280x720"]
+    args += ["--rendering-driver", DRIVER] if DRIVER else []
+    args += ["--", "--timing", "--preparar"]
+    if others_running():
+        print("note: another Godot is running: the times will be longer than they are")
+    start = time.time()
+    try:
+        out = subprocess.run(args, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace", timeout=timeout).stdout
+    except subprocess.TimeoutExpired as e:
+        subprocess.run(["taskkill", "/F", "/IM", os.path.basename(GODOT)], capture_output=True)
+        out = (e.stdout or b"").decode("utf-8", "replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        out += "\nNO RESULT (timeout after %.0f s)\n" % timeout
+    with open(log_path, "w", encoding="utf-8", errors="replace") as log:
+        log.write(out)
+    shown = [l for l in out.split("\n") if l.startswith(("boot:", "preparar:", "trees:", "NO RESULT")) or "SCRIPT ERROR" in l]
+    for l in shown:
+        print("  " + l.rstrip()[:200])
+    print("the whole run, from the start of the program to its end: %.1f s  |  %s" % (time.time() - start, os.path.relpath(log_path, ROOT)))
+    return 0 if any(l.startswith("preparar:") for l in shown) and not any("SCRIPT ERROR" in l for l in shown) else 1
+
+
 def needs_window(src: str, main_mode: str, modes: list) -> bool:
     """A mode that takes pictures: its block in selftest.gd sets `shots = true` at once, or --shots / vistas= is asked for.
     Headless, those print nothing and sit there until the timeout."""
@@ -133,6 +168,7 @@ def main() -> int:
     if "-h" in argv or "--help" in argv:
         print(__doc__)
         return 0
+    boot = "--boot" in argv
     window = "--window" in argv
     forced_headless = "--headless" in argv
     repeat = 1
@@ -141,7 +177,7 @@ def main() -> int:
     i = 0
     while i < len(argv):
         a = argv[i]
-        if a in ("--window", "--headless"):
+        if a in ("--window", "--headless", "--boot"):
             pass
         elif a == "--repeat":
             repeat = int(argv[i + 1]); i += 1
@@ -150,9 +186,14 @@ def main() -> int:
         elif a == "--driver":
             global DRIVER
             DRIVER = argv[i + 1]; i += 1
+        elif a == "--pack":
+            global PACK
+            PACK = os.path.abspath(argv[i + 1]); i += 1
         else:
             modes.append(a.lstrip("-"))
         i += 1
+    if boot:
+        return run_boot(timeout if timeout is not None else 900.0)
     if modes:                                    # (a mode the self-test does not know runs the whole of it instead: say so)
         main_mode = modes[0].split("=")[0]
         with open(os.path.join(ROOT, "godot", "scripts", "selftest.gd"), encoding="utf-8") as f:
@@ -165,9 +206,9 @@ def main() -> int:
             print("(a picture mode: it runs in a window; headless it would print nothing until the timeout. --headless to force it)")
     if not modes:                                # (no mode: the battery, each in a Godot of its own)
         worst = 0
-        for m in BATTERY:
+        for m in BATTERY + (BATTERY_WINDOW if window else []):
             print("== %s" % m)
-            worst = max(worst, run_once([m], False, timeout if timeout is not None else (1500.0 if m == "coconia" else 600.0)))
+            worst = max(worst, run_once(m.split(), m in BATTERY_WINDOW and not forced_headless, timeout if timeout is not None else (1500.0 if m == "coconia" else 600.0)))
         return worst
     if timeout is None:
         timeout = 1500.0 if modes[0] == "coconia" else 600.0

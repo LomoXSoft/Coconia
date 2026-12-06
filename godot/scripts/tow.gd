@@ -69,8 +69,12 @@ var force_from = null                          # (tests only: the truck sets out
 
 func _send_truck(job: Dictionary, pp: Vector2) -> void:
 	var cp: Vector2 = job["car"].p
+	# (At a town's edge there may be two corners within reach, and a car parked on each: every call that finds none
+	# looks 40 m further, up to 450 m. In a small town the truck never came: Camuñas, 7 Dec 2026.)
+	var reach: float = minf(170.0 + 40.0 * float(job.get("calls", 0)), 450.0)
+	job["calls"] = int(job.get("calls", 0)) + 1
 	for k in range(8):
-		var spot = MapData.random_node_near(cp, 70.0, 170.0) if force_from == null else MapData.nodes[MapData.nearest_node(force_from)]
+		var spot = MapData.random_node_near(cp, 70.0, reach) if force_from == null else MapData.nodes[MapData.nearest_node(force_from)]
 		if spot == null:
 			return
 		var at: Vector2 = spot
