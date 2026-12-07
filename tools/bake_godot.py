@@ -829,6 +829,13 @@ _mx, _mz = (ex1 + ex2) / 2 + dz / ln * 2.5, (ez1 + ez2) / 2 - dx / ln * 2.5
 _near = road_tree.nearest(shapely.points(_mx, _mz))
 _rd = shapely.distance(shapely.points(_mx, _mz), np.array(road_lines, dtype=object)[_near])
 _front = (~hidden) & (ln > 2.0) & (_rd < np.array([roads[i]['w'] for i in _near]) / 2 + 5.0)
+# A house built by hand on a square may have no street near enough for that (the square is ground, not a line): what of
+# it lies on the front its own entry gives is its front all the same, and sets its level.
+for k in np.nonzero((~hidden) & (ln > 2.0) & (~_front))[0]:
+    _hd = HOUSES.get(parts[int(eown[k])].get('hand') or '')
+    if not _hd or 'front' not in _hd: continue
+    _fl = LineString(_hd['front'])
+    if _fl.distance(Point(ex1[k], ez1[k])) < 0.6 and _fl.distance(Point(ex2[k], ez2[k])) < 0.6: _front[k] = True
 _by_part = {}
 for k in np.nonzero(_front)[0]:
     _by_part.setdefault(int(eown[k]), []).append(k)
