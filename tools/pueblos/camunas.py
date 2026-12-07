@@ -65,9 +65,9 @@ ONE_WAY = [('Calle Cristo', (140.0, 143.0), (279.7, 51.7))]
 # street in OpenStreetMap and stay asphalt.
 PAVED_STREETS = [('Calle Imperial', (129.0, -90.2), (124.1, 98.2)), ('Calle Imperial', (124.1, 98.2), (140.0, 143.0))]
 # The streets round the church are concrete, driven by cars (Luis and Street View, 7 Dec 2026): the Calle Tercia with
-# a pattern, a strip of rectangular panels down its middle, some of them tinted red ochre (4); the Cuesta de la Iglesia
-# and the Calle Salitrera plain grey (5). Each whole, as OpenStreetMap names it (80, 159 and 105 m): where each
-# concrete ends has not been looked at in a photo.
+# a pattern (4), which the game paints from a photo of Luis's (empedrado.gd says how); the Cuesta de la Iglesia and the
+# Calle Salitrera plain grey (5). Each whole, as OpenStreetMap names it (80, 159 and 105 m): where each concrete ends
+# has not been looked at in a photo.
 CONCRETE_STREETS = {'Calle Tercia': 4, 'Calle Cuesta de la Iglesia': 5, 'Calle Salitrera': 5}
 BARE_BUILDINGS = {'0745106VJ6604N'}
 PLACES = {
