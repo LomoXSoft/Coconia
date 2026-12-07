@@ -180,20 +180,30 @@ static func _concrete(world) -> Dictionary:
 			var half := minf(STRIP, minf(lane[i], lane[i + 1]) - 0.5)
 			if half < 0.6:
 				continue
-			for off: float in [-half, 0.0, half]:          # the strip's two edges and the line down its middle
-				_quad(lv, li, a + n * off, u * length, n * LINE)
 			var count := maxi(1, int(round(length / PANEL)))
-			for k in range(count):
-				var from: Vector2 = a + u * (length * k / count)
-				_quad(lv, li, from - n * half, n * (half * 2.0), u * LINE)
+			var step := length / count
+			for k in range(count):                       # the strip, panel by panel: none on the roadway of another street
+				var from: Vector2 = a + u * (step * k)
+				var centre: Vector2 = from + u * (step / 2.0)
+				var crossed := false
+				for o in others:
+					if Geometry2D.get_closest_point_to_segment(centre, o.a, o.b).distance_to(centre) < MapData.fitted_hw(o) + 0.3:
+						crossed = true
+						break
+				if crossed:
+					continue
+				for off: float in [-half, 0.0, half]:      # its two edges and the line down its middle...
+					_quad(lv, li, from + n * off, u * step, n * LINE)
+				for along: float in [0.0, step]:           # ...and the lines across, at both its ends
+					_quad(lv, li, from + u * along - n * half, n * (half * 2.0 + LINE), u * LINE)
 				for side: float in [-1.0, 0.0]:               # (its two panels: one in four is tinted)
 					if hash(Vector3i(p[i], k, int(side))) % 4 != 0:
 						continue
-					_quad(ov, oi, from + n * (side * half + LINE) + u * LINE, n * (half - LINE * 2.0), u * (length / count - LINE * 2.0))
+					_quad(ov, oi, from + n * (side * half + LINE) + u * LINE, n * (half - LINE), u * (step - LINE))
 					out["panels"] = int(out["panels"]) + 1
 	if ci.is_empty():
 		return out
-	world._flat(bv, bi, 0xffffff, world.ROAD_Y + 0.125, null, "damero_m", 0.9)
+	world._flat(bv, bi, 0xffffff, world.ROAD_Y + 0.128, null, "damero_m", 0.9)       # (a little over the other tiles, where two such streets meet)
 	world._flat(rv, ri, 0xffffff, world.ROAD_Y + 0.125, null, "damero_r", 0.9)
 	var concrete_m := Tex.mat("granular_concrete", CONCRETE_TINT, true, 0.0)
 	world._flat(cv, ci, 0xffffff, world.ROAD_Y + 0.185, null, "", 2.0, concrete_m)
