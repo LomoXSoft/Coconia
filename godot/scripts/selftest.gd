@@ -490,6 +490,141 @@ func _corpus_checks(stood: Array) -> void:
 	_check(afoot == stood.size() and apart == stood.size(), "they stand on the ground and are nobody the game counts as a neighbour or bumps into (%d and %d of %d)" % [afoot, apart, stood.size()])
 	_check(shared and most <= 24, "those of one role share one mask's mesh, and none is more than 24 pieces to draw (the most: %d)" % most)
 
+## The morning of the Pecados y Danzantes (fiesta.gd): there from half past nine to half past one and at no other
+## hour, where the clock says and nowhere else, and all morning long nobody in a street, in a wall, in a bench, off
+## the square's ground or at the foot of the clock tower where a game starts.
+func _fiesta_checks() -> void:
+	var fi = g.fiesta
+	var pz = g.world.plaza
+	if fi == null or fi.pz == null or pz == null:
+		_skipped("the morning of the Pecados y Danzantes: no clock's square in this town")
+		return
+	fi.on = true
+	fi.hold = -1.0
+	var away := 0
+	for hour: float in [8.0, 15.0, 9.49, 13.5, 2.0]:
+		fi.apply(hour, 0.0, true)
+		var seen := 0
+		for f in fi.figs:
+			if f.visible:
+				seen += 1
+		var somewhere := 0
+		for i in range(fi.N):
+			if fi.where(i, hour) != Vector2.INF:
+				somewhere += 1
+		if not fi.present(hour) and seen == 0 and somewhere == 0:
+			away += 1
+	fi.pose_at(10.5)
+	var there := 0
+	var apart := 0
+	var same := 0
+	for i in range(fi.figs.size()):
+		var f = fi.figs[i]
+		if f.visible:
+			there += 1
+		if not g.npcs.has(f) and f.collision_layer == 0 and f.collision_mask == 0:
+			apart += 1
+		if (f.p as Vector2).distance_to(fi.where(i, 10.5)) < 0.01 and fi.where(i, 10.5) == fi.where(i, 10.5):
+			same += 1
+	_check(away == 5 and fi.present(10.5) and fi.figs.size() == fi.N and there == fi.N and apart == fi.N and same == fi.N,
+		"the Pecados y Danzantes are in the clock's square from 9:30 to 13:30 and at no other hour (nobody at 8:00, 15:00, 9:29, 13:30 or 2:00: %d of 5); at 10:30 all %d are there (%d), none a neighbour or in anybody's way (%d), each where the clock says (%d); drawing them all takes %d pieces" % [away, fi.N, there, apart, same, fi.drawn()])
+	# all morning long, every half second: where everybody is
+	var spawn = g._start.get("stand") if g._start is Dictionary else null
+	var door: Vector2 = g.world.reloj.spot(0.0, g.world.reloj.a0 + 0.8)
+	var church: Vector2 = pz._m(fi.PASS[0].x, fi.PASS[0].y)       # (where they come out of the church and go back into it: in its doorway, so at its wall)
+	var at_door := 99.0
+	if g.world.iglesia != null:
+		for q: Vector2 in g.world.iglesia.doors:
+			at_door = minf(at_door, q.distance_to(church))
+	var worst := {"street": [99.0, ""], "wall": [99.0, ""], "thing": [99.0, ""], "start": [99.0, ""], "door": [99.0, ""], "jump": [0.0, ""]}
+	var off := 0
+	var off_at := ""
+	var steps := int((fi.TO - fi.FROM) * fi.HOUR * 2.0)
+	var before := PackedVector2Array()
+	before.resize(fi.N)
+	before.fill(Vector2.INF)
+	for k in range(steps):
+		var hour: float = fi.FROM + (k * 0.5) / fi.HOUR
+		for i in range(fi.N):
+			var q: Vector2 = fi.where(i, hour)
+			var was: Vector2 = before[i]
+			before[i] = q
+			if q == Vector2.INF:
+				continue
+			var rel := q - (pz.origin as Vector2)
+			var tag := "%s at %d s (%.1f, %.1f)" % [fi.CAST[i], k / 2, rel.dot(pz.along), rel.dot(pz.across)]
+			if was != Vector2.INF and q.distance_to(was) > float(worst["jump"][0]):
+				worst["jump"] = [q.distance_to(was), tag]
+			var d := MapData.road_edge_dist(q)
+			if d < float(worst["street"][0]):
+				worst["street"] = [d, tag]
+			d = MapData.room_at(q)
+			if d < float(worst["wall"][0]) and q.distance_to(church) > 1.6:
+				worst["wall"] = [d, tag]
+			for t in pz.things:
+				d = (t[1] as Vector2).distance_to(q)
+				if d < float(worst["thing"][0]):
+					worst["thing"] = [d, tag + " by a " + String(t[0])]
+			if spawn != null and (spawn as Vector2).distance_to(q) < float(worst["start"][0]):
+				worst["start"] = [(spawn as Vector2).distance_to(q), tag]
+			if door.distance_to(q) < float(worst["door"][0]):
+				worst["door"] = [door.distance_to(q), tag]
+			var on := Geometry2D.is_point_in_polygon(q, pz.floor_ring)
+			for more: PackedVector2Array in pz.more_ground:
+				on = on or Geometry2D.is_point_in_polygon(q, more)
+			if not on or MapData.foot(q) - MapData.height(q) > 0.04:
+				off += 1
+				if off_at == "":
+					off_at = tag
+	_check(float(worst["street"][0]) >= 0.5 and float(worst["wall"][0]) >= 0.5 and float(worst["thing"][0]) >= 0.8 and off == 0 and at_door < 1.3,
+		"all morning long nobody is in a street, in a wall or in what stands in the square: the nearest to the asphalt %.1f m off (%s), to a front %.1f m (%s), to a bench, a lamp or a tree's box %.1f m (%s); %d times somebody is off the square's own ground%s; they come and go by a door of the church (%.1f m from where the church says it is)" % [worst["street"][0], worst["street"][1], worst["wall"][0], worst["wall"][1], worst["thing"][0], worst["thing"][1], off, (" (first: " + off_at + ")") if off > 0 else "", at_door])
+	_check(float(worst["start"][0]) >= 4.0 and float(worst["door"][0]) >= 4.0 and float(worst["jump"][0]) < 5.0,
+		"the foot of the clock tower stays clear, and nobody is suddenly somewhere else: the nearest to where a game starts %.1f m (%s), to the tower's door %.1f m (%s); the most anybody moves in half a second, %.1f m (%s)" % [worst["start"][0], worst["start"][1], worst["door"][0], worst["door"][1], worst["jump"][0], worst["jump"][1]])
+	fi.apply(10.5, 0.0, true)
+
+## What the town puts up for the festival (fiesta_adornos.gd) and what it sounds like (fiesta_son.gd): the hanging is
+## on the clock tower's face away from its door, nearly square; the strings, the cloths and the carpet are there;
+## nothing hangs low enough to walk into or over where a game starts; and each sound goes off once when its moment
+## comes, and not at all when the clock is put on.
+func _adornos_checks() -> void:
+	var fi = g.fiesta
+	if fi == null or fi.pz == null:
+		_skipped("the festival's decorations and sounds: no clock's square in this town")
+		return
+	fi.decorate()
+	var ad = fi.adornos
+	var rl = g.world.reloj
+	var face: float = ((ad.hanging as Vector2) - (rl.where as Vector2)).dot(rl.door_out)
+	_check(ad.hanging != Vector2.INF and face < -float(rl.a0) * 0.8 and ad.hanging_wide > 3.2 and ad.hanging_tall > 3.0 and absf(ad.hanging_wide - ad.hanging_tall) < 0.7,
+		"the hanging is on the clock tower's middle body, on the face away from its door (%.1f m behind its middle), nearly square: %.1f m across, %.1f m down" % [-face, ad.hanging_wide, ad.hanging_tall])
+	var spawn = g._start.get("stand") if g._start is Dictionary else null
+	var low := 99.0
+	var near := 99.0
+	for o in ad.over:
+		low = minf(low, float(o[1]))
+		if spawn != null:
+			near = minf(near, (o[0] as Vector2).distance_to(spawn))
+	_check(ad.strings >= 8 and ad.flags >= 200 and ad.crowns >= 1 and ad.cloths >= 3 and ad.chalice != Vector2.INF and ad.carpet > 20.0 and low >= 2.9 and near >= 5.0,
+		"%d strings of paper flags from front to front (%d flags, %d crowns of flowers hung from them), %d cloths on the balconies and windows of the square (one the black one with the chalice: %s), a carpet of herbs %d m long down the walk; the lowest any of it hangs is %.1f m, and none of it within %.1f m of where a game starts" % [ad.strings, ad.flags, ad.crowns, ad.cloths, "yes" if ad.chalice != Vector2.INF else "no", int(ad.carpet), low, near])
+	var sn = fi.son
+	var long := 0
+	for name in ["danza", "salva", "grunido", "aullido"]:
+		var st: AudioStreamWAV = sn.sound(name)
+		if st != null and st.get_length() > 0.9 and st.data.size() > 20000:
+			long += 1
+	sn.played.clear()
+	var t0: float = fi.SALVAS_0[0]
+	var t := t0 - 0.4
+	while t < t0 + 0.9:                                       # the clock going over a salva: one bang, and the growls after it
+		fi.apply(fi.FROM + t / fi.HOUR, 0.05, true)
+		t += 0.05
+	var once := int(sn.played.get("salva", 0)) == 1 and int(sn.played.get("grunido", 0)) == 1
+	var danced: bool = sn.drum.playing
+	fi.apply(fi.FROM + 200.0 / fi.HOUR, 0.05, true)             # ...and put on two minutes at once: nothing
+	fi.apply(8.0, 0.05, true)
+	_check(long == 4 and (sn.sound("danza") as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and once and danced and int(sn.played.get("salva", 0)) == 1 and not sn.drum.playing,
+		"its sounds are made here (%d of 4: the dance's loop, the salva, the growls, the howl); as the clock goes over a salva it goes off once and the growls after it (%s), the dance sounding (%s); put on at a stroke nothing goes off, and out of hours the dance is silent (%s)" % [long, once, danced, not sn.drum.playing])
+
 ## The streets paved in setts (empedrado.gd): there is one by the clock's square, its bollards stand off every
 ## roadway and stop whoever walks into them, and nobody strolling along it walks into one.
 func _setts_checks() -> void:
@@ -2656,7 +2791,7 @@ func _run() -> void:
 		print("PLAZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
-	if OS.get_cmdline_user_args().has("--corpus"):        # the Pecados y Danzantes (fiesta_trajes.gd), stood in the clock's square at half past ten: each costume from close by -- front, side, back, the mask, whole -- and all together; shots/corpus_<n>_<what>.png; then its checks
+	if OS.get_cmdline_user_args().has("--corpus"):        # the Pecados y Danzantes: each costume (fiesta_trajes.gd) stood in the clock's square at half past ten and seen from close by -- front, back, the mask, whole -- and all together; then the morning itself (fiesta.gd) at its moments: coming in, the rows, the cordón, the handkerchiefs, a run, a Pecado on his knee, from the air; shots/corpus_<n>_<what>.png; then its checks
 		shots = true
 		g.menu.close()
 		g.phase = "free"
@@ -2719,7 +2854,59 @@ func _run() -> void:
 				await _frames(6)
 				await _shot("corpus_%02d_%s" % [n, v[0]])
 				cam.queue_free()
+			for o in stood:
+				o.visible = false
+			var fi = g.fiesta
+			if fi != null and fi.pz != null:
+				fi.on = true
+				fi.decorate()
+				var whole: float = fi.cordon_for
+				var c0: float = fi.CORDONES[0]
+				var run1: float = fi.RUN_FIRST + fi.RUN_EVERY          # (the Pecado Mayor's)
+				var run2: float = fi.RUN_FIRST + 2.0 * fi.RUN_EVERY
+				# [what, seconds of the morning, the camera (along the square, across it, up), what it looks at, its angle]
+				var scenes := [["llegada", 24.0, Vector3(-36.0, 4.0, 3.2), Vector3(-47.0, -4.0, 1.0), 62.0],
+					["semicirculo", 57.0, Vector3(-36.5, 0.5, 2.4), Vector3(-46.0, 0.0, 1.0), 62.0],
+					["filas", 59.0, Vector3(-24.0, 0.0, 3.2), Vector3(-10.0, 0.0, 1.6), 55.0],
+					["filas_torre", 59.0, Vector3(-3.5, 5.0, 2.6), Vector3(-12.5, 0.0, 0.9), 62.0],
+					["cordon_medio", c0 + whole * 0.27, Vector3(-12.3, 11.0, 8.0), Vector3(-12.3, 0.0, 0.5), 60.0],
+					["cordon_medio_suelo", c0 + whole * 0.27, Vector3(-21.0, -3.0, 2.2), Vector3(-11.0, 0.0, 1.0), 60.0],
+					["cordon_entero", c0 + whole * 0.55, Vector3(-12.3, 11.0, 8.0), Vector3(-12.3, 0.0, 0.5), 60.0],
+					["panuelos", c0 + whole + 5.0, Vector3(-22.0, 1.0, 2.6), Vector3(-9.0, 0.0, 1.9), 58.0],
+					["carrera", run2 + 3.6, Vector3(-29.0, 4.6, 1.5), Vector3(-31.75, 0.0, 1.6), 55.0],
+					["carrera_mayor", run1 + 3.6, Vector3(-27.0, -2.6, 1.3), Vector3(-31.75, 0.0, 1.7), 52.0],
+					["rodilla", run1 + 6.6, Vector3(-18.3, 2.3, 1.35), Vector3(-21.5, 0.0, 0.9), 50.0],
+					["aire", c0 + whole * 0.27, Vector3(-27.0, 24.0, 30.0), Vector3(-27.0, 0.0, 0.0), 60.0],
+					["puerta", 9.0, Vector3(-65.5, -15.9, 3.4), Vector3(-73.5, -14.4, 1.0), 62.0],
+					["colgadura", c0 + whole * 0.27, Vector3(-17.0, 0.4, 3.4), Vector3(-2.3, 0.0, 6.4), 50.0],
+					["colgadura_cerca", c0 + whole * 0.27, Vector3(-9.5, -0.6, 5.0), Vector3(-2.3, 0.0, 6.5), 44.0],
+					["adornos_plaza", c0 + whole * 0.55, Vector3(-5.6, 1.2, 2.3), Vector3(-30.0, 0.0, 3.4), 64.0],
+					["adornos_iglesia", c0 + whole * 0.55, Vector3(-40.5, -1.0, 2.1), Vector3(-15.0, 0.0, 4.2), 64.0],
+					["balcones_norte", 59.0, Vector3(-25.0, 4.5, 2.4), Vector3(-26.0, -9.5, 3.9), 70.0],
+					["balcones_sur", 59.0, Vector3(-25.0, -4.5, 2.4), Vector3(-24.0, 9.5, 3.9), 70.0],
+					["alfombra", 20.0, Vector3(-30.0, 1.4, 1.5), Vector3(-22.0, 0.0, 0.2), 58.0],
+					["cristo", 59.0, Vector3(6.0, 3.0, 2.0), Vector3(24.0, 4.3, 4.6), 62.0],
+					["aire_salida", 442.0, Vector3(-58.0, -32.0, 30.0), Vector3(-60.0, -9.0, 0.0), 60.0]]
+				for sc in scenes:
+					var hour: float = fi.FROM + float(sc[1]) / fi.HOUR
+					g.clock = hour
+					fi.pose_at(hour)
+					var eye: Vector3 = sc[2]
+					var aim: Vector3 = sc[3]
+					var cam := Camera3D.new()
+					g.add_child(cam)
+					cam.fov = sc[4]
+					cam.global_position = MapData.at(pz._m(eye.x, eye.y), eye.z)
+					cam.look_at(MapData.at(pz._m(aim.x, aim.y), aim.z))
+					cam.current = true
+					n += 1
+					await _frames(6)
+					await _shot("corpus_%02d_%s" % [n, sc[0]])
+					cam.queue_free()
+				fi.hold = -1.0
 		_corpus_checks(stood)
+		_fiesta_checks()
+		_adornos_checks()
 		print("CORPUS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return

@@ -24,6 +24,7 @@ const PadronS = preload("res://scripts/padron.gd")
 const RayaS = preload("res://scripts/raya.gd")
 const ApartesS = preload("res://scripts/apartes.gd")
 const PerrosS = preload("res://scripts/perros.gd")
+const FiestaS = preload("res://scripts/fiesta.gd")
 const DerrapeS = preload("res://scripts/derrape.gd")
 const TironesS = preload("res://scripts/tirones.gd")
 const LimiteS = preload("res://scripts/limite.gd")
@@ -254,6 +255,7 @@ var _tags_done := false
 var derrape                     # tyres squealing and the marks they leave (derrape.gd)
 var _arrow_beat := 0.0          # the phase of the guide arrow's bob, run on its own (see _physics_process)
 var apartes = null                 # the sets off the map, there only while you are in them (apartes.gd)
+var fiesta                      # the Pecados y Danzantes in the clock's square, every morning (fiesta.gd); stands by in a town without that square
 var perros                      # five roaming dogs of three breeds (galgo, mastin, chucho) strolling the pavements (perros.gd)
 var near_dog = null
 var pintadas                    # La Chiki's: the walls of the peñas (pintadas.gd)
@@ -1914,6 +1916,11 @@ func _setup_places_and_actors() -> void:
 	await _boot_breath()
 	perros = PerrosS.new()
 	perros.setup(self)
+	if fiesta == null:
+		fiesta = FiestaS.new()
+		fiesta.on = not OS.get_cmdline_user_args().has("--selftest")      # (the self-test's pictures and checks of the square are of the square: its own mode, corpus, turns it on)
+		add_child(fiesta)
+	fiesta.setup(self)
 	await _boot_breath()
 	padron = PadronS.new()                       # (it goes into the HUD when its sheet comes up: padron.open)
 	padron.setup(self)
@@ -3238,6 +3245,8 @@ func _hold_world(on: bool) -> void:
 	CarS.held = on                             # (nor do the cars push themselves meanwhile: car.gd held)
 	Sfx.hold(on)
 	Ambience.hold(on)
+	if fiesta != null and fiesta.son != null:
+		fiesta.son.hold(on)
 
 ## "Informar de un fallo": the pause's line or F12 anywhere (informe.gd writes it; the text also goes to the clipboard)
 func report_bug() -> void:
@@ -6875,6 +6884,8 @@ func _tick_game(delta: float) -> void:
 	_mark("sabotage")
 	if perros != null:
 		perros.tick(dt)
+	if fiesta != null:
+		fiesta.tick(dt)
 	derrape.tick(dt, pp)
 	limite.tick(dt, pp, frozen or indoors or not (phase == "play" or phase == "free"))
 	_mark("garages, missions")
