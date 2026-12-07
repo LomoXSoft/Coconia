@@ -90,6 +90,7 @@ const BACK_PACE := 1.9
 # coming and going
 const T_IN := 45.0                  # everybody is in their place by now
 const T_OUT := 425.0                # and from now on they go
+const CHORUS_AFTER := 0.9           # how long after a round of runs begins, or after they set off to go, they all howl
 const PACE_IN := 2.4
 const PACE_P := 3.4
 # The way in: out of the church's north door, along its north side clear of the boxes, benches and lamps by its wall
@@ -640,8 +641,9 @@ func _shot(t: float, seen: bool) -> void:
 		(_smoke.material_override as StandardMaterial3D).albedo_color.a = 0.8 * (1.0 - u / 3.0)
 
 ## What is heard between the last time (`was`) and now: the dance while the Danzantes are there, and whatever went
-## off in between -- a salva, the growls after it, the Pecado Mayor's howl as he sets off. Nothing if the clock has
-## not simply gone on (stopped, put forward, the first time).
+## off in between -- a salva, the growls after it, the Pecado Mayor's howl as he sets off, and all the Pecados
+## howling together as each round of runs begins (the Pecadilla's, a run before the Pecado Mayor's) and as they all
+## go at the end. Nothing if the clock has not simply gone on (stopped, put forward, the first time).
 func _sounds(t: float, was: float, going: bool) -> void:
 	son.dance(going and t < T_OUT + 35.0, t)
 	if not going or t <= was or t - was > 1.0:
@@ -650,6 +652,10 @@ func _sounds(t: float, was: float, going: bool) -> void:
 	for k in [r - 1, r]:
 		if k >= 0 and k < RUNS and k % 12 == 1 and _crossed(RUN_FIRST + k * RUN_EVERY + 2.0, was, t):
 			son.play("aullido", -2.0)
+		if k >= 0 and k < RUNS and k % 12 == 0 and _crossed(RUN_FIRST + k * RUN_EVERY + CHORUS_AFTER, was, t):
+			son.play("coro", -3.0)
+	if _crossed(T_OUT + CHORUS_AFTER, was, t):
+		son.play("coro", -3.0)
 	for s: float in salvas:
 		if _crossed(s, was, t):
 			son.play("salva", 0.0)

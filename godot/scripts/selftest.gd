@@ -787,9 +787,23 @@ func _adornos_checks() -> void:
 		fi.apply(fi.FROM + t / fi.HOUR, 0.05, true)
 		t += 0.05
 	var howled := int(sn.played.get("aullido", 0))
+	var alone: bool = howled == 1 and int(sn.played.get("coro", 0)) == 0
 	fi.apply(8.0, 0.05, true)
-	_check(wolf and howled == 1,
-		"the Pecado Mayor's howl is the wolf's, the recording in assets/audio/aullido.ogg (%s, %.1f s), not the one made here; it goes off once as he sets off (%d)" % [wolf, howl.get_length() if howl != null else 0.0, howled])
+	_check(wolf and alone,
+		"the Pecado Mayor's howl is the wolf's, the recording in assets/audio/aullido.ogg (%s, %.1f s), not the one made here; it goes off once as he sets off, and alone (%d, %s)" % [wolf, howl.get_length() if howl != null else 0.0, howled, alone])
+	var pack: AudioStream = sn.sound("coro")
+	var wolves: bool = pack is AudioStreamOggVorbis and pack != howl and pack.get_length() > 3.0 and pack.get_length() < 5.2 and not (pack as AudioStreamOggVorbis).loop
+	var times: Array = []
+	for at: float in [fi.RUN_FIRST, fi.RUN_FIRST + 12.0 * fi.RUN_EVERY, fi.T_OUT, fi.RUN_FIRST + 2.0 * fi.RUN_EVERY]:
+		sn.played.clear()
+		t = at - 0.3
+		while t < at + 2.6:                                   # the clock going over the beginning of a round of runs, their going, and any other run
+			fi.apply(fi.FROM + t / fi.HOUR, 0.05, true)
+			t += 0.05
+		times.append(int(sn.played.get("coro", 0)) * 10 + int(sn.played.get("aullido", 0)))
+		fi.apply(8.0, 0.05, true)
+	_check(wolves and times == [10, 10, 10, 0] and fi.RUN_EVERY + 2.0 - fi.CHORUS_AFTER > pack.get_length() + 5.0,
+		"all the Pecados howl together, the pack's recording in assets/audio/aullido_coro.ogg (%s, %.1f s): once as each of the two rounds of runs begins and once as they go, at no other run, and it is over well before the Pecado Mayor's own (%s)" % [wolves, pack.get_length() if pack != null else 0.0, str(times)])
 
 ## Nobody is anybody else's double (the user, 7 Dec 2026: «randomiza la cara, piel (ningún marrón/negro) y color de
 ## pelo (ningún color chillón/no natural) de los personajes, que no sean todos iguales»): the festival's thirty-one

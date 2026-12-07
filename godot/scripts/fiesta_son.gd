@@ -2,16 +2,18 @@ extends Node3D
 ## What the Pecados y Danzantes sound like (referencias/corpus/LEEME.md): the Danzantes' drum, steady and the same
 ## over and over, the Porra's wooden clap on it, the sonajas and the Madama's castanets; and of the Pecados, who have
 ## no music, the salvas (a dry bang), their growls and the rasp of their staffs on the ground, and the Pecado
-## Mayor's howl. All but the howl are made here, sample by sample: nothing recorded, nobody's to credit. The howl is
-## a wolf's (the user, 7 Dec 2026: «Sí, bájatelos»): four seconds of a lone wolf recorded by betchkal, CC0
-## (assets/audio/CREDITOS.txt); the one made here (_aullido) is what sounds if that file is not there.
+## Mayor's howl. All but the howls are made here, sample by sample: nothing recorded, nobody's to credit. The howls
+## are wolves' (the user, 7 Dec 2026: «Sí, bájatelos»), both CC0 (assets/audio/CREDITOS.txt): the Pecado Mayor's,
+## four seconds of a lone wolf recorded by betchkal; and all the Pecados' together ("coro": the user, the same day,
+## «quizás el coro de lobos suene bien, ya que aullan varios a la vez a veces y quede bien en grupo»), five seconds of
+## a pack recorded by Nivatius. The howl made here (_aullido) is what sounds if either file is not there.
 ##
 ## The dance is one loop that sounds from where the drum is; the rest are single sounds from the church's end of
 ## the square. They are heard from as far as they would be, and from the right side.
 
 const RATE := 22050
 const LOOP := 2.0                   # seconds the dance's loop lasts: four beats of the drum
-const HOWL := "res://assets/audio/aullido.ogg"
+const RECORDED := {"aullido": "res://assets/audio/aullido.ogg", "coro": "res://assets/audio/aullido_coro.ogg"}
 
 var drum: AudioStreamPlayer3D
 var _one: Array = []                # the players of the single sounds, by turns
@@ -30,7 +32,7 @@ func setup(at_drum: Vector3, at_pecados: Vector3) -> void:
 	drum.volume_db = -4.0
 	add_child(drum)
 	drum.global_position = at_drum
-	for k in range(3):
+	for k in range(4):
 		var p := AudioStreamPlayer3D.new()
 		p.bus = "SFX"
 		p.unit_size = 22.0
@@ -41,7 +43,7 @@ func setup(at_drum: Vector3, at_pecados: Vector3) -> void:
 
 ## makes one of the sounds not made yet, if any is left: true while there was one to make
 func warm() -> bool:
-	for name in ["danza", "salva", "grunido", "aullido"]:
+	for name in ["danza", "salva", "grunido", "aullido", "coro"]:
 		if not _made.has(name):
 			sound(name)
 			return true
@@ -71,8 +73,8 @@ func hold(on: bool) -> void:
 			p.stream_paused = on
 
 func sound(name: String) -> AudioStream:
-	if not _made.has(name) and name == "aullido" and ResourceLoader.exists(HOWL):
-		_made[name] = load(HOWL)
+	if not _made.has(name) and RECORDED.has(name) and ResourceLoader.exists(RECORDED[name]):
+		_made[name] = load(RECORDED[name])
 	if not _made.has(name):
 		var x := PackedFloat32Array()
 		match name:
@@ -82,7 +84,7 @@ func sound(name: String) -> AudioStream:
 				x = _salva()
 			"grunido":
 				x = _grunido()
-			"aullido":
+			"aullido", "coro":
 				x = _aullido()
 		_made[name] = _wav(x, name == "danza")
 	return _made[name]
