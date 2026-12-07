@@ -1918,7 +1918,7 @@ func _setup_places_and_actors() -> void:
 	perros.setup(self)
 	if fiesta == null:
 		fiesta = FiestaS.new()
-		fiesta.on = not OS.get_cmdline_user_args().has("--selftest")      # (the self-test's pictures and checks of the square are of the square: its own mode, corpus, turns it on)
+		fiesta.on = not OS.get_cmdline_user_args().has("--selftest") or OS.get_cmdline_user_args().has("--corpus")      # (the self-test's pictures and checks of the square are of the square: only its own mode, corpus, has it)
 		add_child(fiesta)
 	fiesta.setup(self)
 	await _boot_breath()

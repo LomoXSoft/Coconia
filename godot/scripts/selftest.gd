@@ -458,9 +458,15 @@ func _corpus_checks(stood: Array) -> void:
 	var most := 0
 	var by_role := {}
 	var shared := true
+	var masked := 0
+	var bare := 0
 	for f in stood:
 		var worn: Dictionary = f.get_meta("fiesta")
 		var mask = worn["careta"]
+		if String(worn["role"]) == "escopetero":
+			bare += 1 if mask == null and (worn.get("escopeta", []) as Array).size() == 2 else 0
+		else:
+			masked += 1
 		if mask != null and is_instance_valid(mask) and mask.get_parent() == f.neck and (mask as MeshInstance3D).mesh != null:
 			masks += 1
 			var was: bool = Trajes.is_careta_up(worn)
@@ -486,7 +492,7 @@ func _corpus_checks(stood: Array) -> void:
 			for c in node.get_children():
 				todo.append(c)
 		most = maxi(most, drawn)
-	_check(masks == stood.size() and lifts == stood.size(), "each of the Pecados y Danzantes wears a mask on the head that lifts to the forehead and comes down again (%d of %d masks, %d lift)" % [masks, stood.size(), lifts])
+	_check(masks == masked and lifts == masked and bare == 1, "each of the Pecados y Danzantes wears a mask on the head that lifts to the forehead and comes down again (%d of %d masks, %d lift); their gunman goes bare-faced, a shotgun in his hands that breaks open (%d)" % [masks, masked, lifts, bare])
 	_check(afoot == stood.size() and apart == stood.size(), "they stand on the ground and are nobody the game counts as a neighbour or bumps into (%d and %d of %d)" % [afoot, apart, stood.size()])
 	_check(shared and most <= 24, "those of one role share one mask's mesh, and none is more than 24 pieces to draw (the most: %d)" % most)
 
@@ -580,6 +586,142 @@ func _fiesta_checks() -> void:
 		"all morning long nobody is in a street, in a wall or in what stands in the square: the nearest to the asphalt %.1f m off (%s), to a front %.1f m (%s), to a bench, a lamp or a tree's box %.1f m (%s); %d times somebody is off the square's own ground%s; they come and go by a door of the church (%.1f m from where the church says it is)" % [worst["street"][0], worst["street"][1], worst["wall"][0], worst["wall"][1], worst["thing"][0], worst["thing"][1], off, (" (first: " + off_at + ")") if off > 0 else "", at_door])
 	_check(float(worst["start"][0]) >= 4.0 and float(worst["door"][0]) >= 4.0 and float(worst["jump"][0]) < 5.0,
 		"the foot of the clock tower stays clear, and nobody is suddenly somewhere else: the nearest to where a game starts %.1f m (%s), to the tower's door %.1f m (%s); the most anybody moves in half a second, %.1f m (%s)" % [worst["start"][0], worst["start"][1], worst["door"][0], worst["door"][1], worst["jump"][0], worst["jump"][1]])
+	# the gunman: the shotgun straight up as each salva goes off, the flash and the smoke; broken open after it; and
+	# not up in between
+	var gun = fi.figs[fi.GUN]
+	var worn: Dictionary = gun.get_meta("fiesta")
+	var barrel: Node3D = worn["mano_d"]
+	var ups := 0
+	var flashes := 0
+	for s in fi.salvas:
+		fi.pose_at(fi.FROM + (float(s) + 0.05) / fi.HOUR)
+		if gun.visible and barrel.global_transform.basis.y.normalized().y > 0.97:
+			ups += 1
+		if fi._flash != null and fi._flash.visible and fi._flash.global_position.y > gun.global_position.y + 1.8:
+			flashes += 1
+	fi.pose_at(fi.FROM + (float(fi.salvas[0]) + 3.2) / fi.HOUR)
+	var loads: bool = (worn["escopeta"][1] as Node3D).visible and not (worn["escopeta"][0] as Node3D).visible and barrel.global_transform.basis.y.normalized().y < 0.6 and fi._smoke != null and not fi._smoke.visible
+	fi.pose_at(fi.FROM + (float(fi.salvas[3]) - 4.5) / fi.HOUR)
+	var rests: bool = (worn["escopeta"][0] as Node3D).visible and barrel.global_transform.basis.y.normalized().y < 0.9 and not fi._flash.visible
+	_check(ups == fi.salvas.size() and flashes == fi.salvas.size() and loads and rests,
+		"the gunman fires every salva straight up at the sky (%d of %d, the flash over his head at %d), then breaks the shotgun open to load it (%s), and carries it shut and low across his body in between (%s)" % [ups, fi.salvas.size(), flashes, loads, rests])
+	fi.hold = -1.0
+	fi.apply(10.5, 0.0, true)
+
+## Whoever stops to watch (fiesta_publico.gd): a dozen neighbours along both sides of the square all morning and at no
+## other hour, nobody the game counts; never in a street, a wall, a bench or a lamp, at the foot of the clock tower, nor
+## in the way of a Danzante or a Pecado; and their remarks: one at a time, the old ones' only from the old.
+func _publico_checks() -> void:
+	var fi = g.fiesta
+	var pz = g.world.plaza
+	if fi == null or fi.pz == null or pz == null or fi.publico == null:
+		_skipped("the festival's onlookers: no clock's square in this town")
+		return
+	var pu = fi.publico
+	var n: int = pu.count()
+	fi.on = true
+	fi.hold = -1.0
+	var away := 0
+	for hour: float in [8.0, 15.0, 13.5]:
+		fi.apply(hour, 0.0, true)
+		var seen := 0
+		for f in pu.figs:
+			seen += 1 if f.visible else 0
+		for k in range(n):
+			seen += 1 if pu.where(k, hour) != Vector2.INF else 0
+		away += 1 if seen == 0 else 0
+	fi.pose_at(10.5)
+	var there := 0
+	var apart := 0
+	var sides := {-1: 0, 1: 0}
+	for k in range(pu.figs.size()):
+		var f = pu.figs[k]
+		there += 1 if f.visible and (f.p as Vector2).distance_to(pu.where(k, 10.5)) < 0.01 else 0
+		apart += 1 if not g.npcs.has(f) and f.collision_layer == 0 and f.collision_mask == 0 else 0
+		sides[int(signf(pu.slots[k].y))] += 1
+	_check(n >= 8 and away == 3 and pu.figs.size() == n and there >= n - 1 and apart == n and int(sides[-1]) >= 3 and int(sides[1]) >= 3,
+		"%d neighbours stop to watch the dance from both sides of the square (%d to the north, %d to the south), there at 10:30 (%d) and at no hour but the morning's (nobody at 8:00, 15:00 or 13:30: %d of 3), none of them anybody the game counts or bumps into (%d)" % [n, sides[-1], sides[1], there, away, apart])
+	# all morning long, every half second
+	var spawn = g._start.get("stand") if g._start is Dictionary else null
+	var worst := {"street": [99.0, ""], "wall": [99.0, ""], "thing": [99.0, ""], "start": [99.0, ""], "dancer": [99.0, ""], "jump": [0.0, ""]}
+	var off := 0
+	var least := n
+	var comes := 0
+	var steps := int((fi.TO - fi.FROM) * fi.HOUR * 2.0)
+	var before := PackedVector2Array()
+	before.resize(n)
+	before.fill(Vector2.INF)
+	for s in range(steps):
+		var hour: float = fi.FROM + (s * 0.5) / fi.HOUR
+		var theirs: Array = []
+		for i in range(fi.N):
+			var q: Vector2 = fi.where(i, hour)
+			if q != Vector2.INF:
+				theirs.append(q)
+		var here := 0
+		for k in range(n):
+			var q: Vector2 = pu.where(k, hour)
+			var was: Vector2 = before[k]
+			before[k] = q
+			if q == Vector2.INF:
+				continue
+			here += 1
+			if was == Vector2.INF and s > 0:
+				comes += 1
+			var rel := q - (pz.origin as Vector2)
+			var tag := "at %d s (%.1f, %.1f)" % [s / 2, rel.dot(pz.along), rel.dot(pz.across)]
+			if was != Vector2.INF and q.distance_to(was) > float(worst["jump"][0]):
+				worst["jump"] = [q.distance_to(was), tag]
+			var d := MapData.road_edge_dist(q)
+			if d < float(worst["street"][0]):
+				worst["street"] = [d, tag]
+			d = MapData.room_at(q)
+			if d < float(worst["wall"][0]):
+				worst["wall"] = [d, tag]
+			for t in pz.things:
+				d = (t[1] as Vector2).distance_to(q)
+				if d < float(worst["thing"][0]):
+					worst["thing"] = [d, tag + " by a " + String(t[0])]
+			if spawn != null and (spawn as Vector2).distance_to(q) < float(worst["start"][0]):
+				worst["start"] = [(spawn as Vector2).distance_to(q), tag]
+			for o: Vector2 in theirs:
+				if o.distance_to(q) < float(worst["dancer"][0]):
+					worst["dancer"] = [o.distance_to(q), tag]
+			var on := Geometry2D.is_point_in_polygon(q, pz.floor_ring)
+			for more: PackedVector2Array in pz.more_ground:
+				on = on or Geometry2D.is_point_in_polygon(q, more)
+			off += 0 if on else 1
+		if s > 120 and s < 840:
+			least = mini(least, here)
+	_check(float(worst["street"][0]) >= 0.5 and float(worst["wall"][0]) >= 0.5 and float(worst["thing"][0]) >= 0.8 and float(worst["dancer"][0]) >= 0.8 and float(worst["start"][0]) >= 4.0 and off == 0 and float(worst["jump"][0]) < 1.5 and least >= n - 2 and comes > n,
+		"all morning long none of them is in a street (the nearest %.1f m off, %s), in a wall (%.1f m, %s), in a bench, a lamp or a tree's box (%.1f m, %s), in a Danzante's or a Pecado's way (%.1f m, %s) or by where a game starts (%.1f m); %d times off the square's ground; nobody is suddenly somewhere else (%.1f m in half a second at the most); never fewer than %d are watching, and somebody goes and somebody comes (%d arrivals)" % [worst["street"][0], worst["street"][1], worst["wall"][0], worst["wall"][1], worst["thing"][0], worst["thing"][1], worst["dancer"][0], worst["dancer"][1], worst["start"][0], off, worst["jump"][0], least, comes])
+	# what they say: three minutes of the morning as the clock goes
+	pu.said.clear()
+	var two := 0
+	var t := 60.0
+	fi.apply(fi.FROM + t / fi.HOUR, 0.05, true)
+	while t < 240.0:
+		t += 0.1
+		fi.apply(fi.FROM + t / fi.HOUR, 0.1, true)
+		var talking := 0
+		for f in pu.figs:
+			talking += 1 if f.is_barking() else 0
+		two += 1 if talking > 1 else 0
+	var lines = Loc.t(pu.KEY)
+	var known: bool = lines is Array and (lines as Array).size() == 16
+	var wrong := 0
+	var who := {}
+	var what := {}
+	for e in pu.said:
+		who[e[1]] = true
+		what[e[2]] = true
+		if pu.OLD.has(e[2]) and not String(pu.figs[e[1]].voice).begins_with("old"):
+			wrong += 1
+	var n_said: int = pu.said.size()
+	fi.apply(fi.FROM + 300.0 / fi.HOUR, 0.1, true)                # (the clock put on a minute: nobody says anything for it)
+	_check(known and n_said >= 18 and n_said <= 26 and two == 0 and wrong == 0 and who.size() >= 5 and what.size() >= 6 and pu.said.size() == n_said,
+		"they say what they think of it (%d remarks in three minutes, by %d of them, %d different ones of the 16 written), never two of them at once (%d times), and the ones of somebody old only from the old (%d from anybody else); nothing is said for the clock being put on" % [n_said, who.size(), what.size(), two, wrong])
+	fi.hold = -1.0
 	fi.apply(10.5, 0.0, true)
 
 ## What the town puts up for the festival (fiesta_adornos.gd) and what it sounds like (fiesta_son.gd): the hanging is
@@ -591,6 +733,7 @@ func _adornos_checks() -> void:
 	if fi == null or fi.pz == null:
 		_skipped("the festival's decorations and sounds: no clock's square in this town")
 		return
+	var booted: bool = fi.on and fi.adornos != null             # (put up as the game starts, the way a game has them)
 	fi.decorate()
 	var ad = fi.adornos
 	var rl = g.world.reloj
@@ -604,8 +747,19 @@ func _adornos_checks() -> void:
 		low = minf(low, float(o[1]))
 		if spawn != null:
 			near = minf(near, (o[0] as Vector2).distance_to(spawn))
-	_check(ad.strings >= 8 and ad.flags >= 200 and ad.crowns >= 1 and ad.cloths >= 3 and ad.chalice != Vector2.INF and ad.carpet > 20.0 and low >= 2.9 and near >= 5.0,
-		"%d strings of paper flags from front to front (%d flags, %d crowns of flowers hung from them), %d cloths on the balconies and windows of the square (one the black one with the chalice: %s), a carpet of herbs %d m long down the walk; the lowest any of it hangs is %.1f m, and none of it within %.1f m of where a game starts" % [ad.strings, ad.flags, ad.crowns, ad.cloths, "yes" if ad.chalice != Vector2.INF else "no", int(ad.carpet), low, near])
+	var kinds := 0
+	for kind in ad.STANDARDS:
+		kinds += 1 if int(ad.standards.get(kind, 0)) > 0 else 0
+	var hung := 0
+	for kind in ad.standards:
+		hung += int(ad.standards[kind])
+	_check(booted and ad.garlands >= 6 and ad.bunches >= 2 and ad.strings >= 3 and ad.flags >= 80 and ad.crowns >= 1 and ad.cloths >= 3 and kinds == 3 and hung >= 6 and ad.chalice != Vector2.INF and ad.carpet > 20.0 and ad.petals >= 100 and low >= ad.CLEAR and near >= 5.0 and ad.tris < 40000,
+		"%d garlands of flowers from front to front (a bunch of flowers hanging from %d of them) and between them %d strings of paper flags (%d flags, %d crowns of flowers); %d standards on the fronts (turquoise, black with the chalice, red: %d of 3 kinds; the black one found: %s), %d cloths on the balconies and windows; a carpet of herbs %d m long down the walk and %d petals by it; the lowest any of it hangs is %.1f m (no lower than %.1f, over the tallest tractor), none of it within %.1f m of where a game starts; %d triangles in all" % [ad.garlands, ad.bunches, ad.strings, ad.flags, ad.crowns, hung, kinds, "yes" if ad.chalice != Vector2.INF else "no", ad.cloths, int(ad.carpet), ad.petals, low, ad.CLEAR, near, ad.tris])
+	var where := ""
+	for s in ad.standard_at:
+		var rel: Vector2 = (s[0] as Vector2) - (fi.pz.origin as Vector2)
+		where += " %s(%.0f,%.0f)" % [String(s[1]).substr(0, 1), rel.dot(fi.pz.along), rel.dot(fi.pz.across)]
+	print("  (standards:%s)" % where)
 	var sn = fi.son
 	var long := 0
 	for name in ["danza", "salva", "grunido", "aullido"]:
@@ -2797,6 +2951,8 @@ func _run() -> void:
 		g.phase = "free"
 		g.hud.play_ui.visible = false
 		g.clock = 10.5
+		if g.fiesta != null:
+			g.fiesta.hold = 8.0                               # (the costumes first, one by one: the morning's crowd stays away till its own pictures)
 		await _frames(20)
 		var pz = g.world.plaza
 		var Trajes = load("res://scripts/fiesta_trajes.gd")
@@ -2807,10 +2963,10 @@ func _run() -> void:
 			var right := Vector2(cos(face), -sin(face))
 			var cast := [["danzante", "danzante", 0, true], ["danzante_careta", "danzante", 1, false], ["madama", "madama", 0, true], ["porra", "porra", 2, true], ["tambor", "tambor", 0, true],
 				["capitan", "capitan", 0, true], ["alcalde", "alcalde", 0, true], ["cordel", "cordel", 2, true],
-				["pecado", "pecado", 0, false], ["pecado_b", "pecado", 1, false], ["pecado_mayor", "pecado_mayor", 0, false], ["correa", "correa", 0, false], ["pecadilla", "pecadilla", 0, false]]
+				["pecado", "pecado", 0, false], ["pecado_b", "pecado", 1, false], ["pecado_mayor", "pecado_mayor", 0, false], ["correa", "correa", 0, false], ["pecadilla", "pecadilla", 0, false], ["escopetero", "escopetero", 0, true]]
 			for ci in range(cast.size()):                         # (the Danzantes in a row, the Pecados in another behind them)
 				var f = Trajes.figure(g, cast[ci][1], cast[ci][2])
-				f.p = pz._m(-14.0, (ci - 3.5) * 1.6) if ci < 8 else pz._m(-20.0, (ci - 10) * 2.2)
+				f.p = pz._m(-14.0, (ci - 3.5) * 1.6) if ci < 8 else (pz._m(-20.0, (ci - 10) * 2.2) if ci < 13 else pz._m(-17.0, 0.0))
 				f.h = face
 				f.sync()
 				Trajes.careta_up(f.get_meta("fiesta"), cast[ci][3])
@@ -2827,7 +2983,7 @@ func _run() -> void:
 					["careta", at + fwd * 1.9 + right * 0.8, 1.55, 1.4, 44.0]]
 				if ci == 0 or cast[ci][0] == "pecado_mayor":
 					views.append(["perfil", at - right * 2.1 + fwd * 0.2, 1.45, 1.4, 44.0])
-				if f.get_meta("fiesta")["vara"] != null:
+				if f.get_meta("fiesta")["vara"] != null or cast[ci][0] == "escopetero":
 					views.append(["entera", at + fwd * 3.7 + right * 0.9, 1.5, 1.45, 52.0])
 				for v in views:
 					var cam := Camera3D.new()
@@ -2858,8 +3014,6 @@ func _run() -> void:
 				o.visible = false
 			var fi = g.fiesta
 			if fi != null and fi.pz != null:
-				fi.on = true
-				fi.decorate()
 				var whole: float = fi.cordon_for
 				var c0: float = fi.CORDONES[0]
 				var run1: float = fi.RUN_FIRST + fi.RUN_EVERY          # (the Pecado Mayor's)
@@ -2885,6 +3039,15 @@ func _run() -> void:
 					["balcones_norte", 59.0, Vector3(-25.0, 4.5, 2.4), Vector3(-26.0, -9.5, 3.9), 70.0],
 					["balcones_sur", 59.0, Vector3(-25.0, -4.5, 2.4), Vector3(-24.0, 9.5, 3.9), 70.0],
 					["alfombra", 20.0, Vector3(-30.0, 1.4, 1.5), Vector3(-22.0, 0.0, 0.2), 58.0],
+					["escopetero", 44.0, Vector3(-39.0, -0.9, 1.5), Vector3(-41.2, -3.4, 1.2), 48.0],
+					["salva", 48.06, Vector3(-37.6, -0.2, 1.4), Vector3(-41.2, -3.4, 1.9), 55.0],
+					["salva_humo", 48.9, Vector3(-37.6, -0.2, 1.4), Vector3(-41.2, -3.4, 1.9), 55.0],
+					["recarga", 51.2, Vector3(-39.0, -0.9, 1.5), Vector3(-41.2, -3.4, 1.2), 48.0],
+					["publico_norte", c0 + whole * 0.4, Vector3(-22.0, 1.5, 1.7), Vector3(-22.0, -6.2, 1.1), 78.0],
+					["publico_sur", c0 + whole * 0.4, Vector3(-22.0, -1.5, 1.7), Vector3(-22.0, 6.2, 1.1), 78.0],
+					["publico_aire", run1 + 3.0, Vector3(-24.0, 16.0, 13.0), Vector3(-24.0, 0.0, 0.0), 62.0],
+					["guirnaldas", 20.0, Vector3(-37.0, 0.6, 1.7), Vector3(-10.0, 0.0, 5.4), 70.0],
+					["guirnaldas_lado", 20.0, Vector3(-30.0, 5.5, 1.7), Vector3(-17.0, -6.0, 5.6), 70.0],
 					["cristo", 59.0, Vector3(6.0, 3.0, 2.0), Vector3(24.0, 4.3, 4.6), 62.0],
 					["aire_salida", 442.0, Vector3(-58.0, -32.0, 30.0), Vector3(-60.0, -9.0, 0.0), 60.0]]
 				for sc in scenes:
@@ -2906,6 +3069,7 @@ func _run() -> void:
 				fi.hold = -1.0
 		_corpus_checks(stood)
 		_fiesta_checks()
+		_publico_checks()
 		_adornos_checks()
 		print("CORPUS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)

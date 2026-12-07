@@ -29,11 +29,11 @@ const VIOLET := 0x7a3fb0
 const CREAM := 0xefe6d2
 const WOOD := 0x6a4a2e
 const CINTAS := [0xe8452f, 0xf2c230, 0x3aa655, 0x2f7fd0, 0x8a4fc0, 0xe86aa6]      # the ribbons: six colours
-const SERENEROS := [0xd9a520, 0x3f7fd0, 0xcf5a8a, 0x3a9a6a, 0xe07a2a]             # the Pecados' cloths, each their own
+const SERENEROS := [0xa9d3ee, 0xf0e2bd, 0xf2c6d0, 0xbfe0c2, 0xe9d08a]             # the Pecados' cloths, each their own: pale blue, cream, pale pink, pale green, pale gold (the user's photograph)
 const SAFFRON := 0xe2a31c
 const ROPE := 0xb99a5b
 const PALE := [0xefe6d2, 0xbfd8ee, 0xf0cfd6]                                      # the Danzantes' cloths: cream, pale blue, pale pink
-const ROLES := ["danzante", "madama", "porra", "tambor", "capitan", "alcalde", "judio", "cordel", "guia", "pecado", "pecado_mayor", "correa", "pecadilla"]
+const ROLES := ["danzante", "madama", "porra", "tambor", "capitan", "alcalde", "judio", "cordel", "guia", "pecado", "pecado_mayor", "correa", "pecadilla", "escopetero"]
 const PECADOS := ["pecado", "pecado_mayor", "correa", "pecadilla"]
 ## What each role wears: which make of body, of what goes on the head, of mask, and what the right hand ("d") and the
 ## left ("i") hold. Whoever has no role of their own in a brotherhood wears the plain one.
@@ -50,7 +50,13 @@ const WEAR := {
 	"pecado_mayor": {"cuerpo": "pecado_mayor", "cabeza": "pecado_mayor", "careta": "cerdo", "d": "vara_mayor", "i": ""},
 	"correa": {"cuerpo": "correa", "cabeza": "correa", "careta": "cuernos", "d": "correa", "i": ""},
 	"pecadilla": {"cuerpo": "pecadilla", "cabeza": "pecadilla", "careta": "chata", "d": "vara_pecadilla", "i": ""},
+	# the gunman who fires the salvas (the user, 7 Dec 2026; the 2017 declaration: «traje de caza»): one of the Pecados,
+	# bare-faced and bare-headed, a shotgun in his hands
+	"escopetero": {"cuerpo": "escopetero", "cabeza": "", "careta": "", "d": "escopeta", "i": "manga"},
 }
+const GUN_CARRY := -1.25               # how the shotgun is turned in his hand when he just carries it: low across his body, its muzzles to his left
+const GUN_LONG := 0.84                 # from the hand on the shotgun's grip to its muzzles
+const GUN_REST := [Vector3(-0.3, 0.62, 0.46), Vector3(0.1, 0.75, 0.48)]        # where his hands hold it, low across his body under the face (the right, the left)
 const MANY := {"danzante": 3, "sonaja": 3, "pecado": 5, "vara": 5}        # of how many kinds a make comes (the rest: of one)
 
 const HEAD := Vector3(0, 1.38, 0)      # the middle of the head (chara.gd: a ball half a metre in radius)
@@ -74,6 +80,9 @@ static func look(role: String, n := 0) -> Dictionary:
 		o["socks"] = BLACK if role == "capitan" else WHITE
 	if role == "madama":
 		o["shirt"] = WHITE
+	if role == "escopetero":                              # (his own hair, and leather sandals over black stockings)
+		o["hair"] = [0x2a1c14, 0x5a3a22, 0x3a2a1c][n % 3]
+		o["shoes"] = 0x8a5a30
 	return o
 
 ## One of them, made and dressed under `parent`: a figure of chara.gd nobody else knows of (not a neighbour: it is
@@ -96,12 +105,22 @@ static func dress(fig, role: String, n := 0) -> Dictionary:
 	var w: Dictionary = WEAR[role]
 	var out := {"role": role, "n": n, "careta": null, "vara": null, "mano_d": null, "mano_i": null, "sitio_d": null, "sitio_i": null}
 	_wear(fig.inner, _mesh("cuerpo", w["cuerpo"], n), Vector3.ZERO, false)
-	_wear(fig.neck, _mesh("cabeza", w["cabeza"], n), Vector3.ZERO, false)
-	var mask := _wear(fig.neck, _mesh("careta", w["careta"], 0), HEAD, true)
-	mask.name = "careta"
-	out["careta"] = mask
-	var sleeve := "" if PECADOS.has(role) else ("blanca" if role == "madama" else "negra")
-	if w["d"] != "":
+	if w["cabeza"] != "":
+		_wear(fig.neck, _mesh("cabeza", w["cabeza"], n), Vector3.ZERO, false)
+	if w["careta"] != "":
+		var mask := _wear(fig.neck, _mesh("careta", w["careta"], 0), HEAD, true)
+		mask.name = "careta"
+		out["careta"] = mask
+	var sleeve := "" if PECADOS.has(role) else ("blanca" if role == "madama" or role == "escopetero" else "negra")
+	if w["d"] == "escopeta":
+		# his sleeve stays as the arm is; the shotgun turns in his hand (fiesta.gd): shut, or broken open to load it
+		_hold(fig._hl, _mesh("mano", "manga", 0, -1, sleeve))
+		out["mano_d"] = _hold(fig._hl, _mesh("mano", "escopeta", 0))
+		(out["mano_d"] as Node3D).rotation.z = GUN_CARRY
+		var open := _wear(out["mano_d"], _mesh("mano", "escopeta_abierta", 0), Vector3.ZERO, false)
+		open.visible = false
+		out["escopeta"] = [out["mano_d"].get_child(0), open]
+	elif w["d"] != "":
 		out["mano_d"] = _hold(fig._hl, _mesh("mano", w["d"], n, -1, sleeve))
 	if w["i"] != "":
 		out["mano_i"] = _hold(fig._hr, _mesh("mano", w["i"], n, 1, sleeve))
@@ -119,10 +138,14 @@ static func dress(fig, role: String, n := 0) -> Dictionary:
 			pass
 		"correa":
 			out["sitio_d"] = Vector3(-hx - 0.02, 0.7, 0.16)
+		"escopeta":
+			out["sitio_d"] = GUN_REST[0]
+			out["sitio_i"] = GUN_REST[1]
 		_:
 			out["sitio_d"] = Vector3(-hx - 0.16, 0.78, 0.2)
 			out["vara"] = out["mano_d"]
-	careta_up(out, not PECADOS.has(role))
+	if out["careta"] != null:
+		careta_up(out, not PECADOS.has(role))
 	fig.set_meta("fiesta", out)
 	hold(fig)
 	Parts.thin(fig.vis)
@@ -142,9 +165,16 @@ static func hold(fig, d_off := Vector3.ZERO, i_off := Vector3.ZERO) -> void:
 		if not (fig._hr.position as Vector3).is_equal_approx(at2):
 			fig._hr.position = at2
 
+## the shotgun broken open (to load it), or shut
+static func gun_open(worn: Dictionary, open: bool) -> void:
+	var both: Array = worn.get("escopeta", [])
+	if both.size() == 2 and (both[1] as Node3D).visible != open:
+		(both[0] as Node3D).visible = not open
+		(both[1] as Node3D).visible = open
+
 ## the mask up on the forehead, or down over the face
 static func careta_up(worn: Dictionary, up: bool) -> void:
-	var mask: Node3D = worn["careta"]
+	var mask = worn["careta"]
 	if mask != null and (mask.rotation.x < -0.5) != up:
 		mask.rotation.x = MASK_UP if up else 0.0
 
@@ -199,6 +229,8 @@ static func _mesh(part: String, make: String, n: int, side := 0, sleeve := "") -
 					_madama_body(st)
 				"pecadilla":
 					_pecadilla_body(st)
+				"escopetero":
+					_gunman_body(st)
 				_:
 					_pecado_body(st, n, make)
 		"cabeza":
@@ -210,8 +242,10 @@ static func _mesh(part: String, make: String, n: int, side := 0, sleeve := "") -
 				_red_mask(st, make)
 		"mano":
 			if sleeve != "":
-				_sleeve(st, float(side), WHITE if sleeve == "blanca" else BLACK, make in ["palillo", "mazo", "porra"])
+				_sleeve(st, float(side), WHITE if sleeve == "blanca" else BLACK, make in ["palillo", "mazo", "porra", "manga"])
 			match make:
+				"escopeta", "escopeta_abierta":
+					_shotgun(st, make == "escopeta_abierta")
 				"vara":
 					_vara(st, n, false)
 				"vara_mayor":
@@ -448,6 +482,10 @@ static func _madama_body(st: SurfaceTool) -> void:
 	_sweep(st, 0xb9780f, [Vector2(0.683, 0.3), Vector2(0.701, 0.24)], 0.0, TAU, 16)          # a band near its hem
 	_sweep(st, 0xb9780f, [Vector2(0.598, 0.5), Vector2(0.618, 0.47)], 0.0, TAU, 16)
 	_sweep(st, LACE, [Vector2(0.69, 0.2), Vector2(0.655, 0.13)], 0.0, TAU, 16)                # the petticoat under it
+	for k in range(12):                                   # little flowers embroidered on it
+		var a := (k + 0.5) * TAU / 12.0
+		var r: float = 0.662 if k % 2 == 0 else 0.572
+		_put(st, "ball", LACE if k % 3 != 0 else 0xf2a6c0, Vector3(sin(a) * r, 0.37 if k % 2 == 0 else 0.53, cos(a) * r), Vector3(0.024, 0.024, 0.012), Vector3(0, a, 0))
 	_hoop(st, 0xb9780f, 0.645, 0.7, 0.014)                # its waist
 	_valona(st, 0.0, 0.46)
 	for side: float in [-1.0, 1.0]:
@@ -483,6 +521,37 @@ static func _pecado_body(st: SurfaceTool, n: int, make: String) -> void:
 			var da: float = [0.0, -0.09, 0.09, -0.045, 0.045][k]
 			var y: float = [0.39, 0.345, 0.345, 0.285, 0.285][k]
 			_on_body(st, "ball", hex, a + da, y, Vector3(0.04, 0.04, 0.036), 0.0, 0.04)
+
+## The gunman, in hunting clothes: a black waistcoat over a white shirt, black shorts, and across his chest the strap
+## of the leather pouch he carries his cartridges in, at his left hip.
+static func _gunman_body(st: SurfaceTool) -> void:
+	_on_body(st, "box", WHITE, 0.0, 0.8, Vector3(0.15, 0.3, 0.02))                 # the shirt, between the waistcoat's fronts
+	_hoop(st, WHITE, 0.93, 0.995, 0.012)                                           # its collar
+	for k in range(3):                                                            # the waistcoat's buttons
+		_on_body(st, "ball", 0x8a8f98, 0.2, 0.7 + k * 0.08, Vector3(0.014, 0.014, 0.01), 0.0, 0.026)
+	_hoop(st, 0x5a3a22, 0.54, 0.58, 0.012)                                         # a belt
+	_on_body(st, "box", 0xb9a04a, 0.0, 0.56, Vector3(0.05, 0.05, 0.016), 0.0, 0.026)
+	_hoop(st, 0x2e2e36, 0.3, 0.325, 0.012)                                         # the shorts' hems, over the stockings
+	for k in range(7):                                                            # the pouch's strap, from the right shoulder down to the left hip
+		var f := k / 6.0
+		_on_body(st, "box", 0x7a4a26, lerpf(-0.5, 0.95, f), lerpf(0.94, 0.6, f), Vector3(0.05, 0.1, 0.014), 0.62, 0.03)
+	_on_body(st, "box", 0x8a5a30, 1.15, 0.5, Vector3(0.2, 0.17, 0.07), 0.0, 0.05)  # the pouch
+	_on_body(st, "box", 0x6b4424, 1.15, 0.555, Vector3(0.21, 0.07, 0.076), 0.0, 0.052)      # its flap
+	_on_body(st, "ball", 0xb9a04a, 1.15, 0.515, Vector3(0.016, 0.016, 0.012), 0.0, 0.092)
+
+## A double-barrelled shotgun, held by its grip (the hand is at the origin, the barrels go up from it). `open`: broken
+## open at its hinge, the barrels dropped forward.
+static func _shotgun(st: SurfaceTool, open: bool) -> void:
+	_put(st, "box", 0x6b4424, Vector3(0, -0.2, -0.035), Vector3(0.04, 0.36, 0.085), Vector3(0.16, 0, 0))       # the stock
+	_put(st, "box", 0x5a3a22, Vector3(0, -0.375, -0.062), Vector3(0.044, 0.03, 0.11), Vector3(0.16, 0, 0))     # its butt
+	_put(st, "box", 0x3a3d44, Vector3(0, 0.03, 0), Vector3(0.046, 0.16, 0.062))                               # the action
+	var hinge := Vector3(0, 0.11, 0.012)
+	var turn := Basis.from_euler(Vector3(0.78 if open else 0.0, 0, 0))
+	for side: float in [-1.0, 1.0]:
+		_put(st, "cyl", 0x2c2e33, hinge + turn * Vector3(side * 0.018, 0.365, 0), Vector3(0.017, 0.73, 0.017), Vector3(0.78 if open else 0.0, 0, 0))
+		if open:                                             # the cartridges' brass, at the breech
+			_put(st, "cyl", 0xc9a23a, hinge + turn * Vector3(side * 0.018, 0.012, 0), Vector3(0.014, 0.03, 0.014), Vector3(0.78, 0, 0))
+	_put(st, "box", 0x6b4424, hinge + turn * Vector3(0, 0.17, 0.026), Vector3(0.048, 0.24, 0.03), Vector3(0.78 if open else 0.0, 0, 0))      # the fore-end
 
 ## La Pecadilla: a Danzante from the waist down, with little bells under the knee; black from there up, a blue
 ## ribbon on the chest, the valona open at the front.
@@ -525,13 +594,24 @@ static func _head(st: SurfaceTool, make: String, n: int) -> void:
 			cloth = 0x2a2a33
 	# a mantle of silk, each their own colour, down the back to behind the knees
 	_sweep(st, cloth, [Vector2(0.2, 1.87), Vector2(0.42, 1.74), Vector2(0.53, 1.5), Vector2(0.54, 1.3), Vector2(0.52, 1.05), Vector2(0.5, 0.8), Vector2(0.5, 0.55), Vector2(0.53, 0.3)], back - 1.3, back + 1.3, 8)
-	if make == "pecado":                                  # its embroidery: a cross in gold between two flowers
-		_put(st, "box", GOLD, Vector3(0, 0.98, -0.525), Vector3(0.035, 0.24, 0.012))
-		_put(st, "box", GOLD, Vector3(0, 1.02, -0.525), Vector3(0.15, 0.035, 0.012))
+	if make == "pecado":                                  # its embroidery, by hand: a gold chalice with its host, or a bunch of flowers tied with a bow; little flowers under it
+		if n % 2 == 0:
+			_put(st, "cone", GOLD, Vector3(0, 1.06, -0.532), Vector3(0.075, 0.13, 0.012), Vector3(PI, 0, 0))     # the cup (a cone, its point down)
+			_put(st, "box", GOLD, Vector3(0, 0.92, -0.528), Vector3(0.022, 0.17, 0.012))
+			_put(st, "ball", GOLD, Vector3(0, 0.93, -0.528), Vector3(0.032, 0.026, 0.012))
+			_put(st, "cone", GOLD, Vector3(0, 0.8, -0.522), Vector3(0.07, 0.06, 0.012))
+			_put(st, "ball", WHITE, Vector3(0, 1.2, -0.544), Vector3(0.04, 0.04, 0.01))
+		else:
+			for k in range(3):
+				var lean := (k - 1) * 0.5
+				_put(st, "box", 0x3c8f3a, Vector3(sin(lean) * 0.08, 0.98, -0.528), Vector3(0.014, 0.26, 0.01), Vector3(0, 0, -lean))
+				_put(st, "ball", [0x8a4fc0, 0xe0b030, 0xe86aa6][k], Vector3(sin(lean) * 0.2, 1.11, -0.54), Vector3(0.05, 0.05, 0.014))
+			_put(st, "ball", 0x2f7fd0, Vector3(-0.045, 0.86, -0.524), Vector3(0.045, 0.028, 0.012))
+			_put(st, "ball", 0x2f7fd0, Vector3(0.045, 0.86, -0.524), Vector3(0.045, 0.028, 0.012))
 		for side: float in [-1.0, 1.0]:
 			var a := back + side * 0.4
-			_put(st, "ball", LACE, Vector3(sin(a) * 0.505, 0.62, cos(a) * 0.505), Vector3(0.05, 0.05, 0.02), Vector3(0, a, 0))
-			_put(st, "ball", RED, Vector3(sin(a) * 0.518, 0.62, cos(a) * 0.518), Vector3(0.022, 0.022, 0.014), Vector3(0, a, 0))
+			_put(st, "ball", [0xe86aa6, 0xd8321e, 0x8a4fc0][n % 3], Vector3(sin(a) * 0.505, 0.62, cos(a) * 0.505), Vector3(0.05, 0.05, 0.02), Vector3(0, a, 0))
+			_put(st, "ball", GOLD, Vector3(sin(a) * 0.518, 0.62, cos(a) * 0.518), Vector3(0.022, 0.022, 0.014), Vector3(0, a, 0))
 	else:                                                 # Maltese crosses, white: three, or the Pecadilla's one
 		var ys := [1.22, 0.86, 0.5]
 		var zs := [0.545, 0.515, 0.516]
