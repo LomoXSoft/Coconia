@@ -12,7 +12,7 @@ Las fotos de Luis y los textos de los libros están en `../zona1/streetview/corp
 - `corpus_texto_bic_2017.txt`: la declaración de Bien de Interés Cultural (DOCM, 2 jun 2017). Da el color y la forma de las caretas.
 - Fotos de Luis: las caretas y el Pecado Mayor, la torre del Reloj con su colgadura, la Madama bailando en la plaza, Pecados con sus varas y Pecados de cerca.
 - La foto de la Calle Tercia del mismo día (`tercia_dibujo_luis.jpg`): los Pecados corren por ella ya sin careta.
-- Las fotos del libro de 1985 (sacadas del PDF, en el scratchpad de Principal): calles con banderitas, alfombra de hierbas y el altar de la plaza.
+- Las fotos del libro de 1985 (`corpus_libro_*.jpg`): calles con banderitas, alfombra de hierbas y el altar de la plaza.
 
 ## Quién es quién
 
