@@ -1,8 +1,9 @@
-"""Builds the Android package: dist/Matritellus.apk, signed with the game's own key.
+"""Builds the Android package: dist/Coconia.apk, signed with the studio's key (the one Matritellus is signed with:
+Coconia's package name is its own, com.lomoxgames.coconia, so the two install side by side).
 
     python tools/make_apk.py X.Y.Z      (the version being released, e.g. 0.0.4)
     python tools/make_apk.py            (a test build: the version already in project.godot, or the last git tag)
-    MATRI_LITE=1 python tools/make_apk.py ...   Matritellus Lite, dist/Matritellus-Lite.apk (tools/android_copia.py)
+    MATRI_LITE=1 python tools/make_apk.py ...   Coconia Lite, dist/Coconia-Lite.apk (tools/android_copia.py)
 
 0. the version: X.Y.Z goes into godot/project.godot (application/config/version, where the game can read it) and into
    the Android preset, as the name the phone shows (version/name) and as the number that tells it which build is
@@ -28,11 +29,11 @@ PRUEBA = os.environ.get('MATRI_PRUEBA') == '1'
 # MATRI_DEPURAR=1 (with MATRI_PRUEBA=1): Godot's debug template, which counts its own memory (MEMORY_STATIC is 0 in a
 # release build): to tell the game's memory from the graphics driver's on a phone. Slower; never for a release.
 DEPURAR = PRUEBA and os.environ.get('MATRI_DEPURAR') == '1'
-# MATRI_LITE=1: Matritellus Lite (the user, 5 Dec 2026), a package of its own for the humblest phones: its own copy of the
+# MATRI_LITE=1: a Lite package (Matritellus's, the user, 5 Dec 2026), a package of its own for the humblest phones: its own copy of the
 # project (android_copia.py COPY_LITE: the Compatibility renderer, textures at half, the feature "lite", its own package name)
 LITE = os.environ.get('MATRI_LITE') == '1'
-OUT = ROOT / 'dist' / (('Matritellus-Lite' if LITE else 'Matritellus') + ('-depurar' if DEPURAR else '-prueba' if PRUEBA else '') + '.apk')
-LOG_PATH = '/storage/emulated/0/Android/data/com.lomoxgames.matritellus%s/files/godot.log' % ('.lite' if LITE else '')
+OUT = ROOT / 'dist' / (('Coconia-Lite' if LITE else 'Coconia') + ('-depurar' if DEPURAR else '-prueba' if PRUEBA else '') + '.apk')
+LOG_PATH = '/storage/emulated/0/Android/data/com.lomoxgames.coconia%s/files/godot.log' % ('.lite' if LITE else '')
 env = dict(os.environ)
 env['JAVA_HOME'] = str(AND / 'jdk-17.0.21+9')
 env['GODOT_ANDROID_KEYSTORE_RELEASE_PATH'] = str(AND / 'matritellus-release.keystore')
@@ -65,7 +66,7 @@ text = PROJECT.read_text(encoding='utf8')            # the project: application/
 if re.search(r'^config/version=', text, re.M):
     new = re.sub(r'^config/version=.*$', 'config/version="%s"' % VERSION, text, flags=re.M)
 else:
-    new = text.replace('config/name="Matritellus"\n', 'config/name="Matritellus"\nconfig/version="%s"\n' % VERSION, 1)
+    new = text.replace('config/name="Coconia"\n', 'config/name="Coconia"\nconfig/version="%s"\n' % VERSION, 1)
     assert new != text, 'no config/name line in project.godot'
 if new != text:
     PROJECT.write_text(new, encoding='utf8', newline='\n')

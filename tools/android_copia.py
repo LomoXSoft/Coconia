@@ -2,14 +2,14 @@ r"""The project as the Android package is made from it: a copy of godot/ in dist
 imported "VRAM compressed" (ETC2 on a phone) instead of lossless.
 
     python tools/android_copia.py          make or bring up to date the copy, and import it (make_apk.py calls it)
-    python tools/android_copia.py --lite   the same for Matritellus Lite, in dist/_android_lite/godot (MATRI_LITE=1 make_apk.py)
+    python tools/android_copia.py --lite   the same for Coconia Lite, in dist/_android_lite/godot (MATRI_LITE=1 make_apk.py)
 
-Matritellus Lite (the user, 5 Dec 2026: "Vamos a probar a añadir una versión Lite con los puntos 1 a 4", "Si a todos"),
+Lite, as Matritellus has it (the user, 5 Dec 2026: "Vamos a probar a añadir una versión Lite con los puntos 1 a 4", "Si a todos"),
 for the humblest phones, is a copy of its own, made as this one and then: its 3D textures at half their size on each side
 (process/size_limit: a quarter of the memory again), the Compatibility renderer (OpenGL ES 3) in its project.godot, and
 in its Android preset the feature "lite" (settings.gd: graphics at Muy baja always, fog at 170 m, fewer neighbours), a
-package name of its own (com.lomoxgames.matritellus.lite: it installs beside the game, with its own saves) and the name
-"Matritellus Lite". The normal package and godot/ are not touched.
+package name of its own (com.lomoxgames.coconia.lite: it installs beside the game, with its own saves) and the name
+"Coconia Lite". The normal package and godot/ are not touched.
 
 Why (Sistemas, 28 Nov 2026; the user: "Bajar la memoria de vídeo en el móvil [...] solo para android. Steam Machine
 ejecuta el juego bastante bien"): every texture of the game is imported lossless, so a graphics card keeps it as it
@@ -37,7 +37,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / 'godot'
 COPY = ROOT / 'dist' / '_android' / 'godot'
 COPY_LITE = ROOT / 'dist' / '_android_lite' / 'godot'
-LITE_PACKAGE = 'com.lomoxgames.matritellus.lite'
+LITE_PACKAGE = 'com.lomoxgames.coconia.lite'
 GODOT = 'C:/Users/luis_/Fable/tools/godot/Godot_v4.7.2-stable_win64_console.exe'
 MIN_SIDE = 128
 
@@ -119,7 +119,7 @@ def _lite(COPY: pathlib.Path) -> None:
     assert sep
     nxt = rest.find('\n[preset.', rest.find('[preset.1.options]') + 1)
     body, tail = (rest, '') if nxt < 0 else (rest[:nxt], rest[nxt:])
-    for key, val in (('custom_features', '"lite"'), ('package/unique_name', '"%s"' % LITE_PACKAGE), ('package/name', '"Matritellus Lite"')):
+    for key, val in (('custom_features', '"lite"'), ('package/unique_name', '"%s"' % LITE_PACKAGE), ('package/name', '"Coconia Lite"')):
         body, n = re.subn(r'^%s=.*$' % re.escape(key), '%s=%s' % (key, val), body, count=1, flags=re.M)
         assert n == 1, key
     p.write_text(head + sep + body + tail, encoding='utf8', newline='\n')
