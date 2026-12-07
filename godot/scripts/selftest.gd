@@ -444,6 +444,52 @@ func _plaza_checks() -> void:
 	_check(lit == pz.lamps, "and its lamps are lit at dusk with the town's (%d of %d among the lamps lights.gd switches on)" % [lit, pz.lamps])
 	_setts_checks()
 
+## The Pecados y Danzantes (fiesta_trajes.gd), as the picture mode stood them: each is one of the town's figures in its
+## costume, nobody the game counts as a neighbour, with a mask that lifts.
+func _corpus_checks(stood: Array) -> void:
+	if stood.is_empty():
+		_skipped("the Pecados y Danzantes: no clock's square in this town to stand them in")
+		return
+	var Trajes = load("res://scripts/fiesta_trajes.gd")
+	var masks := 0
+	var lifts := 0
+	var afoot := 0
+	var apart := 0
+	var most := 0
+	var by_role := {}
+	var shared := true
+	for f in stood:
+		var worn: Dictionary = f.get_meta("fiesta")
+		var mask = worn["careta"]
+		if mask != null and is_instance_valid(mask) and mask.get_parent() == f.neck and (mask as MeshInstance3D).mesh != null:
+			masks += 1
+			var was: bool = Trajes.is_careta_up(worn)
+			Trajes.careta_up(worn, true)
+			var up: bool = Trajes.is_careta_up(worn) and (mask as Node3D).rotation.x < -0.5
+			Trajes.careta_up(worn, false)
+			if up and not Trajes.is_careta_up(worn) and (mask as Node3D).rotation.x == 0.0:
+				lifts += 1
+			Trajes.careta_up(worn, was)
+			if by_role.has(worn["role"]) and by_role[worn["role"]] != (mask as MeshInstance3D).mesh:
+				shared = false
+			by_role[worn["role"]] = (mask as MeshInstance3D).mesh
+		if absf(f.global_position.y - MapData.foot(f.p)) < 0.01:
+			afoot += 1
+		if not g.npcs.has(f) and f.collision_layer == 0 and f.collision_mask == 0:
+			apart += 1
+		var drawn := 0
+		var todo: Array = [f]
+		while not todo.is_empty():
+			var node: Node = todo.pop_back()
+			if node is MeshInstance3D and (node as MeshInstance3D).visible:
+				drawn += 1
+			for c in node.get_children():
+				todo.append(c)
+		most = maxi(most, drawn)
+	_check(masks == stood.size() and lifts == stood.size(), "each of the Pecados y Danzantes wears a mask on the head that lifts to the forehead and comes down again (%d of %d masks, %d lift)" % [masks, stood.size(), lifts])
+	_check(afoot == stood.size() and apart == stood.size(), "they stand on the ground and are nobody the game counts as a neighbour or bumps into (%d and %d of %d)" % [afoot, apart, stood.size()])
+	_check(shared and most <= 24, "those of one role share one mask's mesh, and none is more than 24 pieces to draw (the most: %d)" % most)
+
 ## The streets paved in setts (empedrado.gd): there is one by the clock's square, its bollards stand off every
 ## roadway and stop whoever walks into them, and nobody strolling along it walks into one.
 func _setts_checks() -> void:
@@ -2608,6 +2654,69 @@ func _run() -> void:
 					break
 		_plaza_checks()
 		print("PLAZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--corpus"):        # the Pecados y Danzantes (fiesta_trajes.gd), stood in the clock's square at half past ten: each costume from close by -- front, side, back, the mask, whole -- and all together; shots/corpus_<n>_<what>.png; then its checks
+		shots = true
+		g.menu.close()
+		g.phase = "free"
+		g.hud.play_ui.visible = false
+		g.clock = 10.5
+		await _frames(20)
+		var pz = g.world.plaza
+		var Trajes = load("res://scripts/fiesta_trajes.gd")
+		var stood: Array = []
+		if pz != null and pz.floor_ring.size() >= 3:
+			var face: float = atan2(pz.along.x, pz.along.y)          # (they look towards the clock)
+			var fwd := Vector2(sin(face), cos(face))
+			var right := Vector2(cos(face), -sin(face))
+			var cast := [["danzante", "danzante", 0, true], ["danzante_careta", "danzante", 1, false], ["pecado", "pecado", 0, false], ["pecado_b", "pecado", 1, false], ["pecado_mayor", "pecado_mayor", 0, false]]
+			for ci in range(cast.size()):
+				var f = Trajes.figure(g, cast[ci][1], cast[ci][2])
+				f.p = pz._m(-14.0, (ci - 2) * 2.2)
+				f.h = face
+				f.sync()
+				Trajes.careta_up(f.get_meta("fiesta"), cast[ci][3])
+				f.anim(false, 0.016, 0.0)
+				Trajes.hold(f)
+				stood.append(f)
+			var n := 0
+			for ci in range(cast.size()):
+				var f = stood[ci]
+				for o in stood:
+					o.visible = o == f
+				var at: Vector2 = f.p
+				var views := [["frente", at + fwd * 2.5, 1.25, 1.12, 48.0], ["lado", at + right * 2.5, 1.25, 1.12, 48.0], ["espalda", at - fwd * 2.5, 1.25, 1.12, 48.0],
+					["careta", at + fwd * 1.9 + right * 0.8, 1.55, 1.4, 44.0], ["perfil", at - right * 2.1 + fwd * 0.2, 1.45, 1.4, 44.0]]
+				if f.get_meta("fiesta")["vara"] != null:
+					views.append(["entera", at + fwd * 3.7 + right * 0.9, 1.5, 1.45, 52.0])
+				for v in views:
+					var cam := Camera3D.new()
+					g.add_child(cam)
+					cam.fov = v[4]
+					cam.global_position = MapData.at(v[1], v[2])
+					cam.look_at(MapData.at(at, v[3]))
+					cam.current = true
+					n += 1
+					await _frames(6)
+					await _shot("corpus_%02d_%s_%s" % [n, cast[ci][0], v[0]])
+					cam.queue_free()
+			for o in stood:
+				o.visible = true
+			var mid: Vector2 = pz._m(-14.0, 0.0)
+			for v in [["juntos", mid + fwd * 7.0, 1.6, 1.3, 60.0], ["juntos_espalda", mid - fwd * 7.0, 1.6, 1.3, 60.0], ["juntos_aire", mid + fwd * 6.0, 7.0, 0.8, 60.0]]:
+				var cam := Camera3D.new()
+				g.add_child(cam)
+				cam.fov = v[4]
+				cam.global_position = MapData.at(v[1], v[2])
+				cam.look_at(MapData.at(mid, v[3]))
+				cam.current = true
+				n += 1
+				await _frames(6)
+				await _shot("corpus_%02d_%s" % [n, v[0]])
+				cam.queue_free()
+		_corpus_checks(stood)
+		print("CORPUS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
 	if OS.get_cmdline_user_args().has("--iglesia"):       # the church (iglesia.gd): its east end from the square, its three doors, its two towers, its terrace and steps, and from the air; shots/iglesia_<n>_<what>.png; then its checks
