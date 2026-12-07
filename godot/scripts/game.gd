@@ -1479,13 +1479,22 @@ func _walker_plan(n) -> void:
 	n.wi = 0
 
 ## a look that matches a standard voice: grey hair for the old, buns and long hair for the women, small for kids
+## Any neighbour's skin and hair (the user, 7 Dec 2026, for Coconia: «randomiza la cara, piel (ningún marrón/negro)
+## y color de pelo (ningún color chillón/no natural) de los personajes, que no sean todos iguales»): light and
+## medium skins and no other -- this takes the place of Matritellus's one dark in twenty (23 Nov 2026) --, the
+## palest about one in eleven (26 Nov 2026: fewer of those); and hair of the colours hair comes in, dark, brown,
+## fair, red or grey, never dyed blue or pink. The player's own, in the creator, is as free as ever.
+const NEIGHBOUR_SKINS := [0xfbd7b5, 0xf6c9a0, 0xf6c9a0, 0xf6c9a0, 0xf2c4a0, 0xe9b58c, 0xe9b58c, 0xe9b58c, 0xe2ab80, 0xd49a6a, 0xd49a6a]
+const NEIGHBOUR_HAIR := [0x2a1c14, 0x2a1c14, 0x5a3a22, 0x5a3a22, 0x3a2a1c, 0x7b5b38, 0xb5651d, 0x111111, 0xd9a441, 0xb5451b]
+const NEIGHBOUR_HAIR_OLD := [0xd9d9de, 0xe8e8ea, 0xb9b3a8, 0xb4b4ba, 0x9a9aa0, 0x7d7d84]
+const NEIGHBOUR_HAIR_GREYING := [0x2a1c14, 0x3a2a22, 0x5a3a22]       # (dark on top, grey at the temples: old_m)
+
 func _neighbour_look(voice: String) -> Dictionary:
 	var shirts := [0xd9643a, 0x3b5fa8, 0x7fb069, 0xe6c229, 0xef8fa9, 0x2a9d8f, 0x9d4edd, 0xf4f1e8, 0xef7f1a, 0x8a6a48, 0x8d99ae, 0x26262b, 0xb23a3a, 0x4f7d8f]
-	# (the user, 23 Nov 2026: dark or black skin, one in twenty; 26 Nov 2026: less ultra-pale skin 0xfbd7b5 -> ~10.6 %)
-	var skin: int = ([0xc98e5f, 0x8d5a3b, 0x5e3a26] if randf() < 0.05 else [0xf6c9a0, 0xf6c9a0, 0xf6c9a0, 0xe9b58c, 0xe9b58c, 0xe9b58c, 0xd49a6a, 0xd49a6a, 0xfbd7b5]).pick_random()
+	var skin: int = NEIGHBOUR_SKINS.pick_random()
 	var o := {"shirt": shirts.pick_random(), "skin": skin, "hat_color": shirts.pick_random()}
 	var old := voice.begins_with("old")
-	o["hair"] = [0xd9d9de, 0xe8e8ea, 0xb9b3a8, 0xb4b4ba, 0x9a9aa0, 0x7d7d84].pick_random() if old else [0x2a1c14, 0x2a1c14, 0x5a3a22, 0x5a3a22, 0xb5651d, 0x111111, 0xd9a441, 0xb5451b].pick_random()
+	o["hair"] = NEIGHBOUR_HAIR_OLD.pick_random() if old else NEIGHBOUR_HAIR.pick_random()
 	o["build"] = [0.86, 0.94, 1.0, 1.0, 1.08, 1.2].pick_random()
 	o["scale"] = randf_range(0.93, 1.06)
 	o["eyes"] = ([0, 1, 4, 5, 7] if voice == "kid" else ([0, 0, 1, 3, 5, 7] if voice == "adult_f" else ([0, 0, 2, 5, 6] if voice == "old_f" else ([0, 0, 2, 2, 6, 8] if voice == "old_m" else [0, 0, 0, 2, 3, 4, 6, 8])))).pick_random()
@@ -1529,8 +1538,6 @@ func _neighbour_look(voice: String) -> Dictionary:
 				o["earrings"] = [1, 2, 2, 4, 5, 6, 7].pick_random()
 			if randf() < 0.4:
 				o["pendant"] = [1, 2, 4, 5, 5].pick_random()
-			if randf() < 0.08:
-				o["hair"] = [0x3b6fd9, 0xe86aa6].pick_random()
 		"old_f":
 			o["hair_style"] = [1, 1, 9, 9, 11, 0].pick_random()
 			o["scale"] = randf_range(0.86, 0.96)
@@ -1564,7 +1571,7 @@ func _neighbour_look(voice: String) -> Dictionary:
 			if randf() < 0.2:
 				o["pendant"] = [2, 3, 9].pick_random()
 			if randf() < 0.22:                           # grey temples / grey fade with dark top hair (like Don Luis: 26 Nov 2026)
-				o["hair"] = [0x2a1c14, 0x3a2a22, 0x5a3a22].pick_random()
+				o["hair"] = NEIGHBOUR_HAIR_GREYING.pick_random()
 				o["canas"] = 4
 		_:
 			o["hat"] = ["", "", "", "cap", "cap", "beisbol", "straw"].pick_random()
@@ -1656,6 +1663,7 @@ func officer_look(kind: String) -> Dictionary:
 		return base
 	return {
 		"face": randi_range(0, 6),
+		"skin": NEIGHBOUR_SKINS.pick_random(),
 		"top": 1,
 		"shirt": 0x2456b8,
 		"hair": [0x2a1c14, 0x5a3a22, 0x111111, 0x7b5b38, 0xb8b8c0].pick_random(),
