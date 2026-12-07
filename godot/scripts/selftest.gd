@@ -465,8 +465,8 @@ func _setts_checks() -> void:
 			by_church = minf(by_church, MapData.seg_point(s, ch).distance_to(ch))
 			if MapData.drivable(s) and not g.traffic.quiet(s) and not MapData.level_paving(s.road):
 				open += 1
-		_check(float(co["metres"]) > 50.0 and open == asked and (ruled == 0 or int(co["panels"]) >= 6),
-			"the streets round the church are of concrete (%d m of %d streets, the nearest %.1f m from the church's corner), open to cars and with their kerbs (%d of %d stretches); %d of them carry the strip of panels down their middle, %d panels tinted" % [int(co["metres"]), int(co["streets"]), by_church, open, asked, ruled, int(co["panels"])])
+		_check(float(co["metres"]) > 50.0 and open == asked and (ruled == 0 or (int(co["panels"]) >= 6 and float(co["kerb"]) > 40.0)),
+			"the streets round the church are of concrete (%d m of %d streets, the nearest %.1f m from the church's corner), open to cars and with their kerbs (%d of %d stretches); %d of them carry the strip of panels down their middle, %d panels tinted, between %d m of kerb painted blue" % [int(co["metres"]), int(co["streets"]), by_church, open, asked, ruled, int(co["panels"]), int(co["kerb"])])
 	if int(em.get("streets", 0)) == 0:
 		_skipped("streets paved in setts: the map has none")
 		return

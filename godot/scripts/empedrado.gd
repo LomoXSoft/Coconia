@@ -17,7 +17,7 @@ extends RefCounted
 ## and grey where the asphalt would be (the Cuesta de la Iglesia, the Calle Salitrera), between pavements of red and
 ## cream tiles laid as a chessboard. `paved` 4 is the same concrete with a strip down its middle, two and a half
 ## metres wide, ruled into panels of a metre and a half by a metre and a quarter, some of them tinted red ochre (the
-## Calle Tercia), and its tiles are brown and cream. Only the ground changes: they are as wide as the asphalt was,
+## Calle Tercia), its tiles are brown and cream and its kerbs are painted blue. Only the ground changes: they are as wide as the asphalt was,
 ## they keep their kerbs, cars drive and park on them and nothing new stands along them; no line is painted down
 ## their middle (world.gd _lane_marks).
 
@@ -36,6 +36,7 @@ const OCHRE_TINT := Color(0.66, 0.43, 0.36)
 const STRIP := 1.25        # half the width of the strip of panels
 const PANEL := 1.5         # how long each of its panels is
 const LINE := 0.07         # how wide the pale lines that rule it are
+const KERB := 0.16         # how wide its kerb is, seen from above
 
 ## is this road one of them?
 static func is_paved(r: Dictionary) -> bool:
@@ -67,7 +68,8 @@ static func half_at(s, q: Vector2) -> float:
 	return lerpf(_half(s.road, i), _half(s.road, j), clampf((q - (s.a as Vector2)).dot(d) / maxf(d.length_squared(), 0.0001), 0.0, 1.0))
 
 ## Lays them all. What it did, for the self-test: {"streets", "metres", "bollards": where each stands, "concrete":
-## {"streets", "metres", "panels": how many of the strip's are tinted} of the ones of concrete}
+## {"streets", "metres", "panels": how many of the strip's are tinted, "kerb": metres of kerb painted blue} of the
+## ones of concrete}
 static func add(world) -> Dictionary:
 	var out := {"streets": 0, "metres": 0.0, "bollards": PackedVector2Array(), "concrete": _concrete(world)}
 	var paved: Array = []
@@ -118,7 +120,7 @@ static func add(world) -> Dictionary:
 ## The streets of concrete: the tiles over the pavements' ribbon, the concrete over the asphalt, fitted between the
 ## fronts node by node as the asphalt is (world.gd _ribbon), and the strip of panels of the ones that have it.
 static func _concrete(world) -> Dictionary:
-	var out := {"streets": 0, "metres": 0.0, "panels": 0}
+	var out := {"streets": 0, "metres": 0.0, "panels": 0, "kerb": 0.0}
 	var cv := PackedVector3Array()
 	var ci := PackedInt32Array()
 	var bv := PackedVector3Array()          # the tiles of the pavements: brown and cream beside the strip of panels...
@@ -129,6 +131,8 @@ static func _concrete(world) -> Dictionary:
 	var li := PackedInt32Array()
 	var ov := PackedVector3Array()
 	var oi := PackedInt32Array()
+	var kv := PackedVector3Array()          # the kerbs painted blue
+	var ki := PackedInt32Array()
 	for r: Dictionary in MapData.roads:
 		if not is_concrete(r):
 			continue
@@ -150,11 +154,32 @@ static func _concrete(world) -> Dictionary:
 			var d: Vector2 = (MapData.nodes[p[i + 1]] as Vector2) - a
 			var length := d.length()
 			out["metres"] = float(out["metres"]) + length
-			var half := minf(STRIP, minf(lane[i], lane[i + 1]) - 0.5)
-			if kind != 4 or length < 0.5 or half < 0.6:
+			if kind != 4 or length < 0.5:
 				continue
 			var u := d / length
 			var n := Vector2(-u.y, u.x)
+			var others: Array = []                       # its kerbs, painted blue: metre by metre along both edges, but not across the mouth of another street
+			for o in MapData.segs:
+				if int(o.road["k"]) == 0 and not is_same(o.road, r) and Rect2(o.a, Vector2.ZERO).expand(o.b).grow(o.hw + 3.0).intersects(Rect2(a, Vector2.ZERO).expand(a + d).grow(float(r["w"]))):
+					others.append(o)
+			var pieces := maxi(1, int(ceil(length)))
+			for k in range(pieces):
+				var edge := lerpf(lane[i], lane[i + 1], (float(k) + 0.5) / pieces)
+				for side: float in [-1.0, 1.0]:
+					var mid: Vector2 = a + u * (length * (float(k) + 0.5) / pieces) + n * side * edge
+					var clear := true
+					for o in others:
+						if Geometry2D.get_closest_point_to_segment(mid, o.a, o.b).distance_to(mid) < MapData.fitted_hw(o) + 0.5:
+							clear = false
+							break
+					if clear:
+						var e0 := lerpf(lane[i], lane[i + 1], float(k) / pieces)
+						var e1 := lerpf(lane[i], lane[i + 1], float(k + 1) / pieces)
+						_quad(kv, ki, a + u * (length * k / pieces) + n * side * e0, u * (length / pieces) + n * side * (e1 - e0), n * side * KERB)
+						out["kerb"] = float(out["kerb"]) + length / pieces
+			var half := minf(STRIP, minf(lane[i], lane[i + 1]) - 0.5)
+			if half < 0.6:
+				continue
 			for off: float in [-half, 0.0, half]:          # the strip's two edges and the line down its middle
 				_quad(lv, li, a + n * off, u * length, n * LINE)
 			var count := maxi(1, int(round(length / PANEL)))
@@ -177,6 +202,7 @@ static func _concrete(world) -> Dictionary:
 	world._flat(ov, oi, 0xffffff, world.ROAD_Y + 0.19, null, "", 2.0, ochre_m)
 	ochre_m.albedo_color = OCHRE_TINT
 	world._flat(lv, li, 0xc6c0b2, world.ROAD_Y + 0.195)
+	world._flat(kv, ki, 0x2f58ad, world.ROAD_Y + 0.192)
 	return out
 
 ## a flat four-sided piece: from `o`, `along` one way and `across` the other
