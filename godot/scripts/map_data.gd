@@ -28,6 +28,9 @@ var roofs_gable: Array = []    # [cx, cz, long, short, rot, h, colour]
 var roofs_flat: Array = []     # [h, colour, x, z, x, z, ...]
 var outlines: Array = []       # PackedVector2Array per city block (collision + map drawing)
 var towers: Array = []
+var reloj: Dictionary = {}       # the town clock's tower, where the bake has measured it (reloj.gd): {x, z, side, u}; none: {}
+var church: Dictionary = {}      # the church built by hand (iglesia.gd): {parts: [{ring, floors}], o, u, v, len, wid}; none: {}
+var plaza_ryc := PackedVector2Array()        # the paved ground of the square the clock stands in (plaza.gd), as the bake has it; none: empty
 var wall_y: Array = []           # per facade style: the level each of those walls' buildings stands at
 var looks: Array = []            # the houses drawn after the real ones: the look (fachadas.gd) of facade style 7, 8, 9...
 var houses: Array = []           # the houses built by hand (casas.gd): {id, o: left end of the front, u: along it, len, h, base}
@@ -82,6 +85,13 @@ func _ready() -> void:
 	roofs_gable = data["roofs_gable"]
 	roofs_flat = data["roofs_flat"]
 	towers = data["towers"]
+	reloj = data.get("reloj", {})
+	var ch = data.get("church", {})          # (a map baked for another town brings 0 here)
+	church = ch if ch is Dictionary else {}
+	var pz = data.get("plaza_ryc", {})
+	if pz is Dictionary and pz.get("ring") is Array:
+		for i in range(0, (pz["ring"] as Array).size() - 1, 2):
+			plaza_ryc.append(Vector2(float(pz["ring"][i]), float(pz["ring"][i + 1])))
 	garages = data.get("garages", [])
 	aceras = data.get("aceras", [])
 	wall_y = data.get("wall_y", [])

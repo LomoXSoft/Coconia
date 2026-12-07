@@ -291,6 +291,155 @@ func _tow_checks(opposite := false) -> void:
 	g.traffic.clear()
 	g.traffic._spawn_t = 1.0
 
+## The houses built by hand (casas.gd, from the map's `houses`): each one built, on the frame the map gives it, with walls
+## and openings of its own; its front on its street's side and out of the road; and nobody walks through it. A house the
+## map has and nobody has described yet (no line in casas_calles.gd, no function of its own) is named: it has no pieces.
+func _casas_checks() -> void:
+	if MapData.houses.is_empty():
+		_skipped("the houses built by hand: this town has none yet (the map's `houses` is empty)")
+		return
+	var Short = load("res://scripts/casas_calles.gd")
+	var space := get_tree().root.get_world_3d().direct_space_state
+	var thin: Array = []
+	var undescribed: Array = []
+	var in_road: Array = []
+	var open: Array = []
+	var painted: Array = []
+	var nearest := 99.0
+	var not_these: Array[RID] = []          # (what the square, the clock and the church stand before a front is not the front: a bench, a tree in its box)
+	for place in [g.world.get("plaza"), g.world.get("reloj"), g.world.get("iglesia")]:
+		if place != null and place.body != null:
+			not_these.append(place.body.get_rid())
+	for casa in g.world.casas:
+		var cid := String(casa.id)
+		# no ordinary front of the bake has been left standing where it is
+		var mid: Vector2 = casa.spot(casa.length / 2.0, 0.0)
+		for style in range(MapData.walls.size()):
+			var w: Array = MapData.walls[style]
+			for o2 in range(0, w.size(), 7):
+				var a := Vector2(w[o2], w[o2 + 1])
+				var b := Vector2(w[o2 + 2], w[o2 + 3])
+				if a.distance_to(b) > 3.0 and absf((b - a).normalized().dot(casa.u)) > 0.95 and Geometry2D.get_closest_point_to_segment(mid, a, b).distance_to(mid) < 1.0 and not painted.has(cid):
+					painted.append(cid)
+		if casa.boxes < 4:                      # (a blank whitewashed wall on its skirting under its tiles is 5: Calle Cristo 12)
+			thin.append("%s: %d" % [cid, casa.boxes])
+		if not (casa.has_method("_" + cid) or casa.SPECS.has(cid) or Short.HOUSES.has(cid) or Short.ADOSADOS.has(cid) or Short.ROSAS.has(cid)
+				or Short.CIERRES.has(cid) or Short.HILERA21.has(cid)):
+			undescribed.append(cid)
+		var L: float = casa.length
+		var before: Vector2 = casa.spot(L / 2.0, 0.3)
+		var room: float = MapData.road_edge_dist(before)
+		if MapData.road_hit != null:            # (to the asphalt as it is drawn, narrower than the street's nominal width where the fronts close in: the Calle Cristo is 7.5 m wide on paper and 4.4 m between fronts at its far end)
+			room = MapData.seg_point(MapData.road_hit, before).distance_to(before) - MapData.fitted_hw(MapData.road_hit)
+		nearest = minf(nearest, room)
+		if room <= 0.0:
+			in_road.append("%s: %.1f m" % [cid, room])
+		for k in [0.2, 0.5, 0.8]:
+			var from: Vector3 = MapData.at(casa.spot(L * k, 3.0), 1.0)
+			var to: Vector3 = MapData.at(casa.spot(L * k, -4.0), 1.0)
+			to.y = from.y
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1, not_these))
+			var reach := 3.0 - from.distance_to(hit["position"]) if not hit.is_empty() else -4.0      # how far out from the front line you are stopped (under 0: inside it)
+			if reach < -2.0 or reach > 0.8:
+				open.append("%s at %.1f m along: %.2f m" % [cid, L * k, reach])
+	_check(g.world.casas.size() == MapData.houses.size() and thin.is_empty(),
+		"%d houses built by hand, each on the frame the map gives it, each with its walls and openings (too little of %s; with no line in casas_calles.gd nor a function of their own: %s)" % [
+		g.world.casas.size(), str(thin) if not thin.is_empty() else "none", str(undescribed) if not undescribed.is_empty() else "none"])
+	_check(in_road.is_empty(), "the front of each stands out of its street's asphalt as it is drawn (the nearest to it is %.1f m off; in it: %s)" % [nearest, str(in_road) if not in_road.is_empty() else "none"])
+	_check(open.is_empty(), "and each front stops whoever walks into it from the street, at a fifth, a half and four fifths of its length (not so: %s)" % (str(open) if not open.is_empty() else "none"))
+	_check(painted.is_empty(), "the bake has left no painted front standing where a house built by hand goes (it has at: %s)" % (str(painted) if not painted.is_empty() else "none"))
+	# a house the map hands over before anybody has written its line: nothing of it is drawn (a gap in the street, its
+	# block as solid as ever: the block's outline is what stops you) and nothing breaks; the first check above names it
+	var blank: Dictionary = (MapData.houses[0] as Dictionary).duplicate(true)
+	blank["id"] = "nobody_has_described_this_one"
+	var ghost = load("res://scripts/casas.gd").new()
+	ghost.build(g.world, blank)
+	_check(ghost.boxes == 0 and ghost.get_child_count() == 0, "a house of the map with no line yet is built of nothing and breaks nothing: %d pieces, %d meshes (the street shows a gap there; the block stays solid)" % [ghost.boxes, ghost.get_child_count()])
+	ghost.free()
+
+## The town clock's tower (reloj.gd): built where the map says, out of every street, solid on its four sides, known to
+## the map (nobody is set down or parked in it), and its two dials telling the game's time.
+func _reloj_checks() -> void:
+	var rl = g.world.reloj
+	if rl == null:
+		_skipped("the town clock's tower: this town has none (no `reloj` frame nor a place of kind \"tower\" in the map)")
+		return
+	_check(rl.pieces > 150 and rl.top > 14.0 and rl.top < 19.0 and absf(rl.level - MapData.height(rl.where)) < 1.0,
+		"the town clock is built by hand at (%.1f, %.1f): %d pieces, %.1f m across its foot, %.1f m to the cross, on the ground there (%.2f m over its middle)" % [
+		rl.where.x, rl.where.y, rl.pieces, rl.a0 * 2.0, rl.top, rl.level - MapData.height(rl.where)])
+	var nearest := 99.0
+	for q in rl.yard:
+		nearest = minf(nearest, MapData.road_edge_dist(q))
+	_check(rl.yard.size() == 4 and nearest >= 0.2, "none of its four corners stands in a street: the nearest to the asphalt is %.1f m off" % nearest)
+	var space := get_tree().root.get_world_3d().direct_space_state
+	var stops: Array = []
+	for n: Vector2 in [Vector2(0, 1), Vector2(1, 0), Vector2(0, -1), Vector2(-1, 0)]:
+		var from: Vector3 = MapData.at(rl.spot(n.x * (rl.a0 + 5.0), n.y * (rl.a0 + 5.0)), 1.0)
+		var to: Vector3 = MapData.at(rl.where, 1.0)
+		to.y = from.y
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, to, 1))
+		stops.append(5.0 - from.distance_to(hit["position"]) if not hit.is_empty() else -9.0)
+	_check(stops.all(func(s): return absf(s) < 0.2), "it stops whoever walks into it, on each of its four sides (stopped %s m from each face)" % str(stops.map(func(s): return snappedf(s, 0.01))))
+	var room: float = MapData.room_at(rl.spot(0.0, rl.a0 + 1.0))
+	var inside: float = MapData.room_at(rl.where)
+	_check(absf(room - 1.0) < 0.15 and inside <= rl.a0 + 0.01, "and the map knows it is there: a metre out of its door the nearest wall is %.2f m off (so nobody is set down or parked in it)" % room)
+	g.world.set_clock(3.0)
+	var at_three: Array = []
+	for pair in g.world._hands:
+		at_three.append([snappedf(rad_to_deg(pair[0].rotation.z), 0.1), snappedf(rad_to_deg(pair[1].rotation.z), 0.1)])
+	g.world.set_clock(9.5)
+	var hour_hand: float = rad_to_deg(g.world._hands[0][0].rotation.z) if not g.world._hands.is_empty() else 0.0
+	g.world.set_clock(g.clock)
+	_check(at_three == [[-90.0, 0.0], [-90.0, 0.0]] and absf(wrapf(hour_hand + 285.0, -180.0, 180.0)) < 0.1, "its two dials tell the game's time: at three both hour hands point to the three and the minutes' stand upright (%s)" % str(at_three))
+
+
+## The clock's square (plaza.gd): its ground is what the map leaves between the fronts and the streets, the tower
+## stands on it, and all that stands on it -- benches, trees in their boxes, lamps -- is off every street and every wall,
+## solid, and its lamps are lit with the town's.
+func _plaza_checks() -> void:
+	var pz = g.world.plaza
+	if pz == null:
+		_skipped("the clock's square: this town has none (no clock's tower in the map to start it from)")
+		return
+	var rl = g.world.reloj
+	var on_it: bool = pz.floor_ring.size() >= 3 and Geometry2D.is_point_in_polygon(pz._m(-9.0, 0.0), pz.floor_ring) and (rl == null or Geometry2D.is_point_in_polygon(rl.spot(0.0, rl.a0 + 1.0), pz.floor_ring))
+	_check(on_it and pz.area > 450.0 and pz.area < 7000.0 and pz.pieces > 300,
+		"the clock's square is laid on the ground the map leaves it: %d m2 between the fronts and the streets, %d pieces, the tower's door on it" % [int(pz.area), pz.pieces])
+	var lo := INF
+	var hi := -INF
+	for q in pz.floor_ring:
+		lo = minf(lo, MapData.height(q))
+		hi = maxf(hi, MapData.height(q))
+	_check(pz.benches >= 4 and pz.planters >= 4 and pz.lamps >= 4, "on it, %d benches of iron, %d trees in their white boxes and %d lamp posts (its ground falls %.1f m from one end to the other: the floor follows it)" % [pz.benches, pz.planters, pz.lamps, hi - lo])
+	var street := 99.0
+	var wall := 99.0
+	var off := 0
+	for q: Vector2 in pz.yard:
+		street = minf(street, MapData.road_edge_dist(q))
+		wall = minf(wall, MapData.room_at(q))
+		if not Geometry2D.is_point_in_polygon(q, pz.floor_ring):
+			off += 1
+	_check(not pz.yard.is_empty() and street >= 0.5 and wall >= 0.5 and off == 0, "nothing of it stands in a street or in a wall: the nearest to the asphalt is %.1f m off, the nearest to a front %.1f m, and %d of %d are off its own ground" % [street, wall, off, pz.yard.size()])
+	var space := get_tree().root.get_world_3d().direct_space_state
+	var stopped := 0
+	for t in pz.things:
+		var mid: Vector3 = MapData.at(t[1], 0.5)
+		var from: Vector3 = mid + Vector3(pz.across.x, 0.0, pz.across.y) * (3.0 if pz.across.dot((t[1] as Vector2) - pz.origin) < 0.0 else -3.0)
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, mid, 1))
+		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(mid) < 0.9:
+			stopped += 1
+	_check(stopped == pz.things.size(), "each of them stops whoever walks into it (%d of %d)" % [stopped, pz.things.size()])
+	var lit := 0
+	for t in pz.things:
+		if t[0] != "lamp":
+			continue
+		for h: Vector3 in g.world.lamp_spots:
+			if Vector2(h.x, h.z).distance_to(t[1]) < 0.3 and h.y > MapData.height(t[1]) + 3.0:
+				lit += 1
+				break
+	_check(lit == pz.lamps, "and its lamps are lit at dusk with the town's (%d of %d among the lamps lights.gd switches on)" % [lit, pz.lamps])
+
+
 func _padron_checks(pictures := false) -> void:
 	var P = g.padron
 	var was_stats: Dictionary = g.stats.duplicate(true)
@@ -2122,6 +2271,110 @@ func _run() -> void:
 		await _frames(20)
 		await _nombres_checks()
 		print("NOMBRES %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--casas"):         # the houses built by hand (casas.gd), each from the front, from both ends and from above: shots/casa_<id>_<n>.png; --solo=cristo_,plaza_: only the ones whose names begin so
+		shots = true
+		g.menu.close()
+		g.phase = "free"
+		g.hud.play_ui.visible = false
+		await _frames(20)
+		var solo := PackedStringArray()
+		for arg in OS.get_cmdline_user_args():
+			if String(arg).begins_with("--solo="):
+				solo = String(arg).trim_prefix("--solo=").split(",", false)
+		for casa in g.world.casas:
+			if not solo.is_empty() and not Array(solo).any(func(pre): return String(casa.id).begins_with(pre)):
+				continue
+			var L: float = casa.length
+			var back := clampf(L * 0.55 + 3.0, 7.5, 13.0)         # (far enough to take in the whole front; the camera may stand inside the house opposite)
+			var views := [[Vector3(L / 2.0, 1.6, back), Vector3(L / 2.0, casa.top * 0.5, 0.0), 70.0, true],
+				[Vector3(L + 3.5, 1.6, 5.2), Vector3(L * 0.4, casa.top * 0.42, 0.0), 72.0, true],
+				[Vector3(-3.5, 1.6, 5.2), Vector3(L * 0.6, casa.top * 0.42, 0.0), 72.0, true],
+				[Vector3(L / 2.0, casa.top + 11.0, back + 3.0), Vector3(L / 2.0, casa.top * 0.6, -4.0), 62.0, false]]
+			for vi in range(views.size()):
+				var cam := Camera3D.new()
+				g.add_child(cam)
+				cam.fov = views[vi][2]
+				if views[vi][3]:
+					cam.near = maxf(0.05, (views[vi][0] as Vector3).z - 3.1)      # (...so what is behind it is not drawn)
+				cam.global_position = casa.to_global(views[vi][0])
+				cam.look_at(casa.to_global(views[vi][1]))
+				cam.current = true
+				await _frames(6)
+				await _shot("casa_%s_%d" % [casa.id, vi + 1])
+				cam.queue_free()
+			print("casa %s: %d pieces, a front of %.2f m, walls %.1f m high" % [casa.id, casa.boxes, casa.length, casa.top])
+		_casas_checks()
+		print("CASAS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--reloj"):         # the town clock's tower (reloj.gd): from its four sides, its door, its crown and from the square; shots/reloj_<n>_<what>.png; then its checks
+		shots = true
+		g.menu.close()
+		g.phase = "free"
+		g.hud.play_ui.visible = false
+		await _frames(20)
+		var rl = g.world.reloj
+		if rl != null:
+			var views := [["puerta", Vector3(0, 1.6, 17), Vector3(0, 7.6, 0), 75.0], ["noreste", Vector3(8.0, 1.6, 14.0), Vector3(0, 7.6, 0), 75.0],
+				["plaza", Vector3(0, 1.6, -17), Vector3(0, 7.6, 0), 75.0], ["noroeste", Vector3(7.5, 1.6, -15.0), Vector3(0, 7.6, 0), 75.0],
+				["suroeste", Vector3(-7.5, 1.6, -15.0), Vector3(0, 7.6, 0), 75.0], ["sureste", Vector3(-7.0, 1.6, 13.0), Vector3(0, 7.6, 0), 75.0],
+				["cerca", Vector3(1.6, 1.6, 6.5), Vector3(0, 2.3, 0), 62.0], ["corona", Vector3(7.5, 16.5, 9.0), Vector3(0, 14.2, 0), 34.0],
+				["esfera", Vector3(9.0, 9.0, 3.0), Vector3(0, 10.6, 0), 30.0], ["desde_la_plaza", Vector3(-2.0, 1.7, -30.0), Vector3(0, 6.5, 0), 62.0],
+				["aire", Vector3(-20.0, 26.0, 24.0), Vector3(0, 5.0, 0), 55.0]]
+			for vi in range(views.size()):
+				var cam := Camera3D.new()
+				g.add_child(cam)
+				cam.fov = views[vi][3]
+				cam.global_position = rl.to_global(views[vi][1])
+				cam.look_at(rl.to_global(views[vi][2]))
+				cam.current = true
+				await _frames(6)
+				await _shot("reloj_%02d_%s" % [vi + 1, views[vi][0]])
+				cam.queue_free()
+		_reloj_checks()
+		print("RELOJ %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--plaza"):         # the clock's square (plaza.gd): from both its ends, its two sides, what stands on it and from the air; shots/plaza_<n>_<what>.png; then its checks
+		shots = true
+		g.menu.close()
+		g.phase = "free"
+		g.hud.play_ui.visible = false
+		await _frames(20)
+		var pz = g.world.plaza
+		if pz != null and pz.floor_ring.size() >= 3:
+			var views := [["desde_el_reloj", Vector2(-3.5, 0.6), 1.7, Vector2(-40.0, 0.0), 1.5, 70.0], ["hacia_el_reloj", Vector2(-30.0, -0.8), 1.7, Vector2(0.0, 0.0), 6.0, 70.0],
+				["desde_la_iglesia", Vector2(-47.0, 1.0), 1.7, Vector2(0.0, 0.0), 4.0, 62.0], ["lado_norte", Vector2(-14.0, 2.0), 1.7, Vector2(-17.0, -9.0), 1.2, 70.0],
+				["lado_sur", Vector2(-16.0, -2.0), 1.7, Vector2(-13.0, 9.0), 1.2, 70.0], ["macetero", Vector2(-3.0, -4.6), 1.3, Vector2(0.4, -8.3), 0.6, 55.0],
+				["rosa", Vector2(-41.0, 0.0), 6.5, Vector2(-45.5, 0.0), 0.0, 60.0], ["boca_de_cristo", Vector2(11.0, 3.0), 1.7, Vector2(-6.0, 0.0), 3.0, 70.0],
+				["aire", Vector2(-22.0, 34.0), 44.0, Vector2(-22.0, 0.0), 0.0, 55.0], ["aire_reloj", Vector2(14.0, 16.0), 22.0, Vector2(-6.0, 0.0), 0.0, 55.0]]
+			for vi in range(views.size()):
+				var cam := Camera3D.new()
+				g.add_child(cam)
+				cam.fov = views[vi][5]
+				cam.global_position = MapData.at(pz._m(views[vi][1].x, views[vi][1].y), views[vi][2])
+				cam.look_at(MapData.at(pz._m(views[vi][3].x, views[vi][3].y), views[vi][4]))
+				cam.current = true
+				await _frames(6)
+				await _shot("plaza_%02d_%s" % [vi + 1, views[vi][0]])
+				cam.queue_free()
+			for t in pz.things:             # ...and a bench from close by, seen from the walk it looks at
+				if t[0] == "bench":
+					var side: float = signf(pz.across.dot((t[1] as Vector2) - pz.origin))
+					var near := Camera3D.new()
+					g.add_child(near)
+					near.fov = 55.0
+					near.global_position = MapData.at((t[1] as Vector2) - pz.across * side * 3.4 + pz.along * 1.6, 1.4)
+					near.look_at(MapData.at(t[1], 0.5))
+					near.current = true
+					await _frames(6)
+					await _shot("plaza_11_banco")
+					near.queue_free()
+					break
+		_plaza_checks()
+		print("PLAZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
 	if OS.get_cmdline_user_args().has("--padron"):        # just the Padrón Municipal after the creator: the sheet, the name, the tile on your house, who calls you by it

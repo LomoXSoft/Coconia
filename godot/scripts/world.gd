@@ -11,6 +11,8 @@ const Campo = preload("res://scripts/campo.gd")
 const Fachadas = preload("res://scripts/fachadas.gd")
 const CasasS = preload("res://scripts/casas.gd")
 const LotesS = preload("res://scripts/lotes.gd")
+const RelojS = preload("res://scripts/reloj.gd")
+const PlazaS = preload("res://scripts/plaza.gd")
 
 const L_WORLD := 1      # physics layers: 1 world, 2 cars, 4 characters
 const ROAD_Y := -0.18   # flat layers are stacked just below the ground you drive on, so the top of the asphalt is the physics ground
@@ -72,6 +74,8 @@ var _a_off := 0.0
 
 var facade_mats: Array = []     # the house fronts' materials (their windows light up at night)
 var lamp_spots: Array = []      # Vector3: lamp posts built by hand (the plaza), for lights.gd to switch on
+var reloj                       # the town clock's tower, built by hand (reloj.gd); null in a town with none
+var plaza                       # the square the clock stands in, built by hand (plaza.gd); null in a town with none
 ## street lamps that can be knocked down (the user, 1 Dec 2026: "destructibles y que se apaguen al romperlas"):
 ## {at: Vector3 where the light hangs, body: a frozen RigidBody3D with its own shapes, glass: [MeshInstance3D] lit at
 ## night, optional rad, heat}. game._setup_lights hands the body to props.gd (adopt: cars and fists knock it over, put
@@ -87,8 +91,20 @@ func build() -> void:
 ## The same, a piece at a time: [what it is, the call]. The game draws a frame between one and the next when it
 ## opens, so that the window goes on answering (and showing the studio's logo) instead of freezing until it is all up.
 func build_steps() -> Array:
-	return [["bodies", _build_begin], ["ground", _ground_timed], ["buildings", _buildings], ["houses", _houses], ["trees", _trees],
+	return [["bodies", _build_begin], ["ground", _ground_timed], ["buildings", _buildings], ["houses", _houses], ["the town clock", _build_reloj], ["the clock's square", _build_plaza], ["trees", _trees],
 		["details", _build_details], ["dry plants", _build_matojos], ["vines", _build_campo], ["bounds", _bounds]]
+
+func _build_reloj() -> void:
+	if RelojS.place().is_empty():
+		return
+	reloj = RelojS.new()            # the Reloj Municipal, at the east end of its square: a new game starts at its foot
+	reloj.build(self)
+
+func _build_plaza() -> void:
+	if PlazaS.start(self) == Vector2.INF:
+		return
+	plaza = PlazaS.new()            # the Plaza Ramón y Cajal: its floor, its benches, its trees in their boxes, its lamps
+	plaza.build(self)
 
 func _build_begin() -> void:
 	audit = OS.get_cmdline_user_args().has("--selftest")

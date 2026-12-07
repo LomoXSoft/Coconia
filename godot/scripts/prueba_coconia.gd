@@ -25,6 +25,9 @@ func run(t) -> void:
 	if not (g.phase in ["play", "free"]):
 		return
 	_town_checks()
+	T._casas_checks()                            # (what is built by hand on this map, if anything: the houses, the clock's tower, its square)
+	T._reloj_checks()
+	T._plaza_checks()
 	if T.shots:                                  # `coconia shots`: what the town looks like (godot/shots/coconia_*.png)
 		await _pictures()
 		if OS.get_cmdline_user_args().has("--solofotos"):
