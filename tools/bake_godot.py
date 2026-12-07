@@ -312,6 +312,23 @@ for _n in WIDTHS: assert any(r['n'] == _n for r in roads), 'WIDTHS: no street is
 for r in roads:
     if r['n'] in WIDTHS: r['w'] = WIDTHS[r['n']]
 print('streets given a width of their own: %d' % len(WIDTHS))
+# A street driven one way only that the map's source does not say so of. ONE_WAY: [(street, (x, z), (x, z)), ...]: the
+# stretch of that street between two of its points (each within a metre), driven only from the first to the second.
+# The stretch becomes a street entry of its own ("ow": 1, its points in that order); what is left of it stays as it was.
+ONE_WAY = list(P.ONE_WAY)
+for _name, _a, _b in ONE_WAY:
+    _done = False
+    for _k, r in enumerate(roads):
+        if r['n'] != _name or r['k'] != 0: continue
+        _ja = [j for j, i in enumerate(r['p']) if math.dist(npts[i], _a) < 1.0]; _jb = [j for j, i in enumerate(r['p']) if math.dist(npts[i], _b) < 1.0]
+        if not _ja or not _jb or _ja[0] == _jb[0]: continue
+        _lo, _hi = min(_ja[0], _jb[0]), max(_ja[0], _jb[0])
+        _mid = r['p'][_lo:_hi + 1]
+        _pieces = ([dict(r, p=r['p'][:_lo + 1])] if _lo > 0 else []) + [dict(r, p=_mid if _ja[0] < _jb[0] else _mid[::-1], ow=1)] + ([dict(r, p=r['p'][_hi:])] if _hi < len(r['p']) - 1 else [])
+        roads[_k:_k + 1] = _pieces; _done = True
+        break
+    assert _done, 'ONE_WAY: no stretch of %s runs from %s to %s' % (_name, _a, _b)
+print('one way (by hand): %d stretches' % len(ONE_WAY))
 # Stretches joined to nothing else inside the map (a track that only meets the rest beyond its edge, a path drawn loose):
 # nobody can get to them, so they make no street. Their points stay numbered. (DROP_ISLANDS = False keeps them.)
 def _networks():

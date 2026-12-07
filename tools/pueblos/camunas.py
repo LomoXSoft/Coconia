@@ -53,6 +53,11 @@ STREET_TREES = (-151.35098257899742, 777.0053364407481, -578.8050412045294, 295.
 # (Street View, Nov 2024). OpenStreetMap has it as any residential street (7.5 m here, two lanes): by the plaza, where
 # its houses stand 8 to 10 m apart, the game gave it a roadway of 6.8 m with a line down the middle. At 6 m it has none.
 WIDTHS = {'Calle Cristo': 6.0}
+# It is driven one way, from the plaza to the Calle Horno: a no-entry sign stands on the corner where the two streets
+# part (Luis, 7 Dec 2026, from Street View of Nov 2024). OpenStreetMap does not say so. The last 13 m, from that corner
+# to the crossing with the Calle Triunfo, are OpenStreetMap's Calle Cristo too, but the Calle Horno's traffic uses them
+# both ways: they are left as they were.
+ONE_WAY = [('Calle Cristo', (140.0, 143.0), (279.7, 51.7))]
 BARE_BUILDINGS = {'0745106VJ6604N'}
 PLACES = {
     'church': {'rc': '0745106VJ6604N', 'no_trees': True, 'names': {'tower': (50.0, 180.0), 'crossing': (76.0, 173.5), 'nave': (60.0, 170.0)}},

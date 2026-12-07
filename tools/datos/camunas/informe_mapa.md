@@ -13,11 +13,11 @@ Generado por `tools/revisa_mapa.py` a partir de `godot/data/camunas/map.json`. C
 | | Camuñas | referencia (Madridejos) |
 |---|---|---|
 | nodos | 1443 | 3222 |
-| tramos de calle | 229 | 665 |
-| — de coches (k 0) | 179 | 516 |
+| tramos de calle | 230 | 665 |
+| — de coches (k 0) | 180 | 516 |
 | — caminos de tierra (k 1) | 49 | 91 |
 | — peatonales (k 2) | 1 | 58 |
-| — de sentido único | 39 | 209 |
+| — de sentido único | 40 | 209 |
 | calles con nombre | 99 | 220 |
 | km de calles y caminos | 60.2 | 134.7 |
 | edificios del Catastro dentro del mapa | 1437 |  |
