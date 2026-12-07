@@ -257,6 +257,7 @@ for name, x, z in P.SPLIT_AT: _node_on(name, x, z)
 # ...and streets paved in setts and brick, all at one level, that cars still drive ("paved": 3: traffic, parked cars,
 # the same corridor). PAVED_STREETS: [(street, the node where its paving ends, the end it is paved to), ...]
 for name, at, end in P.PAVED_STREETS:
+    _hit = False
     for r in [r for r in roads if r['n'] == name and r['k'] == 0 and not r.get('paved')]:
         ps = [npts[i] for i in r['p']]
         j = min(range(len(ps)), key=lambda q: math.dist(ps[q], at))
@@ -270,7 +271,18 @@ for name, at, end in P.PAVED_STREETS:
             roads.append(dict(r, p=paved, paved=3))
         else:
             r['paved'] = 3
-        print('paved, open to traffic: %s, %d nodes' % (name, len(paved)))
+        print('paved, open to traffic: %s, %d nodes' % (name, len(paved))); _hit = True
+    assert _hit, 'PAVED_STREETS: no stretch of %s runs from %s to %s' % (name, at, end)
+# ...and streets of concrete, not asphalt, that are car streets like any other in all else (their kind, their width,
+# their corridor, their traffic): only what the roadway is made of changes, and the game draws it. "paved": 4 concrete
+# with a pattern, 5 plain grey concrete. CONCRETE_STREETS: {the street's name: 4 | 5}, for every stretch of that name.
+CONCRETE_STREETS = dict(P.CONCRETE_STREETS)
+for _n, _kind in CONCRETE_STREETS.items():
+    assert _kind in (4, 5), 'CONCRETE_STREETS: %s is given %s, neither 4 nor 5' % (_n, _kind)
+    assert any(r['n'] == _n and r['k'] == 0 and not r.get('paved') for r in roads), 'CONCRETE_STREETS: no car street is called %s' % _n
+for r in roads:
+    if r['n'] in CONCRETE_STREETS and r['k'] == 0 and not r.get('paved'): r['paved'] = CONCRETE_STREETS[r['n']]
+print('streets of concrete: %d, %d stretches' % (len(CONCRETE_STREETS), sum(r.get('paved') in (4, 5) for r in roads)))
 # Places closed to traffic (a fairground, a market): the unnamed car roads of the given kinds whose middle lies inside
 # become footpaths as wide as streets (k 2: no traffic, no parked cars, no lines) with a car street's corridor.
 # PEDESTRIAN_ZONES: [([(x, z), ...], paved, (highway, ...)), ...]

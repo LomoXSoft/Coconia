@@ -58,6 +58,17 @@ WIDTHS = {'Calle Cristo': 6.0}
 # to the crossing with the Calle Triunfo, are OpenStreetMap's Calle Cristo too, but the Calle Horno's traffic uses them
 # both ways: they are left as they were.
 ONE_WAY = [('Calle Cristo', (140.0, 143.0), (279.7, 51.7))]
+# The Calle Imperial is paved in grey setts with red brick to the fronts, all at one level, between black bollards
+# (Street View, Nov 2024; Luis, 7 Dec 2026: "toda la zona del reloj y la iglesia es peatonal empedrada"): its two
+# stretches that OpenStreetMap has as a living street, from the Calle Veracruz to the Calle Horno (194 m) and on to
+# the crossing at the Reloj (48 m). The 36 m that come up from the Calle Codo under the same name are a residential
+# street in OpenStreetMap and stay asphalt.
+PAVED_STREETS = [('Calle Imperial', (129.0, -90.2), (124.1, 98.2)), ('Calle Imperial', (124.1, 98.2), (140.0, 143.0))]
+# The streets round the church are concrete, driven by cars (Luis and Street View, 7 Dec 2026): the Calle Tercia with
+# a pattern, a strip of rectangular panels down its middle, some of them tinted red ochre (4); the Cuesta de la Iglesia
+# and the Calle Salitrera plain grey (5). Each whole, as OpenStreetMap names it (80, 159 and 105 m): where each
+# concrete ends has not been looked at in a photo.
+CONCRETE_STREETS = {'Calle Tercia': 4, 'Calle Cuesta de la Iglesia': 5, 'Calle Salitrera': 5}
 BARE_BUILDINGS = {'0745106VJ6604N'}
 PLACES = {
     'church': {'rc': '0745106VJ6604N', 'no_trees': True, 'names': {'tower': (50.0, 180.0), 'crossing': (76.0, 173.5), 'nave': (60.0, 170.0)}},
@@ -69,5 +80,5 @@ PLACES = {
 # tools/datos/camunas/casas/calles.json, which tools/pueblo.py reads into HOUSES. The first zone made by hand is the
 # church, the Plaza Ramón y Cajal and the Calle Cristo (referencias/zona1/LEEME.md).
 #
-# Nothing else is corrected by hand yet: the other tables of tools/pueblo.py (streets renamed, redrawn or paved, places
-# built by hand, terraces, trees) are empty and no place has a frame of its own in map.json. They go here as Luis asks.
+# Nothing else is corrected by hand yet: the other tables of tools/pueblo.py (streets renamed or redrawn, places built
+# by hand beyond zone 1, terraces, trees) are empty. They go here as Luis asks.
