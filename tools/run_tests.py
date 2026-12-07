@@ -38,7 +38,7 @@ LOGS = os.path.join(ROOT, "logs")
 BATTERY = ["coconia", "aceras", "aceras-suelos", "choques", "coop", "coop-lejos", "derrape", "emisoras", "grua", "idioma", "limite", "mando", "nombres",
            "pausa", "perros", "standby", "titulo", "touch_ui", "vuelcos corto"]
 # the ones that pass too but take pictures as they go: they need a window (python tools/run_tests.py --window)
-BATTERY_WINDOW = ["casas", "creador", "iglesia", "padron", "plaza", "reloj", "tactil touch", "tow"]
+BATTERY_WINDOW = ["casas", "corpus", "creador", "iglesia", "padron", "plaza", "reloj", "tactil touch", "tow"]
 FLOOD = 300                     # script errors in one run before it is given up: the same one every tick
 
 
