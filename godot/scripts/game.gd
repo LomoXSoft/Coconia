@@ -1834,10 +1834,10 @@ func _pick_home() -> Dictionary:
 	var park := at
 	var setts: Array = []                        # (the streets paved in setts, empedrado.gd: the car is not left on one, nor on the crossing at its end)
 	for s in MapData.segs:
-		if int(s.road.get("paved", 0)) != 0:
+		if int(s.road.get("paved", 0)) == 3:
 			setts.append(s)
 	for s in MapData.town_segs:                  # (a street cars use, with houses by it: the car left for you is parked on it)
-		if int(s.road.get("paved", 0)) != 0:
+		if int(s.road.get("paved", 0)) == 3:
 			continue
 		var spots: Array = [Geometry2D.get_closest_point_to_segment(at, s.a, s.b)]
 		if not setts.is_empty():

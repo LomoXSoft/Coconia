@@ -79,7 +79,7 @@ func _ready() -> void:
 		var p := PackedInt32Array()
 		for v in r["p"]:
 			p.append(int(v))
-		roads.append({"w": float(r["w"]), "k": int(r["k"]), "h": String(r["h"]), "n": fictional(String(r["n"])), "p": p, "paved": int(r.get("paved", 3 if String(r["h"]) == "living_street" else 0)), "ow": int(r.get("ow", 0))})   # (paved 1: a pedestrian street in setts and brick; 2: a lane in grey pavers, closed to traffic -- empedrado.gd)
+		roads.append({"w": float(r["w"]), "k": int(r["k"]), "h": String(r["h"]), "n": fictional(String(r["n"])), "p": p, "paved": int(r.get("paved", 0)), "ow": int(r.get("ow", 0))})   # (paved 1: a pedestrian street in setts and brick; 2: a lane in grey pavers, closed to traffic; 3: setts and brick between bollards, open to traffic -- level from front to front, the three of them; 4: a street of concrete with a strip of panels down its middle; 5: one of plain concrete -- streets like any other but for their ground. empedrado.gd)
 	clr = data["clr"]
 	walls = data["walls"]
 	roofs_gable = data["roofs_gable"]
@@ -452,6 +452,12 @@ var _sk_top0 := PackedFloat32Array()      # half the width of what is drawn over
 var _sk_top1 := PackedFloat32Array()
 var _sk_out := PackedFloat32Array()       # half the width of its pavements' ribbon (0: it has none)
 
+## is this street paved level from front to front, with no kerb (`paved` 1 to 3)? One of concrete (4, 5) is not: it
+## has its kerbs and its pavements like any street of asphalt.
+func level_paving(r: Dictionary) -> bool:
+	var kind := int(r.get("paved", 0))
+	return kind >= 1 and kind <= 3
+
 func _sunk_index() -> void:
 	_sk_cells = {}
 	_sk_a.clear(); _sk_d.clear(); _sk_il.clear(); _sk_top0.clear(); _sk_top1.clear(); _sk_out.clear()
@@ -460,7 +466,7 @@ func _sunk_index() -> void:
 		if k == 1:
 			continue
 		var wide: float = (float(r["w"]) + PAVEMENT_OUT) / 2.0
-		var paved := int(r.get("paved", 0)) != 0
+		var paved := level_paving(r)
 		var p: PackedInt32Array = r["p"]
 		for i in range(p.size() - 1):
 			var a: Vector2 = nodes[p[i]]

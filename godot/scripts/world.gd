@@ -261,6 +261,16 @@ func _tex(kind: String) -> ImageTexture:
 					b = 0.31 + pshade
 					if (y & 15) < 1 or (px2 & 31) < 1:
 						r *= 0.72; g *= 0.72; b *= 0.72
+				"damero_r", "damero_m":          # pavement tiles laid as a chessboard, cream and red or cream and brown (coloured: used untinted)
+					var dark := (((x >> 6) + (y >> 6)) & 1) == 1
+					v = 0.97 + tile_shade[((x >> 6) * 3 + (y >> 6) * 7) & 63] * 0.7 + _n(x, y, 2) * 0.06
+					r = 0.90; g = 0.85; b = 0.72
+					if dark and kind == "damero_r":
+						r = 0.71; g = 0.40; b = 0.34
+					elif dark:
+						r = 0.50; g = 0.37; b = 0.27
+					if (x & 63) < 2 or (y & 63) < 2:
+						r = 0.60; g = 0.57; b = 0.52
 				"plaster":          # painted render: nearly even, the faintest of blotches (near-white: the material colours it)
 					v = 0.93 + _n(x, y) * 0.09
 				"leaf":             # clumps of foliage
@@ -370,7 +380,7 @@ var _sheet_i := 0
 var _sheets_new := false
 
 func _cache_key() -> String:
-	return "4|" + FileAccess.get_md5(MapData.data_file("map.json"))          # (4: the streets paved in setts have their own sheets, and no line down their middle)
+	return "5|" + FileAccess.get_md5(MapData.data_file("map.json"))          # (4: the streets paved in setts have their own sheets, and no line down their middle; 5: so do the ones of concrete)
 
 func _load_sheets() -> void:
 	_sheets = []
@@ -792,7 +802,7 @@ func _zebras() -> void:
 		var d: Vector2 = s.b - s.a
 		var length := d.length()
 		var hw := MapData.fitted_hw(s)
-		if length < 14.0 or hw < 2.4:
+		if length < 14.0 or hw < 2.4 or int(s.road.get("paved", 0)) == 4:       # (none painted on the street with the strip of panels)
 			continue
 		var u := d / length
 		var n := Vector2(-u.y, u.x)

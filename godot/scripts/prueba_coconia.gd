@@ -152,7 +152,7 @@ func _town_checks() -> void:
 			for q in posts:
 				post = minf(post, q.distance_to(cp))
 			var near: Dictionary = MapData.nearest_road(cp)
-			if not near.is_empty() and int(near["seg"].road.get("paved", 0)) != 0 and (near["p"] as Vector2).distance_to(cp) < near["seg"].hw + 1.6:
+			if not near.is_empty() and int(near["seg"].road.get("paved", 0)) == 3 and (near["p"] as Vector2).distance_to(cp) < near["seg"].hw + 1.6:
 				paved += 1
 		T._check(on_square == 0 and up == 0 and paved == 0 and post > 1.4,
 			"no car is left on the clock's square, on the church's terrace or on a street paved in setts (%d, %d and %d of %d cars standing; the nearest to one of its %d bollards is %.1f m from it)" % [on_square, up, paved, left, posts.size(), post])

@@ -1,9 +1,8 @@
 extends RefCounted
 ## Streets paved in grey setts with red brick along the houses, all at one level: a town's old centre, where cars go at
 ## a walk between two rows of black bollards (the user, 7 Dec 2026: "toda la zona del reloj y la iglesia es peatonal
-## empedrada"). Which streets: the map's `paved` 3 -- what the bake says or, when it says nothing, a street the map's
-## source calls a living street (map_data.gd). In Camuñas, the Calle Imperial, as Street View of Nov 2024 has it from
-## the Reloj to the Plaza de Pecados y Danzantes: setts where the asphalt would be, brick from there to the fronts, a
+## empedrada"). Which streets: the ones the map marks `paved` 3 (the bake's PAVED_STREETS). In Camuñas, the Calle
+## Imperial, as Street View of Nov 2024 has it from the Reloj to the Plaza de Pecados y Danzantes: setts where the asphalt would be, brick from there to the fronts, a
 ## bollard with a ball on top every three metres along each edge of the setts.
 ##
 ## The brick is as wide as the pavements' ribbon (MapData.PAVEMENT_OUT: nobody is sunk on it, map_data.gd
@@ -12,6 +11,15 @@ extends RefCounted
 ## fitted_hw, which gives it), and wider where the street ends at a crossing, which is paved across. No car is
 ## parked on such a street at random, the streets' own furniture keeps off it (world.sin_muebles) and the
 ## neighbours' cars keep out of it (traffic.gd quiet): whoever plays can still drive along it, between the bollards.
+##
+## And the streets of concrete (the user, 7 Dec 2026, of the ones round the church: "Es de hormigón, pero tiene un
+## dibujo... la del dibujo es Tercia"; Street View, Dec 2013 and Nov 2024). The map's `paved` 5 is plain concrete, pale
+## and grey where the asphalt would be (the Cuesta de la Iglesia, the Calle Salitrera), between pavements of red and
+## cream tiles laid as a chessboard. `paved` 4 is the same concrete with a strip down its middle, two and a half
+## metres wide, ruled into panels of a metre and a half by a metre and a quarter, some of them tinted red ochre (the
+## Calle Tercia), and its tiles are brown and cream. Only the ground changes: they are as wide as the asphalt was,
+## they keep their kerbs, cars drive and park on them and nothing new stands along them; no line is painted down
+## their middle (world.gd _lane_marks).
 
 const Tex = preload("res://scripts/texturas.gd")
 const Parts = preload("res://scripts/parts.gd")
@@ -23,10 +31,20 @@ const MOUTH := 1.5        # ...and how far it keeps from the roadway of every ot
 const POST_H := 0.92
 const SETTS_TINT := Color(0.98, 1.1, 1.45)        # (plaza.gd's: the photograph is of yellow stone, these are grey)
 const BRICK_TINT := Color(1.25, 1.2, 1.2)
+const CONCRETE_TINT := Color(0.71, 0.69, 0.65)    # (the photograph is nearly white: pale grey, well off the asphalt's)
+const OCHRE_TINT := Color(0.66, 0.43, 0.36)
+const STRIP := 1.25        # half the width of the strip of panels
+const PANEL := 1.5         # how long each of its panels is
+const LINE := 0.07         # how wide the pale lines that rule it are
 
 ## is this road one of them?
 static func is_paved(r: Dictionary) -> bool:
 	return int(r["k"]) == 0 and int(r.get("paved", 0)) == 3
+
+## ...or a street of concrete? (`paved` 4: with the strip of panels; 5: plain)
+static func is_concrete(r: Dictionary) -> bool:
+	var kind := int(r.get("paved", 0))
+	return int(r["k"]) == 0 and (kind == 4 or kind == 5)
 
 ## half the width of the setts at node `i` of road `r`: the lane cars keep to (MapData.paved_lane), as narrow as the
 ## narrower of the two stretches that meet there (MapData.fitted_hw's, which the strollers' way is measured from)
@@ -48,9 +66,10 @@ static func half_at(s, q: Vector2) -> float:
 	var d: Vector2 = s.b - s.a
 	return lerpf(_half(s.road, i), _half(s.road, j), clampf((q - (s.a as Vector2)).dot(d) / maxf(d.length_squared(), 0.0001), 0.0, 1.0))
 
-## Lays them all. What it did, for the self-test: {"streets", "metres", "bollards": where each stands}
+## Lays them all. What it did, for the self-test: {"streets", "metres", "bollards": where each stands, "concrete":
+## {"streets", "metres", "panels": how many of the strip's are tinted} of the ones of concrete}
 static func add(world) -> Dictionary:
-	var out := {"streets": 0, "metres": 0.0, "bollards": PackedVector2Array()}
+	var out := {"streets": 0, "metres": 0.0, "bollards": PackedVector2Array(), "concrete": _concrete(world)}
 	var paved: Array = []
 	for r in MapData.roads:
 		if is_paved(r):
@@ -95,6 +114,78 @@ static func add(world) -> Dictionary:
 			var c: Vector2 = s.a.lerp(s.b, float(k) / n)
 			world.sin_muebles.append(Rect2(c - Vector2(wide, wide), Vector2(wide, wide) * 2.0))
 	return out
+
+## The streets of concrete: the tiles over the pavements' ribbon, the concrete over the asphalt, fitted between the
+## fronts node by node as the asphalt is (world.gd _ribbon), and the strip of panels of the ones that have it.
+static func _concrete(world) -> Dictionary:
+	var out := {"streets": 0, "metres": 0.0, "panels": 0}
+	var cv := PackedVector3Array()
+	var ci := PackedInt32Array()
+	var bv := PackedVector3Array()          # the tiles of the pavements: brown and cream beside the strip of panels...
+	var bi := PackedInt32Array()
+	var rv := PackedVector3Array()          # ...red and cream beside plain concrete
+	var ri := PackedInt32Array()
+	var lv := PackedVector3Array()
+	var li := PackedInt32Array()
+	var ov := PackedVector3Array()
+	var oi := PackedInt32Array()
+	for r: Dictionary in MapData.roads:
+		if not is_concrete(r):
+			continue
+		var kind := int(r["paved"])
+		var p: PackedInt32Array = r["p"]
+		var walk := PackedFloat32Array()
+		var lane := PackedFloat32Array()
+		for i in range(p.size()):
+			walk.append((float(r["w"]) + MapData.PAVEMENT_OUT) / 2.0)
+			lane.append(minf(float(r["w"]) / 2.0, maxf(1.8, float(MapData.clr[p[i]]) - 0.5)))
+		if kind == 4:
+			_strip(bv, bi, p, walk, walk, false)
+		else:
+			_strip(rv, ri, p, walk, walk, false)
+		_strip(cv, ci, p, lane, lane, true)
+		out["streets"] = int(out["streets"]) + 1
+		for i in range(p.size() - 1):
+			var a: Vector2 = MapData.nodes[p[i]]
+			var d: Vector2 = (MapData.nodes[p[i + 1]] as Vector2) - a
+			var length := d.length()
+			out["metres"] = float(out["metres"]) + length
+			var half := minf(STRIP, minf(lane[i], lane[i + 1]) - 0.5)
+			if kind != 4 or length < 0.5 or half < 0.6:
+				continue
+			var u := d / length
+			var n := Vector2(-u.y, u.x)
+			for off: float in [-half, 0.0, half]:          # the strip's two edges and the line down its middle
+				_quad(lv, li, a + n * off, u * length, n * LINE)
+			var count := maxi(1, int(round(length / PANEL)))
+			for k in range(count):
+				var from: Vector2 = a + u * (length * k / count)
+				_quad(lv, li, from - n * half, n * (half * 2.0), u * LINE)
+				for side: float in [-1.0, 0.0]:               # (its two panels: one in four is tinted)
+					if hash(Vector3i(p[i], k, int(side))) % 4 != 0:
+						continue
+					_quad(ov, oi, from + n * (side * half + LINE) + u * LINE, n * (half - LINE * 2.0), u * (length / count - LINE * 2.0))
+					out["panels"] = int(out["panels"]) + 1
+	if ci.is_empty():
+		return out
+	world._flat(bv, bi, 0xffffff, world.ROAD_Y + 0.125, null, "damero_m", 0.9)
+	world._flat(rv, ri, 0xffffff, world.ROAD_Y + 0.125, null, "damero_r", 0.9)
+	var concrete_m := Tex.mat("granular_concrete", CONCRETE_TINT, true, 0.0)
+	world._flat(cv, ci, 0xffffff, world.ROAD_Y + 0.185, null, "", 2.0, concrete_m)
+	concrete_m.albedo_color = CONCRETE_TINT           # (_flat paints a material it is given in the sheet's colour)
+	var ochre_m := Tex.mat("granular_concrete", OCHRE_TINT, true, 0.0)
+	world._flat(ov, oi, 0xffffff, world.ROAD_Y + 0.19, null, "", 2.0, ochre_m)
+	ochre_m.albedo_color = OCHRE_TINT
+	world._flat(lv, li, 0xc6c0b2, world.ROAD_Y + 0.195)
+	return out
+
+## a flat four-sided piece: from `o`, `along` one way and `across` the other
+static func _quad(v: PackedVector3Array, idx: PackedInt32Array, o: Vector2, along: Vector2, across: Vector2) -> void:
+	var q := v.size()
+	for c: Vector2 in [o, o + along, o + along + across, o + across]:
+		v.append(Vector3(c.x, 0, c.y))
+	for k in [0, 1, 2, 0, 2, 3]:
+		idx.append(q + k)
 
 ## a strip along the nodes `p`, half[i] wide to each side of node i, with a round patch disc[i] wide at every node so
 ## that the bends close up (ends: false leaves the first and the last node without one: cut square there)
