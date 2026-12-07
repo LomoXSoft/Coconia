@@ -9,6 +9,8 @@
     python tools/run_tests.py grua --repeat 3     the same mode three times (for intermittent failures)
     options: --timeout SECONDS (default 600 for a mode, 1500 for coconia), --window, --headless,
              --driver NAME (Godot's --rendering-driver: vulkan, d3d12, opengl3; the Steam Machine's Linux is vulkan),
+             --method NAME (Godot's --rendering-method: mobile is what a phone draws with; with the mode's flag
+             mallas-movil, a phone's meshes too),
              --pack FILE (run the mode from an exported .pck instead of the project's folder: what an export carries)
 
 A picture mode (its block in selftest.gd starts with `shots = true`, or --shots, or vistas=) gets the window by
@@ -49,6 +51,7 @@ def others_running() -> bool:
 
 
 DRIVER = ""
+METHOD = ""
 PACK = ""                       # an exported .pck to run from (--pack), instead of the project's folder
 
 
@@ -60,6 +63,7 @@ def run_once(modes: list, window: bool, timeout: float) -> int:
     where = ["--main-pack", PACK] if PACK else ["--path", "godot"]
     args += where + ["--resolution", "1280x720"] if window else ["--headless"] + where + ["--fixed-fps", "60"]
     args += ["--rendering-driver", DRIVER] if DRIVER else []
+    args += ["--rendering-method", METHOD] if METHOD else []
     args += ["--", "--selftest"] + ["--" + m for m in modes] + (["--window"] if window else [])
     if others_running():
         print("note: another Godot is running (a test of another session, or the game): results may be slower or mixed")
@@ -132,6 +136,7 @@ def run_boot(timeout: float) -> int:
     log_path = os.path.join(LOGS, "boot_%s.log" % time.strftime("%Y%m%d_%H%M%S"))
     args = [GODOT] + (["--main-pack", PACK] if PACK else ["--path", "godot"]) + ["--resolution", "1280x720"]
     args += ["--rendering-driver", DRIVER] if DRIVER else []
+    args += ["--rendering-method", METHOD] if METHOD else []
     args += ["--", "--timing", "--preparar"]
     if others_running():
         print("note: another Godot is running: the times will be longer than they are")
@@ -206,6 +211,9 @@ def main() -> int:
         elif a == "--driver":
             global DRIVER
             DRIVER = argv[i + 1]; i += 1
+        elif a == "--method":
+            global METHOD
+            METHOD = argv[i + 1]; i += 1
         elif a == "--pack":
             global PACK
             PACK = os.path.abspath(argv[i + 1]); i += 1

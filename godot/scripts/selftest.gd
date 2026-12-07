@@ -1837,6 +1837,17 @@ func _nombres_checks() -> void:
 		n.queue_free()
 	_check(shape and all_apart and follows and mourner and girls_ok and girls > 15 and girls < 45,
 		"names for the anonymous: a list per voice in es/en/ja (%s), %d old women with %d different names, «%s» is «%s» in English, the mourners keep theirs; %d zagalas of 60 kids, each with a girl's name and hair (%s)" % [shape, pool.size(), seen.size(), es_name, en_name, girls, girls_ok])
+	# what the town hall writes of you and what is muttered behind your back name nobody of another town's story
+	var named: Array = []
+	for key in ["pad_reason_v", "pad_home_v", "pad_notes_v", "whisper", "whisper_m", "whisper_f", "whisper_old", "whisper_old_m", "whisper_old_f", "whisper_kid"]:
+		var entry: Dictionary = Loc.TX.get(key, {})
+		for txt in [str(entry.get("es", "")), str(entry.get("en", "")), str(Loc.JA_SRC.JA.get(key, ""))]:
+			for word in ["Eufrasia", "エウフラシア", "difunt", "great-aunt", "late lady", "故人"]:
+				if txt.contains(word) and not named.has(key + ": " + word):
+					named.append(key + ": " + word)
+	_check(named.is_empty() and not String(Loc.TX["pad_reason_v"]["es"]).is_empty(),
+		"the census sheet and the mutterings name nobody of another town's story, in es/en/ja (%s); the reason given: «%s» / «%s»" % [
+		", ".join(named) if not named.is_empty() else "nobody", Loc.TX["pad_reason_v"]["es"], Loc.TX["pad_reason_v"]["en"]])
 
 ## The title, calmly: the town from the air, the name fading in, "press any button", and the menu only after that
 func _titulo_checks(pictures := false) -> void:

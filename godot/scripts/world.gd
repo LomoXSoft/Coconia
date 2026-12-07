@@ -932,12 +932,24 @@ shader_type spatial;
 uniform sampler2D tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float repeat = 1.5;
 varying vec2 metres;
+varying vec3 face;
 void vertex() {
 	// tile the roof by its real size: about 1.5 m of texture per repeat, whatever the building
 	metres = vec2(length(MODEL_MATRIX[0].xyz), length(MODEL_MATRIX[2].xyz) * 0.6) / repeat;
+	// Every roof is the one mesh stretched to its house, and the engine turns a normal the way it stretches the corners:
+	// the slopes came out lit as walls nearly upright. Seen from above, such a normal points away from the eye, and a
+	// phone's graphics card (Adreno 810, 7 Dec 2026: the title's view) painted those slopes black. So the face's own
+	// normal is worked out here: each axis of the roof divided by its length squared.
+	vec3 a = MODEL_MATRIX[0].xyz;
+	vec3 b = MODEL_MATRIX[1].xyz;
+	vec3 c = MODEL_MATRIX[2].xyz;
+	face = normalize(a * (NORMAL.x / dot(a, a)) + b * (NORMAL.y / dot(b, b)) + c * (NORMAL.z / dot(c, c)));
 }
 void fragment() {
 	ALBEDO = texture(tex, UV * metres).rgb * COLOR.rgb;
+	vec3 n = normalize(mat3(VIEW_MATRIX) * face);
+	float nv = dot(n, VIEW);
+	NORMAL = nv < 0.02 ? normalize(n + VIEW * (0.02 - nv)) : n;      // (never away from the eye, however thin the face is seen)
 	ROUGHNESS = 1.0;
 }
 "

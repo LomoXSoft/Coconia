@@ -6,6 +6,11 @@ extends MeshInstance3D
 ## out from the camera along each bearing and finds how high the land rises over the eye, in three bands of distance
 ## (2.5-9 km, 9-25 km, 25-48 km), each its own haze, the farthest palest. Drawn behind everything (at the far end of
 ## the depth, so the town always covers it and the sky never does), with no fog of its own, in the sky's colours.
+## From the air (the title's view, a high camera) the plain itself rises in the picture: each band reaches down to the
+## land 2.5 km out, far under the horizon then, and all of that was painted as rock -- a flat dark strip at the foot
+## of the mountains, wherever the ground stops being drawn before it (Coconia on a phone, 7 Dec 2026). So each column
+## knows how high a flat plain would stand at the distance of its ridge: under that it is the plain in the haze, and
+## only what rises over it is mountain.
 ## game.gd makes it in _setup_sky and paints it in _apply_sky; hidden in the "Modo Silent Hill".
 
 const K := 2.5                 # how much taller than the real land (the real one is a degree high at most): as the
@@ -23,8 +28,11 @@ uniform vec3 col_near : source_color;
 uniform vec3 col_mid : source_color;
 uniform vec3 col_far : source_color;
 uniform vec3 haze : source_color;
+uniform vec3 plain_col : source_color;    // the far fields as the fog leaves them: what the plain is under the haze
 varying float v_band;
 varying float v_rise;
+varying float v_over;              // this corner over the plain at its ridge's distance (under 0: plain, not mountain)
+varying float v_deep;              // ...and how far under the plain's own horizon: 0 at it, 1 by where the ground stops being drawn
 
 float land(vec2 p) {
 	vec2 uv = (p - rect.xy) / rect.zw;
@@ -43,19 +51,27 @@ void vertex() {
 	// the foot of every band: the land 2.5 km out, a touch under it
 	float d = 2500.0;
 	float low = (land(eye.xz + dir * d) - d * d * 6.83e-8 - e) * k / d - 0.003;
-	float rise = low;
-	if (UV.y > 0.5) {
-		float d0 = band == 0 ? 2500.0 : (band == 1 ? 9000.0 : 25000.0);
-		float d1 = band == 0 ? 9000.0 : (band == 1 ? 25000.0 : 48000.0);
-		rise = low + 0.0004;
-		for (int i = 0; i < 64; i++) {
-			d = d0 * pow(d1 / d0, (float(i) + 0.5) / 64.0);
-			// (the earth's curve, less a little for the air's bending: 0.87 / 2R)
-			rise = max(rise, (land(eye.xz + dir * d) - d * d * 6.83e-8 - e) * k / d);
+	float d0 = band == 0 ? 2500.0 : (band == 1 ? 9000.0 : 25000.0);
+	float d1 = band == 0 ? 9000.0 : (band == 1 ? 25000.0 : 48000.0);
+	float top = low + 0.0004;
+	float plain = low;                 // where land as high as the land under the eye would show, at the ridge's distance
+	// (the foot's corners walk out too: both ends of a column must agree on where its plain is)
+	for (int i = 0; i < 64; i++) {
+		d = d0 * pow(d1 / d0, (float(i) + 0.5) / 64.0);
+		// (the earth's curve, less a little for the air's bending: 0.87 / 2R)
+		float s = (land(eye.xz + dir * d) - d * d * 6.83e-8 - e) * k / d;
+		if (s > top) {
+			top = s;
+			plain = (-above - d * d * 6.83e-8) * k / d;
 		}
 	}
+	float rise = UV.y > 0.5 ? top : low;
 	v_band = float(band);
 	v_rise = rise - low;
+	v_over = rise - plain;
+	// the plain's horizon: the highest a flat land shows, at the distance where the earth's curve begins to take it down
+	float dh = clamp(sqrt(above / 6.83e-8), 2500.0, 48000.0);
+	v_deep = (-(above + dh * dh * 6.83e-8) * k / dh - rise) / (above * 0.00025);
 	vec3 at = eye + vec3(dir.x, rise, dir.y) * 1000.0;
 	POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(at, 1.0);
 	// right at the far end of the depth (it runs backwards: 0 is the farthest), the nearest band a hair in front
@@ -64,8 +80,12 @@ void vertex() {
 
 void fragment() {
 	vec3 c = v_band < 0.5 ? col_near : (v_band < 1.5 ? col_mid : col_far);
-	// paler at its foot, where there is more air in between
-	ALBEDO = mix(haze, c, clamp(v_rise / 0.012, 0.25, 1.0));
+	// paler at its foot, where there is more air in between; and under the plain's own line, the plain: all haze
+	// (from the ground that line is under the horizon, behind the town, and what shows is painted as it always was)
+	float rock = clamp(min(v_rise, v_over + 0.003) / 0.012, 0.25, 1.0) * smoothstep(-0.0012, 0.0, v_over);
+	// the plain: the colour of the far fields where the ground stops being drawn, all haze by the mountains' feet
+	vec3 flat_col = mix(haze, plain_col, smoothstep(0.0, 1.0, v_deep));
+	ALBEDO = mix(flat_col, c, rock);
 }
 "
 
@@ -239,6 +259,7 @@ func paint(top: Color, hor: Color, night: float) -> void:
 	var rock := Color(0.30, 0.34, 0.42).lerp(Color(0.05, 0.06, 0.10), night)
 	var haze := hor.lerp(top, 0.15)
 	_mat.set_shader_parameter("haze", haze)
+	_mat.set_shader_parameter("plain_col", haze.lerp(Color(0.72, 0.58, 0.48) * (1.0 - 0.85 * night), 0.3))
 	if _hito_mat != null:
 		_hito_mat.set_shader_parameter("haze", haze)
 		_hito_mat.set_shader_parameter("night", night)
