@@ -108,7 +108,7 @@ Manchego primero; el inglés es la traducción. Falta el japonés.
 | ¡Qué calor! Y ellos con la careta puesta. | The heat! And them with their masks on. | todos |
 | Calla, que están tejiendo el cordón. | Hush, they're weaving the cord. | todos |
 | Huele a pólvora y a romero: ya es Corpus. | Smells of gunpowder and rosemary: it's Corpus all right. | todos |
-| ¡Bonico el cordón, ¿eh?! | Lovely cord, eh? | todos |
+| Bonico el cordón, ¿eh? | Lovely cord, eh? | todos |
 | Ya pueden correr, que la Gracia no se deja. | Run all they like, Grace won't give in. | todos |
 | ¿Ande se ha metío la Pecadilla, que no la veo? | Where's the Pecadilla got to? I can't see her. | todos |
 | ¡Qué brinco ha pegao ese! | What a leap that one did! | todos |
