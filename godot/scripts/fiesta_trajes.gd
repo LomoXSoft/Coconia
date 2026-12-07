@@ -80,7 +80,8 @@ static func look(role: String, n := 0) -> Dictionary:
 		o["socks"] = BLACK if role == "capitan" else WHITE
 	if role == "madama":
 		o["shirt"] = WHITE
-	if role == "escopetero":                              # (his own hair, and leather sandals over black stockings)
+	if role == "escopetero":                              # (his own hair, a white shirt, and leather sandals over black stockings)
+		o["shirt"] = WHITE
 		o["hair"] = [0x2a1c14, 0x5a3a22, 0x3a2a1c][n % 3]
 		o["shoes"] = 0x8a5a30
 	return o
@@ -522,16 +523,22 @@ static func _pecado_body(st: SurfaceTool, n: int, make: String) -> void:
 			var y: float = [0.39, 0.345, 0.345, 0.285, 0.285][k]
 			_on_body(st, "ball", hex, a + da, y, Vector3(0.04, 0.04, 0.036), 0.0, 0.04)
 
-## The gunman, in hunting clothes: a black waistcoat over a white shirt, black shorts, and across his chest the strap
-## of the leather pouch he carries his cartridges in, at his left hip.
+## The gunman, in hunting clothes: a white shirt, its sleeves and collar showing, under a black waistcoat cut short
+## at the waist and open down the front; black shorts to over the knee, the bare knee, and black stockings below it;
+## and across his chest the strap of the leather pouch he carries his cartridges in, at his left hip.
 static func _gunman_body(st: SurfaceTool) -> void:
-	_on_body(st, "box", WHITE, 0.0, 0.8, Vector3(0.15, 0.3, 0.02))                 # the shirt, between the waistcoat's fronts
-	_hoop(st, WHITE, 0.93, 0.995, 0.012)                                           # its collar
+	_hoop(st, BLACK, 0.64, 0.955, 0.014, 0.27, TAU - 0.27)                         # the waistcoat: the shirt shows between its fronts...
+	_hoop(st, LACE, 0.93, 0.995, 0.024)                                            # ...and at the collar, over it
+	for side: float in [-1.0, 1.0]:
+		_on_body(st, "cone", LACE, side * 0.2, 0.945, Vector3(0.07, 0.09, 0.012), side * 0.5 + PI, 0.03)      # (its points)
 	for k in range(3):                                                            # the waistcoat's buttons
-		_on_body(st, "ball", 0x8a8f98, 0.2, 0.7 + k * 0.08, Vector3(0.014, 0.014, 0.01), 0.0, 0.026)
-	_hoop(st, 0x5a3a22, 0.54, 0.58, 0.012)                                         # a belt
-	_on_body(st, "box", 0xb9a04a, 0.0, 0.56, Vector3(0.05, 0.05, 0.016), 0.0, 0.026)
-	_hoop(st, 0x2e2e36, 0.3, 0.325, 0.012)                                         # the shorts' hems, over the stockings
+		_on_body(st, "ball", 0x8a8f98, 0.33, 0.69 + k * 0.08, Vector3(0.014, 0.014, 0.01), 0.0, 0.022)
+	_hoop(st, 0x5a3a22, 0.555, 0.595, 0.014)                                       # a belt, under the shirt's waist
+	_on_body(st, "box", 0xb9a04a, 0.0, 0.575, Vector3(0.05, 0.05, 0.016), 0.0, 0.028)
+	_hoop(st, BLACK, 0.385, 0.556, 0.01)                                           # the shorts
+	_hoop(st, 0x2e2e36, 0.385, 0.405, 0.014)                                       # (their hems)
+	_hoop(st, 0xf0c39c, 0.325, 0.386, 0.004)                                       # the knee
+	_hoop(st, BLACK, 0.245, 0.326, 0.008)                                          # the stockings
 	for k in range(7):                                                            # the pouch's strap, from the right shoulder down to the left hip
 		var f := k / 6.0
 		_on_body(st, "box", 0x7a4a26, lerpf(-0.5, 0.95, f), lerpf(0.94, 0.6, f), Vector3(0.05, 0.1, 0.014), 0.62, 0.03)
