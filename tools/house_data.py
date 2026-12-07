@@ -165,7 +165,7 @@ def main():
             print(' Catastro has no photo of the front (%d bytes came back)' % len(jpg))
     except Exception as e:
         print(' no Catastro photo of the front:', e)
-    json.dump(data, open(os.path.join(out_dir, 'datos.json'), 'w', encoding='utf8'), ensure_ascii=False, indent=1)
+    json.dump(data, open(os.path.join(out_dir, 'datos.json'), 'w', encoding='utf8', newline='\n'), ensure_ascii=False, indent=1)
     print(' ->', out_dir)
 
 if __name__ == '__main__':

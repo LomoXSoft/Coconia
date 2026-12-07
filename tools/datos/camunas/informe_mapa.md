@@ -21,11 +21,11 @@ Generado por `tools/revisa_mapa.py` a partir de `godot/data/camunas/map.json`. C
 | calles con nombre | 99 | 220 |
 | km de calles y caminos | 60.2 | 134.7 |
 | edificios del Catastro dentro del mapa | 1437 |  |
-| partes de edificio levantadas (tejados) | 4368 | 4726 |
-| — a dos aguas / planos | 2169 / 2199 | 1734 / 2992 |
-| muros dibujados | 13901 | 13921 |
+| partes de edificio levantadas (tejados) | 4364 | 4726 |
+| — a dos aguas / planos | 2166 / 2198 | 1734 / 2992 |
+| muros dibujados | 13889 | 13921 |
 | manzanas (contornos) | 490 | 1461 |
-| casas a mano (`houses`) | 0 | 4775 |
+| casas a mano (`houses`) | 1 | 4775 |
 | árboles | 23707 | 13372 |
 | — olivos | 23684 | 13010 |
 | parcelas: viñas / olivares / labor / parques / pistas / agua | 140 / 64 / 10 / 2 / 1 / 0 | 102 / 70 / 53 / 57 / 8 / 9 |
@@ -33,12 +33,20 @@ Generado por `tools/revisa_mapa.py` a partir de `godot/data/camunas/map.json`. C
 
 ## Claves de `map.json` respecto a la referencia
 
-Están todas las claves de la referencia, con el mismo tipo. **Vacías aquí y con contenido en Madridejos** (35): `aceras`, `almazara`, `calasanz`, `caridad`, `church`, `colegio`, `coop`, `correos`, `cristobal`, `cristoprado`, `cuartel`, `cuevas`, `cultura`, `estacion`, `garages`, `houses`, `looks`, `masahorro`, `mercamona`, `merkocarry`, `molino`, `noche`, `petril`, `polideportivo`, `puente`, `residencia`, `rize`, `salud`, `santaana`, `sebastian`, `sorpasso`, `toros`, `townhall`, `travesia`, `veterinario`.
+Están todas las claves de la referencia, con el mismo tipo. **Vacías aquí y con contenido en Madridejos** (34): `aceras`, `almazara`, `calasanz`, `caridad`, `church`, `colegio`, `coop`, `correos`, `cristobal`, `cristoprado`, `cuartel`, `cuevas`, `cultura`, `estacion`, `garages`, `looks`, `masahorro`, `mercamona`, `merkocarry`, `molino`, `noche`, `petril`, `polideportivo`, `puente`, `residencia`, `rize`, `salud`, `santaana`, `sebastian`, `sorpasso`, `toros`, `townhall`, `travesia`, `veterinario`.
 
 - Los marcos de lugares hechos a mano van como `{}` («no está en este pueblo»), incluido `townhall`: el ayuntamiento es un edificio automático más y el origen (0, 0) es su puerta.
 - `walls` y `wall_y` tienen **7** listas (7 estilos de fachada + `looks`, que va vacío); en Madridejos son 9.
-- `houses` va vacío: ninguna casa está descrita a mano, todas se dibujan por el camino automático.
+- `houses` trae 1 casas hechas a mano (abajo): el mapa no dibuja ni sus muros ni su tejado, las dibuja el juego con su línea de `casas_calles.gd`.
 - `towers` va vacío: no se inventa ningún campanario.
+
+## Casas hechas a mano (`houses`)
+
+El frente va de su extremo izquierdo al derecho mirando la casa desde la calle; «alto» es el de sus muros hasta el alero; «suelo» es la cota a la que se asienta.
+
+| casa | referencia catastral | frente: de (x, z) a (x, z) | largo | alto | suelo | piezas |
+|---|---|---|---|---|---|---|
+| `cristo_1` | `0845414VJ6604N` | 151.40, 131.42 a 159.65, 127.75 | 9.03 m | 4.6 m | 9.67 | 1 |
 
 ## Casa para empezar (candidatas)
 

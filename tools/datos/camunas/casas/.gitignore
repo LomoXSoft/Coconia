@@ -1,0 +1,4 @@
+# What tools/house_data.py gathers of each house: the record and the plot (datos.json) and the fronts (calles.json) are kept;
+# the pictures are not (Catastro's photo of a real front, the IGN aerial: heavy, and fetched again by the same tool).
+*.jpg
+*.png

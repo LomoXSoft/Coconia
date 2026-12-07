@@ -96,7 +96,7 @@ def main():
         out[name] = {'rc': rc, 'floors': keep.get('floors', lowest), 'front': [list(left), list(right)], 'h': keep.get('h', HEIGHT.get(storeys, 15.2))}
         photo = os.path.exists(os.path.join(pueblo.CASAS, rc, 'fachada.jpg'))
         print('%-9s %s  %5.2f m  %d storeys (lowest on the street %d)  off the line %.2f m  %s  %s' % (name, rc, ln, storeys, lowest, bulge, 'photo' if photo else 'NO PHOTO', d['record']['year']))
-    json.dump(out, open(path, 'w', encoding='utf8'), indent=1)
+    json.dump(out, open(path, 'w', encoding='utf8', newline='\n'), indent=1)
     print('->', path, len(out), 'houses')
 
 if __name__ == '__main__':

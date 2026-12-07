@@ -142,6 +142,35 @@ def revisa():
     # houses: a house listed in "houses" is drawn only by casas.gd from a spec; a town without specs must list none
     if not pueblo.P.HOUSES:
         check(m['houses'] == [], 'ninguna casa a mano: todas salen por el camino automático', '%d en "houses"' % len(m['houses']))
+    else:
+        # the map draws no wall and no roof of a house built by hand, so each must be whole here and have its line in the game
+        want, got = set(pueblo.P.HOUSES), [q.get('id') for q in m['houses']]
+        check(set(got) == want and len(got) == len(want), 'las casas a mano del pueblo, todas en el mapa y una vez', '%d en el fichero del pueblo y calles.json, %d en el mapa%s' % (
+            len(want), len(got), ('; faltan: ' + ', '.join(sorted(want - set(got)))) if want - set(got) else ''))
+        badh = []
+        for q in m['houses']:
+            hd = pueblo.P.HOUSES.get(q.get('id'))
+            okh = set(q) == set(ref['houses'][0]) and hd is not None and len(q['pieces']) >= 1
+            if okh:
+                (lx, lz), (rx, rz) = hd['front']
+                ln_ = math.dist((lx, lz), (rx, rz))
+                okh = (math.dist(q['o'], (lx, lz)) < 0.02 and abs(q['len'] - ln_) < 0.02 and abs(math.hypot(*q['u']) - 1) < 1e-3 and q['h'] == hd['h']
+                       and math.dist((q['o'][0] + q['u'][0] * q['len'], q['o'][1] + q['u'][1] * q['len']), (rx, rz)) < 0.05)
+                fronts = 0.0
+                for pc in q['pieces']:
+                    okh = okh and set(pc) == {'ring', 'edges'} and len(pc['ring']) >= 6 and len(pc['ring']) % 2 == 0 and all(len(e) == 6 for e in pc['edges'])
+                    okh = okh and Polygon(list(zip(pc['ring'][0::2], pc['ring'][1::2]))).is_valid
+                    fronts += sum(math.dist(e[0:2], e[2:4]) for e in pc['edges'] if e[5] == 1)
+                okh = okh and fronts > 0.5 * ln_            # (what of it gives on to its street: without it the game has no front to draw)
+                okh = okh and abs(q['base'] - h(*q['o'])) < 3.0     # (its floor near the ground at its front)
+            if not okh: badh.append(str(q.get('id')))
+        check(not badh, 'cada casa a mano entera: frente, altura, piezas y suelo', ', '.join(badh) if badh else '%d casas' % len(m['houses']))
+        # ...and its line: casas.gd builds a house from a function of its own (_<id>), its SPECS or scripts/casas_calles.gd;
+        # with none of them it draws nothing, and the house is a hole in the street that cannot be walked into
+        gd = os.path.join(HERE, '..', 'godot', 'scripts')
+        src = ''.join(open(os.path.join(gd, f), encoding='utf-8').read() for f in ('casas.gd', 'casas_calles.gd') if os.path.exists(os.path.join(gd, f)))
+        bare = sorted(i for i in got if i and not re.search(r'(?m)^\s*"%s"\s*:|^func _%s\(' % (re.escape(i), re.escape(i)), src))
+        check(not bare, 'cada casa a mano con su línea en el juego (sin ella no se dibuja: un hueco en la calle)', ('sin línea: ' + ', '.join(bare)) if bare else '%d casas' % len(got))
     # campo.json
     if os.path.exists(pueblo.CAMPO):
         c, badc = load(pueblo.CAMPO)
@@ -223,6 +252,11 @@ def vista(m, box, scale, path, names):
         ux, uz = math.cos(ang) * ln / 2, math.sin(ang) * ln / 2; vx, vz = -math.sin(ang) * wd / 2, math.cos(ang) * wd / 2
         d.polygon([P(cx + ux + vx, cz + uz + vz), P(cx - ux + vx, cz - uz + vz), P(cx - ux - vx, cz - uz - vz), P(cx + ux - vx, cz + uz - vz)], fill=(190, 104, 74, 255))
         d.line([P(cx + ux, cz + uz), P(cx - ux, cz - uz)], fill=(120, 60, 40, 255), width=1)
+    for q in m['houses']:                       # the houses built by hand: no roof of theirs is in the map, so their plots, in blue
+        for pc in q['pieces']:
+            d.polygon([P(x, z) for x, z in zip(pc['ring'][0::2], pc['ring'][1::2])], fill=(92, 128, 196, 255))
+            for e in pc['edges']:
+                if e[5] == 1: d.line([P(e[0], e[1]), P(e[2], e[3])], fill=(255, 235, 90, 255), width=max(2, int(round(0.5 * scale))))
     for q in m['outlines']:
         pts = [P(x, z) for x, z in zip(q[0::2], q[1::2])]
         d.line(pts + pts[:1], fill=(70, 40, 30, 255), width=1)
@@ -404,8 +438,19 @@ def informe(m, ref, h):
     L.append('Están todas las claves de la referencia, con el mismo tipo. **Vacías aquí y con contenido en Madridejos** (%d): %s.' % (len(empty), ', '.join('`%s`' % k for k in empty)))
     L.append('\n- Los marcos de lugares hechos a mano van como `{}` («no está en este pueblo»), incluido `townhall`: el ayuntamiento es un edificio automático más y el origen (0, 0) es su puerta.')
     L.append('- `walls` y `wall_y` tienen **%d** listas (7 estilos de fachada + `looks`, que va vacío); en Madridejos son %d.' % (len(m['walls']), len(ref['walls'])))
-    L.append('- `houses` va vacío: ninguna casa está descrita a mano, todas se dibujan por el camino automático.')
+    if m['houses']:
+        L.append('- `houses` trae %d casas hechas a mano (abajo): el mapa no dibuja ni sus muros ni su tejado, las dibuja el juego con su línea de `casas_calles.gd`.' % len(m['houses']))
+    else:
+        L.append('- `houses` va vacío: ninguna casa está descrita a mano, todas se dibujan por el camino automático.')
     L.append('- `towers` va vacío: no se inventa ningún campanario.')
+    if m['houses']:
+        L.append('\n## Casas hechas a mano (`houses`)\n')
+        L.append('El frente va de su extremo izquierdo al derecho mirando la casa desde la calle; «alto» es el de sus muros hasta el alero; «suelo» es la cota a la que se asienta.\n')
+        L.append('| casa | referencia catastral | frente: de (x, z) a (x, z) | largo | alto | suelo | piezas |\n|---|---|---|---|---|---|---|')
+        for q in m['houses']:
+            hd = pueblo.P.HOUSES.get(q['id'], {})
+            L.append('| `%s` | `%s` | %.2f, %.2f a %.2f, %.2f | %.2f m | %.1f m | %.2f | %d |' % (
+                q['id'], hd.get('rc'), q['o'][0], q['o'][1], q['o'][0] + q['u'][0] * q['len'], q['o'][1] + q['u'][1] * q['len'], q['len'], q['h'], q['base'], len(q['pieces'])))
     L.append('\n## Casa para empezar (candidatas)\n')
     L.append('Viviendas de dos plantas del Catastro, con solar sencillo y fachada a una calle con nombre, las más cercanas al origen. «Ante la puerta» es un punto en la calle, a 1,2 m de la fachada.\n')
     L.append('| referencia catastral | año | m² | centro (x, z) | fachada (x, z) | calle | ante la puerta (x, z) | cota |\n|---|---|---|---|---|---|---|---|')
