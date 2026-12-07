@@ -12,8 +12,11 @@ extends "res://scripts/obra.gd"
 ## twin window in it, a lower wing to its north and, to its south, the bell tower: square, of rubble boxes, a band
 ## under its belfry, an arched opening with its bell on each face, a stork's nest on top. Three doors alike, west,
 ## north and south: a moulded frame of stone, two leaves of studded wood with a white cross of eight points in a green
-## ring at the head of each. The ground falls to the west: the west front stands on a terrace over a wall of rubble,
-## with an iron railing and a flight of steps down to the Calle Tercia at its south end.
+## ring at the head of each. The ground falls to the west and the church stands a metre and a half over the Cuesta
+## de la Iglesia, which runs past behind it (Luis, 7 Dec 2026, with four pictures from the terrace): a terrace of
+## flagstones level with its floor, west of the front, round the bell tower and along the south side, on a wall of
+## rubble with a low parapet and an iron railing; steps of setts between two walls down to the corner of the Calle
+## Tercia, by the tower; a lamp post by the railing.
 ##
 ## Where it is: the map's `church` frame (the rectangle that holds its plot: o, u, v, len, wid) and the Catastro's
 ## three parts in it -- the smallest is the bell tower, the one of two storeys the crossing and the chancel. The map
@@ -59,7 +62,18 @@ var chx := 37.3                     # the chancel's east wall
 var top := 0.0                      # how high over the floor the crossing's cross comes to (the self-test)
 var bell_top := 0.0                 # ...and the bell tower's roof
 var doors: Array = []               # where its three doors are, a metre out of each, on the map (the self-test)
-var terrace := 0.0                  # how far west of the front the terrace goes (0: the map leaves it no room)
+var terrace := 0.0                  # how far west of the front the terrace goes, before the west door (0: the street leaves it no room)
+var lamps: Array = []               # where the terrace's lamp posts stand, on the map (the self-test)
+var stair: Array = []               # the head and the foot of the steps down to the street, on the map (the self-test)
+var _streets: Array = []            # the stretches of street round it
+var _edge: Array = []               # the terrace's west edge from north to south, on the plan: Vector2(x, z)
+var _zs := 0.0                      # ...its south edge
+var _zr0 := 0.0                     # ...and the mouth of the steps in the west edge: from this z to _zr1
+var _zr1 := 0.0
+const T_KEEP := 1.4                 # how far off the drawn asphalt the terrace keeps (whoever strolls along a street goes 0.9 m off it)
+const T_DEEP := 5.5                 # how far west of the front it goes at most
+const WALL := 0.34                  # its wall: how thick, and how high its parapet stands over the floor
+const PARAPET := 0.26
 
 func _material(key) -> Material:
 	if _mats.has(key):
@@ -78,6 +92,8 @@ func _material(key) -> Material:
 			var sm: StandardMaterial3D = Tex.mat("granite_tile_03", Color(0.34, 0.37, 0.43), true, 1.6)
 			sm.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m = sm
+		"losa":             # the terrace's flagstones, of all shapes
+			m = Tex.mat("stone_wall@3.4", Color(0.74, 0.8, 0.95), true, 0.0)
 		"adoquin":          # the setts of the terrace (the square's own: plaza.gd)
 			m = Tex.mat("square_cobblestone", Color(0.98, 1.1, 1.45), true, 0.0)
 		_:
@@ -128,11 +144,11 @@ func build(world) -> void:
 	level = MapData.height(o + u * 13.0 + v * n_in)        # (the floor: the ground at the north door)
 	transform = Transform3D(Basis(Vector3(u.x, 0, u.y), Vector3.UP, Vector3(v.x, 0, v.y)), Vector3(o.x, level, o.y))
 	W.add_child(self)
-	terrace = 6.2                       # (the terrace before the west front: as deep as the map leaves room for)
-	for z: float in [n_in, (n_in + tw.end.y) / 2.0, tw.end.y]:
-		terrace = minf(terrace, _room(0.0, z, Vector2(-1, 0), 6.2, 1.3))
-	if terrace < 2.4:
-		terrace = 0.0
+	var mid := spot(L / 2.0, D / 2.0)
+	for s in MapData.segs:
+		if s.a.distance_to(mid) < 90.0 or s.b.distance_to(mid) < 90.0:
+			_streets.append(s)
+	_plan_terrace()
 	_west_part()
 	_bell_tower()
 	_high_part()
@@ -164,7 +180,16 @@ func _w(a: Vector2, b: Vector2, y0: float, y1: float, eave := true, holes: Array
 		over.append(h.grow(0.45))
 	masonry(0.0, ln, y0, y1, holes, panels, "ladrillo", "rubble", over)
 	if y0 < ZOC - 0.1:                  # (its foot of stone follows the ground, which rises towards the square)
-		plinth(0.0, ln, ZOC + clampf(ground(a.x, a.y), 0.0, 1.6), ZOC + clampf(ground(b.x, b.y), 0.0, 1.6), "zocalo", 0.05, y0)
+		var t0 := ZOC + clampf(ground(a.x, a.y), 0.0, 1.6)
+		var t1 := ZOC + clampf(ground(b.x, b.y), 0.0, 1.6)
+		var cuts: Array = [0.0]             # (...and stops at a door: it was drawn across the three of them, over the foot of their leaves)
+		for h: Rect2 in holes:
+			if h.position.y < maxf(t0, t1):
+				cuts.append(h.position.x)
+				cuts.append(h.end.x)
+		cuts.append(ln)
+		for i in range(0, cuts.size(), 2):
+			plinth(float(cuts[i]), float(cuts[i + 1]), lerpf(t0, t1, float(cuts[i]) / ln), lerpf(t0, t1, float(cuts[i + 1]) / ln), "zocalo", 0.05, y0)
 	if eave:
 		cornice(0.0, ln, y1, true, "ladrillo")
 	return ln
@@ -253,7 +278,7 @@ func _west_part() -> void:
 	# the south aisle, from the bell tower east: its wall with the south door, its step
 	_w(Vector2(tw.end.x, D - s_in), Vector2(step, D - s_in), DOWN, AISLE_H, true, [Rect2(door_x - tw.end.x - DOOR_W / 2.0, 0.0, DOOR_W, DOOR_H)])
 	_door(door_x - tw.end.x)
-	_note_door(door_x - tw.end.x, door_x, D - s_in, Vector2(0, 1))
+	_note_door(door_x - tw.end.x, door_x, D - s_in, Vector2(0, 1), terrace <= 0.0)
 	_w(Vector2(step, D - s_in), Vector2(step, D), DOWN, AISLE_H)
 	_w(Vector2(step, D), Vector2(tx0, D), DOWN, AISLE_H)
 	# the nave over the aisles' roofs
@@ -384,96 +409,185 @@ func _roofs() -> void:
 	ridge(Vector3(L + EAVE, CHAPEL_H, cz + EAVE), Vector3(chx, cm.y, nz0))
 	roof([Vector3(tx1, SACR_H, hi.end.y + EAVE), Vector3(chx + EAVE, SACR_H, hi.end.y + EAVE), Vector3(chx + EAVE, SACR_H + 1.2, nz1), Vector3(tx1, SACR_H + 1.2, nz1)])
 
-# ---------------- the terrace before the west front ----------------
-## how far from (x, z) the way `dir` goes before it comes within `keep` of a street, up to `most` (in its own frame)
+# ---------------- the terrace it stands on ----------------
+## how far a spot (in its own frame) is from the asphalt of the nearest street as it is drawn (narrower than the
+## street's nominal width where the fronts close in)
+func _asphalt(x: float, z: float) -> float:
+	var p := spot(x, z)
+	var best := 99.0
+	for s in _streets:
+		best = minf(best, MapData.seg_point(s, p).distance_to(p) - MapData.fitted_hw(s))
+	return best
+
+## how far from (x, z) the way `dir` goes before it comes within `keep` of a street's asphalt, up to `most`
 func _room(x: float, z: float, dir: Vector2, most: float, keep: float) -> float:
 	var d := 0.0
 	while d < most:
-		if MapData.road_edge_dist(spot(x + dir.x * (d + 0.25), z + dir.y * (d + 0.25))) < keep:
+		if _asphalt(x + dir.x * (d + 0.1), z + dir.y * (d + 0.1)) < keep:
 			break
-		d += 0.25
+		d += 0.1
 	return d
 
-## an iron railing along the edge from a to b (on the plan), its foot at the floor
-func _railing(a: Vector2, b: Vector2) -> void:
+## Where the terrace goes: west of the front as far as T_DEEP, keeping T_KEEP off the asphalt of the Cuesta de la
+## Iglesia, which runs past under it; round the bell tower; along the south side as far as the aisle's wall goes.
+## `_edge` is its west edge from north to south, the mouth of the steps in it from _zr0 to _zr1, by the tower. None
+## (terrace = 0) where the streets leave it no room.
+func _plan_terrace() -> void:
+	terrace = 0.0
+	_edge.clear()
+	_zs = D + 2.5
+	_zr0 = tw.end.y - 4.4               # (five metres wide, before the bell tower)
+	_zr1 = tw.end.y + 0.6
+	for x: float in [-2.0, 2.0, 6.0, 10.0, 14.0, step + 1.5]:
+		if _asphalt(x, _zs) < T_KEEP:
+			return
+	var zz: Array = []
+	var n := int(ceil((_zr0 - n_in) / 2.5))
+	for i in range(n + 1):
+		zz.append(lerpf(n_in, _zr0, float(i) / n))
+	zz.append(_zr1)
+	zz.append(_zs)
+	for z: float in zz:
+		var deep := _room(0.0, z, Vector2(-1, 0), T_DEEP, T_KEEP)
+		if deep < 1.6:
+			_edge.clear()
+			return
+		_edge.append(Vector2(-deep, z))
+	var mouth := minf(-_edge[n].x, -_edge[n + 1].x)        # (the mouth of the steps is square to the front)
+	_edge[n] = Vector2(-mouth, _zr0)
+	_edge[n + 1] = Vector2(-mouth, _zr1)
+	terrace = _room(0.0, (nz0 + nz1) / 2.0, Vector2(-1, 0), T_DEEP, T_KEEP)
+	if terrace < 2.4 or mouth < 3.6:
+		terrace = 0.0
+		_edge.clear()
+
+## an iron railing along the edge from a to b (on the plan), its foot at y0
+func _railing(a: Vector2, b: Vector2, y0 := 0.0) -> void:
 	var ln := a.distance_to(b)
 	if ln < 0.4:
 		return
 	var n := maxi(1, int(round(ln / 1.9)))
 	for i in range(n + 1):
 		var p := a.lerp(b, float(i) / n)
-		bar(Vector3(p.x, 0.0, p.y), Vector3(p.x, 1.12, p.y), 0.05, 0.05, IRON_BLACK)
-		ball(Vector3(p.x, 1.15, p.y), 0.045, IRON_BLACK, 1.0, 6, 4)
+		bar(Vector3(p.x, y0, p.y), Vector3(p.x, y0 + 1.02, p.y), 0.05, 0.05, IRON_BLACK)
 		yard.append(spot(p.x, p.y))
-	for y: float in [0.14, 1.0]:
-		bar(Vector3(a.x, y, a.y), Vector3(b.x, y, b.y), 0.035, 0.035, IRON_BLACK)
+	for y: float in [0.1, 0.9]:
+		bar(Vector3(a.x, y0 + y, a.y), Vector3(b.x, y0 + y, b.y), 0.035, 0.035, IRON_BLACK)
 	var bars := int(ln / 0.14)
 	for i in range(1, bars):
 		var p := a.lerp(b, float(i) / bars)
-		bar(Vector3(p.x, 0.14, p.y), Vector3(p.x, 1.0, p.y), 0.016, 0.016, IRON_BLACK)
+		bar(Vector3(p.x, y0 + 0.1, p.y), Vector3(p.x, y0 + 0.98, p.y), 0.016, 0.016, IRON_BLACK)
 	var mid := (a + b) / 2.0
 	var d := (b - a).normalized()
-	solid(Vector3(mid.x, 0.55, mid.y), Vector3(ln, 1.1, 0.12), atan2(-d.y, d.x))
+	solid(Vector3(mid.x, y0 + 0.5, mid.y), Vector3(ln, 1.0, 0.12), atan2(-d.y, d.x))
 
-## The west front stands over the falling ground on a terrace: a floor of setts level with the church's, held by a
-## wall of rubble with a coping of stone and an iron railing, a lamp post before the door, and at its south end a
-## flight of steps down towards the Calle Tercia. As deep as the map leaves room for, and none where it leaves none.
-func _terrace() -> void:
+## A flight of steps of setts, each with its edge of `nose` (stone, or painted), from the edge a-b of the floor (a: its
+## left end from below) down and out to the ground `fall` under it, in `n` risers; whoever walks takes it as a slope.
+## Returns how far out it runs.
+func _flight(a: Vector2, b: Vector2, n: int, tread: float, fall: float, foot: float, nose = "piedra") -> float:
+	var wide := face(a, b)
+	var rise := fall / n
+	for k in range(n):
+		if k > 0:
+			box(0.0, foot, (k - 1) * tread, wide, -k * rise - foot, tread, "adoquin")
+		box(-0.004, -k * rise - 0.09, k * tread - 0.12, wide + 0.008, 0.094, 0.124, nose)
 	home()
-	var z0 := n_in
-	var z1 := tw.end.y
-	var deep := terrace
-	if deep <= 0.0:
-		return
-	var pts := PackedVector2Array([Vector2(-deep, z0), Vector2(0.0, z0), Vector2(0.0, z1), Vector2(-deep, z1)])
-	flat(pts, 0.0, "adoquin")
-	var low := 0.0                      # how far under the floor the ground is, at its lowest round the terrace
-	for q in [Vector2(-deep, z0), Vector2(-deep, z1), Vector2(-deep, (z0 + z1) / 2.0), Vector2(0.0, z1 + 1.0), Vector2(-deep - 1.0, z1)]:
-		low = minf(low, ground(q.x, q.y))
-	var foot := low - 0.6
-	# the wall that holds it: west, north and south, with its coping
-	for e: Array in [[Vector2(-deep, z0), Vector2(-deep, z1)], [Vector2(0.0, z0), Vector2(-deep, z0)], [Vector2(-deep, z1), Vector2(0.0, z1)]]:
-		var ln := face(e[0], e[1])
-		pieces += 1
-		quad(Vector3(0, foot, 0), Vector3(ln, foot, 0), Vector3(ln, -0.1, 0), Vector3(0, -0.1, 0), "zocalo", Vector3(0, 0, 1))
-		box(-0.06, -0.1, -0.3, ln + 0.12, 0.12, 0.36, "piedra")
-	home()
-	solid(Vector3(-deep / 2.0, (foot - 0.06) / 2.0, (z0 + z1) / 2.0), Vector3(deep, -foot - 0.06, z1 - z0))
-	# the steps, at the south end, coming down southwards: as many as the fall there asks for
-	var wide := minf(2.6, deep - 0.4)
-	var sx := -deep + wide / 2.0 + 0.1
-	var fall := -ground(sx, z1 + 2.4)
-	var n := clampi(int(ceil(fall / 0.165)), 0, 14)
-	var tread := 0.31
-	var run := tread * maxi(n - 1, 0)
-	var stairs := n >= 2 and _room(sx, z1, Vector2(0, 1), run + 2.5, 0.6) >= run + 1.0
-	if stairs:
-		fall = -ground(sx, z1 + run + 0.3)
-		var rise := fall / n
-		for k in range(1, n):
-			box(sx - wide / 2.0, foot, z1 + (k - 1) * tread, wide, -k * rise - foot, tread, "piedra")
-		for k in range(n):              # (the risers are painted blue)
-			box(sx - wide / 2.0 + 0.001, -k * rise - rise + 0.01, z1 + k * tread - 0.012, wide - 0.002, rise - 0.02, 0.014 + (0.07 if k == 0 else 0.0), 0x3f66b0)
-		_hull([Vector3(sx - wide / 2.0, 0.0, z1), Vector3(sx + wide / 2.0, 0.0, z1), Vector3(sx - wide / 2.0, -fall, z1 + run + 0.3), Vector3(sx + wide / 2.0, -fall, z1 + run + 0.3),
-			Vector3(sx - wide / 2.0, foot, z1), Vector3(sx + wide / 2.0, foot, z1), Vector3(sx - wide / 2.0, foot, z1 + run + 0.3), Vector3(sx + wide / 2.0, foot, z1 + run + 0.3)])
-		var down := (spot(sx, z1 + 1.0) - spot(sx, z1)).normalized()
-		MapData.decks.append({"o": spot(sx, z1 + run / 2.0), "ax": -down, "half": run / 2.0 + 0.25, "wide": wide / 2.0, "top": level, "ramp": run, "low": level - fall})
-		yard.append(spot(sx, z1 + run + 0.3))
-	MapData.decks.append(_poly_deck(pts, level))
-	# its railing: along the west edge and the north one, and the south one but for the head of the steps
-	_railing(Vector2(-deep + 0.08, z0 + 0.08), Vector2(-deep + 0.08, z1 - 0.08))
-	_railing(Vector2(-deep + 0.08, z0 + 0.08), Vector2(-0.3, z0 + 0.08))
-	if stairs:
-		_railing(Vector2(sx + wide / 2.0 + 0.05, z1 - 0.08), Vector2(tw.position.x - 0.1, z1 - 0.08))
-	else:
-		_railing(Vector2(-deep + 0.08, z1 - 0.08), Vector2(tw.position.x - 0.1, z1 - 0.08))
-	# the lamp post before the door
-	var lamp := Vector3(-deep + 0.9, 0.0, (nz0 + nz1) / 2.0 + 2.4)
+	var out := Vector2(-(b - a).normalized().y, (b - a).normalized().x)
+	var run := tread * (n - 1)
+	var a1 := a + out * run
+	var b1 := b + out * run             # (solid a hand under its steps: for the cars, and nobody's feet catch on it)
+	_hull([Vector3(a.x, -0.25, a.y), Vector3(b.x, -0.25, b.y), Vector3(a1.x, -fall - 0.25, a1.y), Vector3(b1.x, -fall - 0.25, b1.y),
+		Vector3(a.x, foot, a.y), Vector3(b.x, foot, b.y), Vector3(a1.x, foot, a1.y), Vector3(b1.x, foot, b1.y)])
+	var mid := (a + b) / 2.0
+	var head := spot(mid.x, mid.y)
+	var tail := spot(mid.x + out.x * run, mid.y + out.y * run)
+	MapData.decks.append({"o": (head + tail) / 2.0, "ax": (head - tail).normalized(), "half": run / 2.0 + 0.2, "wide": wide / 2.0, "top": level, "ramp": run, "low": level - fall})
+	yard.append(spot(mid.x + out.x * (run + 0.2), mid.y + out.y * (run + 0.2)))
+	return run
+
+## a lamp post of the terrace: a column of iron, its lantern of four panes
+func _lamp(x: float, z: float) -> void:
+	var lamp := Vector3(x, 0.0, z)
 	drum(lamp, 0.16, 0.12, 0.55, IRON_BLACK, 10)
 	drum(lamp + Vector3(0, 0.55, 0), 0.06, 0.045, 2.75, IRON_BLACK, 8)
 	drum(lamp + Vector3(0, 3.3, 0), 0.06, 0.14, 0.12, IRON_BLACK, 8)
 	cbox(lamp + Vector3(0, 3.66, 0), Vector3(0.26, 0.46, 0.26), 0xfff1c4)
 	drum(lamp + Vector3(0, 3.89, 0), 0.26, 0.04, 0.2, IRON_BLACK, 8)
 	solid(lamp + Vector3(0, 2.0, 0), Vector3(0.3, 4.0, 0.3))
-	yard.append(spot(lamp.x, lamp.z))
+	yard.append(spot(x, z))
+	lamps.append(spot(x, z))
 	W.lamp_spots.append(transform * (lamp + Vector3(0, 3.66, 0)))
+
+## The church stands over the falling ground on its terrace: a floor of flagstones level with its own -- a band of
+## setts along its west edge --, west of the front, round the bell tower and along the south side, on a wall of rubble
+## that comes up into a low parapet with a coping of stone and an iron railing on it. In a mouth of the wall before
+## the tower, between two walls, the steps down to the street at the corner of the Calle Tercia; at the east end of the
+## south side, a step or two down to the ground. A lamp post by the railing north of the steps and another at the
+## terrace's north end.
+func _terrace() -> void:
+	home()
+	if terrace <= 0.0:
+		return
+	var n := _edge.size() - 3           # (the edge's point at the north side of the steps' mouth)
+	var mouth: float = -_edge[n].x
+	var low := 0.0                      # how far under the floor the ground is, at its lowest round the terrace
+	for e: Vector2 in _edge:
+		low = minf(low, ground(e.x - 0.5, e.y))
+	low = minf(low, ground(_edge[-1].x, _zs + 0.5))
+	var foot := low - 0.6
+	# the steps in their mouth: as many as the fall there asks for, their head as far in as they run
+	var fall := -ground(-mouth - 0.3, (_zr0 + _zr1) / 2.0)
+	var risers := clampi(int(ceil(fall / 0.19)), 2, 14)             # (wide and easy, of deep treads, the edge of each painted blue: from the Calle Tercia, Dec 2013)
+	var tread := clampf((mouth - 2.0) / (risers - 1), 0.3, 0.65)
+	var head := -mouth + tread * (risers - 1)
+	_flight(Vector2(head, _zr0), Vector2(head, _zr1), risers, tread, fall, foot, 0x4a6fae)
+	stair = [spot(head + 0.4, (_zr0 + _zr1) / 2.0), spot(-mouth - 0.4, (_zr0 + _zr1) / 2.0)]
+	# ...and the step or two at the east end of the south side
+	var east := -ground(step + 0.6, (D + _zs) / 2.0)
+	var down := clampi(int(ceil(east / 0.17)), 1, 6)
+	if down >= 2:
+		_flight(Vector2(step, _zs - WALL), Vector2(step, D), down, 0.32, east, foot)
+	# the floor, in pieces with no dent in them: flags, and a band of setts along the west edge
+	var parts: Array = []
+	for i in range(_edge.size() - 1):
+		var a: Vector2 = _edge[i]
+		var b: Vector2 = _edge[i + 1]
+		if i == n:
+			parts.append(PackedVector2Array([Vector2(head, a.y), Vector2(0.12, a.y), Vector2(0.12, b.y), Vector2(head, b.y)]))
+			flat(parts[-1], 0.0, "losa")
+		else:
+			parts.append(PackedVector2Array([a, Vector2(0.12, a.y), Vector2(0.12, b.y), b]))
+			flat(PackedVector2Array([a, a + Vector2(1.0, 0), b + Vector2(1.0, 0), b]), 0.0, "adoquin")
+			flat(PackedVector2Array([a + Vector2(1.0, 0), Vector2(0.12, a.y), Vector2(0.12, b.y), b + Vector2(1.0, 0)]), 0.0, "losa")
+	parts.append(PackedVector2Array([Vector2(0.12, tw.end.y), Vector2(tw.end.x, tw.end.y), Vector2(tw.end.x, _zs), Vector2(0.12, _zs)]))
+	flat(parts[-1], 0.0, "losa")
+	parts.append(PackedVector2Array([Vector2(tw.end.x, D - s_in), Vector2(step, D - s_in), Vector2(step, _zs), Vector2(tw.end.x, _zs)]))
+	flat(parts[-1], 0.0, "losa")
+	for part: PackedVector2Array in parts:
+		var hull: Array = []            # (solid under its floor: nobody walks in under it, no car drives in)
+		for q in part:
+			hull.append(Vector3(q.x, -0.06, q.y))
+			hull.append(Vector3(q.x, foot, q.y))
+		_hull(hull)
+		MapData.decks.append(_poly_deck(part, level))
+	# the wall that holds it, up into its parapet, with its coping and its railing: the north end, the west edge on
+	# both sides of the steps' mouth, the two sides of the mouth, the south edge
+	var walls: Array = [[Vector2(0.0, n_in), _edge[0]]]
+	for i in range(_edge.size() - 1):
+		if i != n:
+			walls.append([_edge[i], _edge[i + 1]])
+	walls.append([Vector2(-mouth, _zr0), Vector2(head, _zr0)])
+	walls.append([Vector2(head, _zr1), Vector2(-mouth, _zr1)])
+	walls.append([_edge[-1], Vector2(step, _zs)])
+	for w: Array in walls:
+		var ln := face(w[0], w[1])
+		box(0.0, foot, -WALL, ln, PARAPET - foot, WALL, "zocalo")
+		box(-0.04, PARAPET, -WALL - 0.04, ln + 0.08, 0.07, WALL + 0.08, "piedra")
+	home()
+	for w: Array in walls:
+		var d: Vector2 = ((w[1] as Vector2) - (w[0] as Vector2)).normalized()
+		var inn := Vector2(d.y, -d.x) * (WALL / 2.0)
+		_railing((w[0] as Vector2) + inn, (w[1] as Vector2) + inn, PARAPET + 0.07)
+	# its two lamp posts
+	_lamp(-mouth + WALL + 0.5, _zr0 - 1.0)
+	_lamp((_edge[0] as Vector2).x + WALL + 0.5, n_in + WALL + 0.7)

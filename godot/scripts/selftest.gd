@@ -456,13 +456,23 @@ func _iglesia_checks() -> void:
 	_check(ig.pieces > 400 and ig.top > 15.0 and ig.top < 23.0 and ig.bell_top > 14.0 and ig.bell_top < ig.top and ig.doors.size() == 3 and worst < 0.5,
 		"the church is built by hand over its plot (%.1f x %.1f m): %d pieces, %.1f m to the cross over its crossing, %.1f m to the top of its bell tower; a metre out of its north, south and west doors whoever walks stands %s m from its floor" % [
 		ig.L, ig.D, ig.pieces, ig.top, ig.bell_top, str(at_doors)])
+	var streets: Array = []                 # (to the asphalt as it is drawn, as the houses' fronts are measured: the Cuesta de la Iglesia is 7.5 m wide on paper, and narrower between the church and the houses across it)
+	var mid: Vector2 = ig.spot(ig.L / 2.0, ig.D / 2.0)
+	for s in MapData.segs:
+		if s.a.distance_to(mid) < 90.0 or s.b.distance_to(mid) < 90.0:
+			streets.append(s)
+	var asphalt := func(q: Vector2) -> float:
+		var best := 99.0
+		for s in streets:
+			best = minf(best, MapData.seg_point(s, q).distance_to(q) - MapData.fitted_hw(s))
+		return best
 	var street := 99.0
 	for q: Vector2 in ig.yard:
-		street = minf(street, MapData.road_edge_dist(q))
+		street = minf(street, asphalt.call(q))
 	var door_street := 99.0
 	for q: Vector2 in ig.doors:
-		door_street = minf(door_street, MapData.road_edge_dist(q))
-	_check(street >= 0.3 and door_street > -0.05, "nothing of it stands in a street: of the %d posts, steps and lamp it has outside its plot the nearest to the asphalt is %.1f m off (its terrace goes %.1f m west of the front), and the nearest of its doors %.1f m" % [
+		door_street = minf(door_street, asphalt.call(q))
+	_check(street >= 0.3 and door_street > 0.3, "nothing of it stands in a street: of the %d posts, steps and lamp posts it has outside its plot the nearest to the asphalt as it is drawn is %.1f m off (its terrace goes %.1f m west of the front), and the nearest of its doors %.1f m" % [
 		ig.yard.size(), street if not ig.yard.is_empty() else 0.0, ig.terrace, door_street])
 	var space := get_tree().root.get_world_3d().direct_space_state
 	var stops: Array = []
@@ -474,16 +484,46 @@ func _iglesia_checks() -> void:
 	_check(stops.all(func(s): return absf(s) < 0.6), "it stops whoever walks into it: north wall, south wall, chapel, west front, north transept and bell tower (stopped %s m from each)" % str(stops))
 	if ig.terrace > 0.0:
 		var up: float = MapData.foot(ig.spot(-ig.terrace / 2.0, 9.0)) - ig.level
-		var under: float = MapData.height(ig.spot(-ig.terrace / 2.0, 9.0)) - ig.level
-		_check(absf(up) < 0.02 and under < -0.2, "whoever walks on the terrace before the west front stands on its floor, level with the church's (%.2f m from it), not on the ground %.2f m under it" % [up, -under])
-		var lit := false
-		for h: Vector3 in g.world.lamp_spots:
-			var d: Vector2 = Vector2(h.x, h.z) - ig.spot(-ig.terrace + 0.9, (ig.nz0 + ig.nz1) / 2.0 + 2.4)
-			if d.length() < 0.3:
-				lit = true
-		_check(lit, "and the lamp post before its west door is lit at dusk with the town's")
+		var south: float = MapData.foot(ig.spot(10.0, ig.D + 1.0)) - ig.level
+		var behind: float = ig.level - MapData.height(ig.spot(-ig.terrace - 2.4, 9.0))      # (a metre into the asphalt of the street behind)
+		_check(absf(up) < 0.02 and absf(south) < 0.02 and behind > 1.0 and behind < 2.5,
+			"the church stands on its terrace over the street behind it (Luis, 7 Dec 2026: a metre or two): whoever walks before the west door or along the south side stands on its floor, level with the church's (%.2f and %.2f m from it), %.2f m over the asphalt of the Cuesta de la Iglesia" % [up, south, behind])
+		var head: Vector2 = ig.stair[0]
+		var tail: Vector2 = ig.stair[1]
+		var hs: Array = []
+		var falls := true
+		for k in range(9):
+			hs.append(snappedf(MapData.foot(head.lerp(tail, k / 8.0)) - ig.level, 0.01))
+			if k > 0 and float(hs[k]) > float(hs[k - 1]) + 0.005:
+				falls = false
+		var a3 := Vector3(head.x, MapData.foot(head) + 0.9, head.y)
+		var b3 := Vector3(tail.x, MapData.foot(tail) + 0.9, tail.y)
+		var open: bool = space.intersect_ray(PhysicsRayQueryParameters3D.create(a3, b3, 1)).is_empty() and space.intersect_ray(PhysicsRayQueryParameters3D.create(b3, a3, 1)).is_empty()
+		_check(absf(float(hs[0])) < 0.03 and absf(MapData.foot(tail) - MapData.height(tail)) < 0.1 and float(hs[8]) < -0.6 and falls and open,
+			"whoever walks takes its steps down to the street at the corner of the Calle Tercia: from the terrace's floor to the ground, never up on the way (%s m from the floor), with nothing in the way, %.1f m off the asphalt at their foot" % [str(hs), asphalt.call(tail)])
+		var lifted := 0.0
+		var spots := 0
+		for s in streets:
+			if s.a.distance_to(mid) > 45.0 and s.b.distance_to(mid) > 45.0:
+				continue
+			var along: Vector2 = (s.b - s.a).normalized()
+			var t := 0.0
+			while t <= s.a.distance_to(s.b):
+				for side: float in [-1.0, 1.0]:
+					var q: Vector2 = s.a + along * t + along.orthogonal() * side * (MapData.fitted_hw(s) + 0.9)
+					lifted = maxf(lifted, MapData.foot(q) - MapData.height(q))
+					spots += 1
+				t += 0.5
+		_check(lifted < 0.3, "and whoever strolls along the streets round it, 0.9 m off their asphalt, stays down in the street: at none of %d spots is anybody lifted on to the terrace (%.2f m over the ground at most)" % [spots, lifted])
+		var lit := 0
+		for q: Vector2 in ig.lamps:
+			for h: Vector3 in g.world.lamp_spots:
+				if Vector2(h.x, h.z).distance_to(q) < 0.3:
+					lit += 1
+					break
+		_check(ig.lamps.size() == 2 and lit == 2, "and the terrace's %d lamp posts are lit at dusk with the town's" % ig.lamps.size())
 	else:
-		_skipped("the terrace before the church's west front: the map leaves it no room")
+		_skipped("the church's terrace: the streets round it leave it no room")
 
 
 func _padron_checks(pictures := false) -> void:
@@ -2484,11 +2524,14 @@ func _run() -> void:
 				["capilla", Vector2(47.0, -3.5), 1.7, Vector3(36.5, 3.0, 3.0), 68.0], ["puerta_norte", Vector2(12.6, -5.2), 1.7, Vector3(12.6, 2.4, 0.85), 78.0],
 				["crucero_norte", Vector2(27.0, -7.0), 1.7, Vector3(27.0, 7.5, 0.0), 85.0], ["puerta_sur", Vector2(12.6, 24.4), 1.7, Vector3(12.6, 2.4, 18.6), 78.0],
 				["crucero_sur", Vector2(27.0, 27.0), 1.7, Vector3(27.0, 7.5, 20.0), 85.0], ["fachada_oeste", Vector2(-14.0, 9.0), 1.7, Vector3(0.0, 5.5, 9.5), 80.0],
-				["torre", Vector2(-10.5, 26.0), 1.7, Vector3(3.0, 8.5, 15.6), 80.0], ["escalinata", Vector2(-9.5, 25.0), 1.7, Vector3(-4.5, -0.6, 19.0), 60.0],
+				["torre", Vector2(-10.5, 26.0), 1.7, Vector3(3.0, 8.5, 15.6), 80.0], ["escalinata", Vector2(-11.5, 21.5), 1.7, Vector3(-3.5, -0.3, 17.8), 62.0],
 				["terraza", Vector2(-9.0, 3.0), 6.5, Vector3(-2.0, 1.0, 11.0), 68.0], ["puerta_oeste", Vector2(-5.2, 8.65), 2.8, Vector3(0.0, 1.9, 8.65), 62.0],
 				["cimborrio", Vector2(50.0, -8.0), 22.0, Vector3(27.0, 13.5, 8.6), 36.0], ["campanario", Vector2(-12.0, 28.0), 17.0, Vector3(3.0, 13.5, 15.6), 40.0],
 				["aire_este", Vector2(62.0, 12.0), 30.0, Vector3(20.0, 5.0, 10.0), 55.0], ["aire_norte", Vector2(19.0, -30.0), 34.0, Vector3(19.0, 4.0, 10.0), 55.0],
-				["aire_sur", Vector2(19.0, 50.0), 34.0, Vector3(19.0, 4.0, 10.0), 55.0], ["aire_oeste", Vector2(-30.0, 8.0), 26.0, Vector3(19.0, 5.0, 10.0), 55.0]]
+				["aire_sur", Vector2(19.0, 50.0), 34.0, Vector3(19.0, 4.0, 10.0), 55.0], ["aire_oeste", Vector2(-30.0, 8.0), 26.0, Vector3(19.0, 5.0, 10.0), 55.0],
+				["luis_1_verja", Vector2(-2.1, 13.3), 3.45, Vector3(-10.76, 1.0, 8.3), 75.0], ["luis_2_farola", Vector2(-2.1, 13.3), 3.45, Vector3(-12.0, 1.0, 14.69), 75.0],
+				["luis_3_bajada", Vector2(-2.1, 13.3), 3.45, Vector3(-9.17, 1.0, 20.37), 75.0], ["luis_4_al_sur", Vector2(-2.1, 13.3), 3.45, Vector3(-1.23, 1.0, 23.26), 75.0],
+				["desde_la_cuesta", Vector2(-11.0, 4.0), 1.7, Vector3(0.0, 3.0, 11.0), 80.0], ["lado_sur", Vector2(16.0, 31.0), 1.7, Vector3(8.0, 2.5, 19.0), 80.0]]
 			var sq = g.world.plaza          # (its east end is seen from the square: from by the compass rose and from half way along the walk)
 			for vi in range(views.size()):
 				var cam := Camera3D.new()
