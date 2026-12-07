@@ -54,9 +54,9 @@ const WEAR := {
 	# bare-faced and bare-headed, a shotgun in his hands
 	"escopetero": {"cuerpo": "escopetero", "cabeza": "", "careta": "", "d": "escopeta", "i": "manga"},
 }
-const GUN_CARRY := -1.25               # how the shotgun is turned in his hand when he just carries it: low across his body, its muzzles to his left
+const GUN_CARRY := -2.25               # how the shotgun is turned in his hand when he just carries it: across his body, its muzzles down at the ground by his left foot
 const GUN_LONG := 0.84                 # from the hand on the shotgun's grip to its muzzles
-const GUN_REST := [Vector3(-0.3, 0.62, 0.46), Vector3(0.1, 0.75, 0.48)]        # where his hands hold it, low across his body under the face (the right, the left)
+const GUN_REST := [Vector3(-0.3, 0.64, 0.46), Vector3(-0.06, 0.45, 0.48)]      # where his hands hold it then (the right, the left)
 const MANY := {"danzante": 3, "sonaja": 3, "pecado": 5, "vara": 5}        # of how many kinds a make comes (the rest: of one)
 
 const HEAD := Vector3(0, 1.38, 0)      # the middle of the head (chara.gd: a ball half a metre in radius)

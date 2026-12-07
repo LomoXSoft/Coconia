@@ -58,7 +58,7 @@ const PEC := 18                     # the first of the Pecados, in the order the
 const PECS := 12                    # how many they are
 const GUN := 30                     # their gunman
 const GUN_AT := Vector2(-41.2, -3.4)       # where he stands: by the head of the walk, off the runs' way and the way back
-const GUN_FACE := Vector2(0.45, 0.9)       # ...looking at where the runs set off
+const GUN_FACE := Vector2(1.0, 0.0)        # ...looking down the square, as the runs go
 const GUN_UP := [Vector3(-0.62, 0.95, 0.25), Vector3(-0.62, 1.4, 0.25)]        # his hands with the shotgun straight up beside his head (the right, the left)
 const GUN_LOAD := [Vector3(-0.54, 0.8, 0.2), Vector3(-0.42, 0.92, 0.44)]       # ...and broken open at his side, to load it
 const GUN_POUCH := Vector3(0.36, 0.56, 0.34)                                   # his left hand at the pouch
@@ -677,7 +677,7 @@ func _pose(f, i: int, pose: int, t: float, moving: bool) -> void:
 		var kick := (1.0 - u / 0.16) * 0.07 if u < 0.16 and pose == SHOOT else 0.0
 		d_off = (Trajes.GUN_REST[0] as Vector3).lerp(GUN_UP[0], up).lerp(GUN_LOAD[0], open) - Trajes.GUN_REST[0] - Vector3(0, kick, 0)
 		i_off = (Trajes.GUN_REST[1] as Vector3).lerp(GUN_UP[1], up).lerp((GUN_LOAD[1] as Vector3).lerp(GUN_POUCH, float(how[2])), open) - Trajes.GUN_REST[1] - Vector3(0, kick, 0)
-		gun.rotation = Vector3(0, 0, Trajes.GUN_CARRY).lerp(Vector3.ZERO, up).lerp(Vector3(1.15, 0, 0), open)      # (low across his body, its muzzles to one side; straight up; forward at his side)
+		gun.rotation = Vector3(0, 0, Trajes.GUN_CARRY).lerp(Vector3.ZERO, up).lerp(Vector3(1.15, 0, 0), open)      # (its muzzles at the ground; straight up; forward and down at his side)
 		Trajes.gun_open(worn, open > 0.5)
 		bow = -0.2 * up                                        # (he looks up after it)
 	match pose:

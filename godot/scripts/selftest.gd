@@ -532,8 +532,8 @@ func _fiesta_checks() -> void:
 			apart += 1
 		if (f.p as Vector2).distance_to(fi.where(i, 10.5)) < 0.01 and fi.where(i, 10.5) == fi.where(i, 10.5):
 			same += 1
-	_check(away == 5 and fi.present(10.5) and fi.figs.size() == fi.N and there == fi.N and apart == fi.N and same == fi.N,
-		"the Pecados y Danzantes are in the clock's square from 9:30 to 13:30 and at no other hour (nobody at 8:00, 15:00, 9:29, 13:30 or 2:00: %d of 5); at 10:30 all %d are there (%d), none a neighbour or in anybody's way (%d), each where the clock says (%d); drawing them all takes %d pieces" % [away, fi.N, there, apart, same, fi.drawn()])
+	_check(bool(fi.get_meta("as_played", false)) and away == 5 and fi.present(10.5) and fi.figs.size() == fi.N and there == fi.N and apart == fi.N and same == fi.N,
+		"the Pecados y Danzantes are in the clock's square from 9:30 to 13:30 and at no other hour (nobody at 8:00, 15:00, 9:29, 13:30 or 2:00: %d of 5); at 10:30 all %d are there (%d), none a neighbour or in anybody's way (%d), each where the clock says (%d); with the clock going they are all made and out within 45 ticks, a few at each (%s); drawing them all takes %d pieces" % [away, fi.N, there, apart, same, fi.get_meta("as_played", false), fi.drawn()])
 	# all morning long, every half second: where everybody is
 	var spawn = g._start.get("stand") if g._start is Dictionary else null
 	var door: Vector2 = g.world.reloj.spot(0.0, g.world.reloj.a0 + 0.8)
@@ -602,9 +602,9 @@ func _fiesta_checks() -> void:
 	fi.pose_at(fi.FROM + (float(fi.salvas[0]) + 3.2) / fi.HOUR)
 	var loads: bool = (worn["escopeta"][1] as Node3D).visible and not (worn["escopeta"][0] as Node3D).visible and barrel.global_transform.basis.y.normalized().y < 0.6 and fi._smoke != null and not fi._smoke.visible
 	fi.pose_at(fi.FROM + (float(fi.salvas[3]) - 4.5) / fi.HOUR)
-	var rests: bool = (worn["escopeta"][0] as Node3D).visible and barrel.global_transform.basis.y.normalized().y < 0.9 and not fi._flash.visible
+	var rests: bool = (worn["escopeta"][0] as Node3D).visible and barrel.global_transform.basis.y.normalized().y < -0.4 and not fi._flash.visible
 	_check(ups == fi.salvas.size() and flashes == fi.salvas.size() and loads and rests,
-		"the gunman fires every salva straight up at the sky (%d of %d, the flash over his head at %d), then breaks the shotgun open to load it (%s), and carries it shut and low across his body in between (%s)" % [ups, fi.salvas.size(), flashes, loads, rests])
+		"the gunman fires every salva straight up at the sky (%d of %d, the flash over his head at %d), then breaks the shotgun open to load it (%s), and carries it shut in between, its muzzles down at the ground (%s)" % [ups, fi.salvas.size(), flashes, loads, rests])
 	fi.hold = -1.0
 	fi.apply(10.5, 0.0, true)
 
@@ -2951,7 +2951,14 @@ func _run() -> void:
 		g.phase = "free"
 		g.hud.play_ui.visible = false
 		g.clock = 10.5
-		if g.fiesta != null:
+		if g.fiesta != null:                                  # (as in a game: they are made a few at a tick, with the clock going)
+			await _frames(45)
+			var pu0 = g.fiesta.publico
+			var out := 0
+			for f0 in g.fiesta.figs:
+				out += 1 if f0.visible else 0
+			g.fiesta.set_meta("as_played", g.fiesta.made == g.fiesta.N and pu0 != null and pu0.made == pu0.count() and out == g.fiesta.N)
+			g.clock = 10.5
 			g.fiesta.hold = 8.0                               # (the costumes first, one by one: the morning's crowd stays away till its own pictures)
 		await _frames(20)
 		var pz = g.world.plaza
@@ -3039,10 +3046,10 @@ func _run() -> void:
 					["balcones_norte", 59.0, Vector3(-25.0, 4.5, 2.4), Vector3(-26.0, -9.5, 3.9), 70.0],
 					["balcones_sur", 59.0, Vector3(-25.0, -4.5, 2.4), Vector3(-24.0, 9.5, 3.9), 70.0],
 					["alfombra", 20.0, Vector3(-30.0, 1.4, 1.5), Vector3(-22.0, 0.0, 0.2), 58.0],
-					["escopetero", 44.0, Vector3(-39.0, -0.9, 1.5), Vector3(-41.2, -3.4, 1.2), 48.0],
-					["salva", 48.06, Vector3(-37.6, -0.2, 1.4), Vector3(-41.2, -3.4, 1.9), 55.0],
-					["salva_humo", 48.9, Vector3(-37.6, -0.2, 1.4), Vector3(-41.2, -3.4, 1.9), 55.0],
-					["recarga", 51.2, Vector3(-39.0, -0.9, 1.5), Vector3(-41.2, -3.4, 1.2), 48.0],
+					["escopetero", 44.0, Vector3(-38.2, -2.2, 1.5), Vector3(-41.2, -3.4, 1.1), 48.0],
+					["salva", 48.06, Vector3(-36.8, -1.8, 1.4), Vector3(-41.2, -3.4, 1.9), 55.0],
+					["salva_humo", 48.9, Vector3(-36.8, -1.8, 1.4), Vector3(-41.2, -3.4, 1.9), 55.0],
+					["recarga", 51.2, Vector3(-38.2, -2.2, 1.5), Vector3(-41.2, -3.4, 1.1), 48.0],
 					["publico_norte", c0 + whole * 0.4, Vector3(-22.0, 1.5, 1.7), Vector3(-22.0, -6.2, 1.1), 78.0],
 					["publico_sur", c0 + whole * 0.4, Vector3(-22.0, -1.5, 1.7), Vector3(-22.0, 6.2, 1.1), 78.0],
 					["publico_aire", run1 + 3.0, Vector3(-24.0, 16.0, 13.0), Vector3(-24.0, 0.0, 0.0), 62.0],
