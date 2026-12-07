@@ -1,5 +1,5 @@
-"""Builds the Android package: dist/Coconia.apk, signed with the studio's key (the one Matritellus is signed with:
-Coconia's package name is its own, com.lomoxgames.coconia, so the two install side by side).
+"""Builds the Android package: dist/Coconia.apk, signed with Coconia's own key (Luis, 7 Dec 2026: «Clave propia»;
+0.0.1 went out signed with Matritellus's, so a phone with 0.0.1 must uninstall it once before a later version installs).
 
     python tools/make_apk.py X.Y.Z      (the version being released, e.g. 0.0.4)
     python tools/make_apk.py            (a test build: the version already in project.godot, or the last git tag)
@@ -8,8 +8,8 @@ Coconia's package name is its own, com.lomoxgames.coconia, so the two install si
 0. the version: X.Y.Z goes into godot/project.godot (application/config/version, where the game can read it) and into
    the Android preset, as the name the phone shows (version/name) and as the number that tells it which build is
    newer (version/code = X*10000 + Y*100 + Z, so 0.0.4 is 4 and 0.1.0 is 100: it must only ever go up);
-1. Godot exports the "Android" preset (godot/export_presets.cfg), signed with the release keystore in
-   C:/Users/luis_/Fable/tools/android (its password is in keystore_pass.txt there, and is never printed) -- from
+1. Godot exports the "Android" preset (godot/export_presets.cfg), signed with coconia-release.keystore (alias coconia) in
+   C:/Users/luis_/Fable/tools/android (its password is in coconia_keystore_pass.txt there, and is never printed) -- from
    the Android copy of the project (tools/android_copia.py, dist/_android/godot: its 3D textures VRAM compressed,
    since 28 Nov 2026), not from godot/ itself;
 2. the radio stations (godot/radio, which Godot leaves out: the folder has a .gdignore) go into the package as
@@ -36,9 +36,10 @@ OUT = ROOT / 'dist' / (('Coconia-Lite' if LITE else 'Coconia') + ('-depurar' if 
 LOG_PATH = '/storage/emulated/0/Android/data/com.lomoxgames.coconia%s/files/godot.log' % ('.lite' if LITE else '')
 env = dict(os.environ)
 env['JAVA_HOME'] = str(AND / 'jdk-17.0.21+9')
-env['GODOT_ANDROID_KEYSTORE_RELEASE_PATH'] = str(AND / 'matritellus-release.keystore')
-env['GODOT_ANDROID_KEYSTORE_RELEASE_USER'] = 'matritellus'
-env['GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD'] = (AND / 'keystore_pass.txt').read_text().strip()
+KEYSTORE, ALIAS, PASS_FILE = AND / 'coconia-release.keystore', 'coconia', AND / 'coconia_keystore_pass.txt'
+env['GODOT_ANDROID_KEYSTORE_RELEASE_PATH'] = str(KEYSTORE)
+env['GODOT_ANDROID_KEYSTORE_RELEASE_USER'] = ALIAS
+env['GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD'] = PASS_FILE.read_text().strip()
 for _k in ('PATH', 'USER', 'PASSWORD'):                # (the debug template signs with the same key: the phone keeps its data)
     env['GODOT_ANDROID_KEYSTORE_DEBUG_' + _k] = env['GODOT_ANDROID_KEYSTORE_RELEASE_' + _k]
 
@@ -193,8 +194,8 @@ n = len(radio_entries)
 aligned = OUT.with_name('_aligned.apk')
 subprocess.run([str(BT / 'zipalign.exe'), '-f', '-p', '4', str(tmp), str(aligned)], check=True)
 signer = str(BT / 'apksigner.bat')
-subprocess.run([signer, 'sign', '--v1-signing-enabled', 'false', '--ks', str(AND / 'matritellus-release.keystore'), '--ks-key-alias', 'matritellus',
-                '--ks-pass', 'file:' + str(AND / 'keystore_pass.txt'), '--out', str(OUT), str(aligned)], env=env, check=True, shell=True)
+subprocess.run([signer, 'sign', '--v1-signing-enabled', 'false', '--ks', str(KEYSTORE), '--ks-key-alias', ALIAS,
+                '--ks-pass', 'file:' + str(PASS_FILE), '--out', str(OUT), str(aligned)], env=env, check=True, shell=True)
 subprocess.run([signer, 'verify', str(OUT)], env=env, check=True, shell=True)
 # Verify every station and track from index.json is both in the APK and registered in assets.sparsepck
 with zipfile.ZipFile(OUT) as zchk:

@@ -34,7 +34,8 @@ El estado del proyecto, el reparto de ficheros entre sesiones y lo pendiente est
 | Linux / Steam Machine | `python tools/make_linux.py` | `dist/Coconia-Linux.tar.gz` |
 
 - **Primero el de Android**: escribe la versión en `godot/project.godot` y en el preset de Android (código de versión `X*10000 + Y*100 + Z`), y los otros dos la llevan desde ahí.
-- **Firma de Android:** la clave está **fuera del repo**, en `C:/Users/luis_/Fable/tools/android`. Su contraseña nunca se escribe en ningún archivo del proyecto.
+- **Firma de Android:** Coconia tiene clave propia, `coconia-release.keystore` (alias `coconia`), **fuera del repo**, en `C:/Users/luis_/Fable/tools/android`; su contraseña está en `coconia_keystore_pass.txt` al lado y nunca se escribe en ningún archivo del proyecto. Sin esos dos ficheros no se puede actualizar el juego en los móviles: guarda copia. El APK de 0.0.1 se firmó con la clave de Matritellus: quien lo tenga instalado debe desinstalarlo una vez.
+- **Probar en el móvil por USB:** `MATRI_PRUEBA=1 python tools/make_apk.py` hace `dist/Coconia-prueba.apk`, que escribe su registro en `/sdcard/Android/data/com.lomoxgames.coconia/files/godot.log` (se lee con `adb pull`).
 - **Windows:** el instalador acepta `/silent`, `/dir=<carpeta>` y `/nodesktop`; `Desinstalar.exe /silent` lo quita sin preguntar. Las partidas quedan en `%APPDATA%\Godot\app_userdata\Coconia`.
 - **Linux:** el paquete lleva `instalar.sh`, `desinstalar.sh` y un `LEEME.txt`.
 
