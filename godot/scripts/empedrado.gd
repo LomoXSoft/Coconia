@@ -58,7 +58,7 @@ const BEND := 2.0          # how far from a bend of the street its lines begin t
 static func is_paved(r: Dictionary) -> bool:
 	return int(r["k"]) == 0 and int(r.get("paved", 0)) == 3
 
-## ...or a street of concrete? (`paved` 4: with the strip of panels; 5: plain)
+## ...or a street of concrete? (`paved` 4: painted down its middle; 5: plain)
 static func is_concrete(r: Dictionary) -> bool:
 	var kind := int(r.get("paved", 0))
 	return int(r["k"]) == 0 and (kind == 4 or kind == 5)

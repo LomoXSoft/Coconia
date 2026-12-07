@@ -79,7 +79,7 @@ func _ready() -> void:
 		var p := PackedInt32Array()
 		for v in r["p"]:
 			p.append(int(v))
-		roads.append({"w": float(r["w"]), "k": int(r["k"]), "h": String(r["h"]), "n": fictional(String(r["n"])), "p": p, "paved": int(r.get("paved", 0)), "ow": int(r.get("ow", 0))})   # (paved 1: a pedestrian street in setts and brick; 2: a lane in grey pavers, closed to traffic; 3: setts and brick between bollards, open to traffic -- level from front to front, the three of them; 4: a street of concrete with a strip of panels down its middle; 5: one of plain concrete -- streets like any other but for their ground. empedrado.gd)
+		roads.append({"w": float(r["w"]), "k": int(r["k"]), "h": String(r["h"]), "n": fictional(String(r["n"])), "p": p, "paved": int(r.get("paved", 0)), "ow": int(r.get("ow", 0))})   # (paved 1: a pedestrian street in setts and brick; 2: a lane in grey pavers, closed to traffic; 3: setts and brick between bollards, open to traffic -- level from front to front, the three of them; 4: a street of concrete painted down its middle; 5: one of plain concrete -- streets like any other but for their ground. empedrado.gd)
 	clr = data["clr"]
 	walls = data["walls"]
 	roofs_gable = data["roofs_gable"]

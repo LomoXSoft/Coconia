@@ -805,7 +805,7 @@ func _zebras() -> void:
 		var d: Vector2 = s.b - s.a
 		var length := d.length()
 		var hw := MapData.fitted_hw(s)
-		if length < 14.0 or hw < 2.4 or int(s.road.get("paved", 0)) == 4:       # (none painted on the street with the strip of panels)
+		if length < 14.0 or hw < 2.4 or int(s.road.get("paved", 0)) == 4:       # (none on the street painted down its middle)
 			continue
 		var u := d / length
 		var n := Vector2(-u.y, u.x)
