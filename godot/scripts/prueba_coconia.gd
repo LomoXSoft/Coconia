@@ -28,6 +28,7 @@ func run(t) -> void:
 	T._casas_checks()                            # (what is built by hand on this map, if anything: the houses, the clock's tower, its square)
 	T._reloj_checks()
 	T._plaza_checks()
+	T._iglesia_checks()
 	if T.shots:                                  # `coconia shots`: what the town looks like (godot/shots/coconia_*.png)
 		await _pictures()
 		if OS.get_cmdline_user_args().has("--solofotos"):
@@ -97,8 +98,13 @@ func _town_checks() -> void:
 	var road: Dictionary = MapData.nearest_road(here)
 	var off: float = (road["p"] as Vector2).distance_to(here)
 	T._check(off < 14.0, "you stand by a street (%.1f m from the middle of the nearest one)" % off)
-	var halls: Array = MapData.pois_of("townhall")      # (a new game starts before the town hall, if the map has one: game.gd _pick_home)
-	if not halls.is_empty():
+	var halls: Array = MapData.pois_of("townhall")      # (a new game starts at the foot of the town clock if the town has one built, else before the town hall the map has: game.gd _pick_home)
+	var clock = g.world.reloj
+	if clock != null:
+		var from_door: float = (clock.spot(0.0, clock.a0) as Vector2).distance_to(g.player.p)
+		T._check(from_door < 3.0 and MapData.road_edge_dist(g.player.p) > 0.5 and g.home_spot.distance_to(g.player.p) < 0.5,
+			"you start at the foot of the town clock, before its door (%.1f m from it, %.1f m off the asphalt, at %s), and that is where you come back to" % [from_door, MapData.road_edge_dist(g.player.p), str(g.player.p)])
+	elif not halls.is_empty():
 		var from_hall: float = (halls[0] as Vector2).distance_to(g.player.p)
 		T._check(from_hall < 30.0, "you start before the town hall the map has (%.1f m from its place on the map, at %s)" % [from_hall, str(g.player.p)])
 	var hit := PhysicsRayQueryParameters3D.create(MapData.at(here, 30.0), MapData.at(here, -30.0), 1)

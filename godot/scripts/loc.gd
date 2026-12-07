@@ -1549,6 +1549,7 @@ const TX := {
 	"t_faint_salud": {"es": "Un empacho de los gordos. Te han recogío del suelo y te han traío al centro de salud. Ya estás {apañao|apañá}.", "en": "A proper bellyful. They picked you up off the ground and brought you to the health centre. You’ll live."},
 	"t_faint_wake": {"es": "Un empacho de los gordos. Te han recogío del suelo y te han dejao en la puerta de casa.", "en": "A proper bellyful. They picked you up off the ground and left you at your own door."},
 	"t_faint_hall": {"es": "Un empacho de los gordos. Te han recogío del suelo y te han dejao en la puerta del ayuntamiento.", "en": "A proper bellyful. They picked you up off the ground and left you at the town hall’s door."},
+	"t_faint_clock": {"es": "Un empacho de los gordos. Te han recogío del suelo y te han dejao al pie del Reloj.", "en": "A proper bellyful. They picked you up off the ground and left you at the foot of the town clock."},
 	"offer_accept": {"es": "Aceptar", "en": "Accept"},
 	"offer_reject": {"es": "Rechazar", "en": "Turn it down"},
 	"offer_si": {"es": "Sí", "en": "Yes"},

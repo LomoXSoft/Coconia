@@ -1809,14 +1809,23 @@ func _dress_flowers() -> void:
 		if is_instance_valid(f["node"]):
 			pickups.dress(f["node"])
 
-## Where a new game starts, and where you come back to while no house is yours (Luis, 6 Dec 2026: «De momento empezar
+## Where a new game starts, and where you come back to while no house is yours: at the foot of the town clock, before
+## its door, in a town that has one built (Luis, 7 Dec 2026: «convertir el reloj municipal de camuñas en la nueva zona
+## de comienzo»; reloj.gd) -- "stand" is that spot. Failing that, as it was (Luis, 6 Dec 2026: «De momento empezar
 ## en el ayuntamiento»): the street before the town hall, by what the map says -- its "townhall" place, and the map's
 ## origin when that lies at the hall (the bake of a town puts it at the middle of the hall's front). A map with no
 ## town hall: the middle of its streets. "front" is the spot the street is before: you stand on its side of it.
 func _pick_home() -> Dictionary:
 	var at: Vector2 = MapData.town_centre
 	var halls: Array = MapData.pois_of("townhall")
-	if not halls.is_empty():
+	var stand = null
+	if world.reloj != null:
+		at = world.reloj.where
+		for out: float in [1.7, 1.4, 1.1]:          # (before its door: clear of the street and of every wall but the tower's own)
+			var foot: Vector2 = world.reloj.spot(0.0, world.reloj.a0 + out)
+			if stand == null and MapData.road_edge_dist(foot) > 0.55 and MapData.room_at(foot) > out - 0.2:
+				stand = foot
+	elif not halls.is_empty():
 		at = halls[0]
 		if at.length() < 40.0:
 			at = Vector2.ZERO
@@ -1829,6 +1838,8 @@ func _pick_home() -> Dictionary:
 			best = s
 	var road: Dictionary = MapData.nearest_road(Geometry2D.get_closest_point_to_segment(at, best.a, best.b) if best != null else at)
 	road["front"] = at
+	if stand != null:
+		road["stand"] = stand
 	return road
 
 ## What the free mode needs and nothing else: you at your door, a car by it, the town's parked cars and its
@@ -1859,6 +1870,8 @@ func _setup_places_and_actors() -> void:
 	elif MapData.room_at(_start["p"] - _perp(su) * off) < MapData.room_at(_start["p"] + _perp(su) * off):
 		home_side = -1.0
 	player.p = _start["p"] + _perp(su) * home_side * off
+	if _start.has("stand"):
+		player.p = _start["stand"]
 	_home_pavement = player.p
 	home_spot = player.p
 	cam_yaw = atan2(su.x, su.y)
@@ -4508,7 +4521,7 @@ func _to_bed() -> void:
 func _can_nap() -> bool:
 	if casa == null:
 		return (phase == "play" or phase == "free") and in_car == null and not indoors and dlg == null and steps[si]["type"] != "deliver" and side == null \
-			and steps[si]["type"] != "sleep" and player.p.distance_to(places["home"]["p"]) < 7.0 and comida.faint == null
+			and steps[si]["type"] != "sleep" and player.p.distance_to(home_spot) < 7.0 and comida.faint == null
 	return (phase == "play" or phase == "free") and in_car == null and indoors and inside_of == casa and dlg == null and steps[si]["type"] != "deliver" \
 		and side == null and (steps[si]["type"] != "sleep" or _step_flag == "bed") and casa.bed_near(player.p) and comida.faint == null
 
@@ -5359,7 +5372,7 @@ func faint_wake(told := "") -> void:
 	cam_pos = Vector3(player.p.x - sin(cam_yaw) * 5.0, MapData.height(player.p) + 3.0, player.p.y - cos(cam_yaw) * 5.0)
 	cam_look = MapData.at(player.p, 1.6)
 	if told == "":                               # (the faint's own word; the helicopter's says its own: rescate.gd)
-		hud.toast(Loc.t(("t_faint_wake" if home_door else "t_faint_hall") if at == home_spot else "t_faint_salud"), 6.0)
+		hud.toast(Loc.t(("t_faint_wake" if home_door else ("t_faint_clock" if _start.has("stand") else "t_faint_hall")) if at == home_spot else "t_faint_salud"), 6.0)
 		Sfx.jingle([392, 523, 659], 0.14)
 	elif told != "-":
 		hud.toast(told, 6.0)

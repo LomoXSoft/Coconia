@@ -150,6 +150,8 @@ func build(world, d: Dictionary) -> Node3D:
 			_cierre(Short.CIERRES[id] as Array)
 		elif Short.HILERA21.has(id):
 			_hilera21(String(Short.HILERA21[id]))
+		elif TRY.has(id):
+			_from_spec(_unpack(TRY[id]))
 		elif SPECS.has(id):
 			_from_spec(SPECS[id])
 		elif Short.HOUSES.has(id):
@@ -991,6 +993,11 @@ var _hx1 := 0.0
 var _flank := false             # the side front being built is the house's longest to another street (its notices: lado=1)
 var _ring := PackedVector2Array()     # the outline of the piece of the plot whose walls are being built (_plain: its corners)
 var _roof_key := "tiles"        # what the sloping roof is laid in: "tiles", or "uralita" (the line "uralita")
+var _alero := -1                # the eaves' course of tiles painted with lime, this colour ("cal", or the line "alero=<colour>"); -1: bare tiles
+var _pretil := -1               # a flat roof's parapet pierced in a lattice of this colour (the line "pretil=<colour>"); -1: a plain one
+var _pretil_h := 0.7            # ...and how high it stands over the coping
+var _pretil_post = 0xf2efe6     # ...and what its posts are of: the top floor's own wall
+static var TRY := {}            # id -> a line in the short form, for trying one out (the self-test's `casas prueba`): read before the tables
 
 func _mat(spec):
 	if spec is int:
@@ -1021,7 +1028,15 @@ static func _word(s: String):
 ##           k=chapa: corrugated sheet, with its ribs)
 ## <at> may be several places at once (.2,.5,.8); what is left out takes the usual size; options are key=value as in
 ## the long form (g=bars b=8a6a4a d=0.5 f=... s=... sb=... l=brick bal=iron k=curtain c=... bw=... nb=1).
+##     oc <at> [across sill]   (a round window, an óculo: s= the ring round it -- brick if nothing is said --, sb= how
+##                              wide, f= its frame's colour. It is laid on the wall: no hole is cut for it)
+## and a door or a gate may be k=clavos: two leaves of wooden panels (cuarterones) with rows of big nail heads.
 ## A floor written "=" is the one below it again. "tol=0.9" and "trim=<colour>" may stand as lines of their own.
+## The eaves "cal" are the plain ones of tiles with their course on edge and the ends of the first row painted with
+## lime, as in the old streets of Camuñas (Principal, 7 Dec 2026); a line "alero=<colour>" paints them that colour
+## under any eaves.
+## A line "pretil=<colour>" or "pretil=<colour>:<height>" pierces a flat roof's parapet: over the coping, a lattice of
+## rhombs of that colour between posts of the wall's own render (the blue one on the Plaza Ramón y Cajal).
 ## A line that begins "lado " is a floor of the house's longest wall to another street, ground floor first, written the
 ## same way (positions along that wall from its left end as you face it; its notices, signs, awnings and lean-tos go on it). Without them that wall
 ## gets a plain row of the house's own windows; a floor written "lado wall=..." with nothing else is a blank wall.
@@ -1088,7 +1103,11 @@ static func _unpack(a: Array) -> Dictionary:
 		if line == "=":
 			spec[into].append(spec[into][-1])
 			continue
-		if line.begins_with("tol=") or line.begins_with("trim="):
+		if line.begins_with("pretil="):            # a flat roof's parapet pierced in a lattice (see the docs)
+			var pv := line.substr(7).strip_edges()
+			spec["pretil"] = [pv.get_slice(":", 0).hex_to_int(), pv.get_slice(":", 1).to_float() if ":" in pv else 0.7]
+			continue
+		if line.begins_with("tol=") or line.begins_with("trim=") or line.begins_with("alero="):
 			spec[line.get_slice("=", 0)] = _word(line.get_slice("=", 1))
 			continue
 		var segs := line.split("|")
@@ -1157,6 +1176,11 @@ static func _unpack(a: Array) -> Dictionary:
 					if not f.has("stairs"):
 						f["stairs"] = []
 					f["stairs"].append([String(words[0]).to_float(), String(words[1]).to_float(), float(o.get("w", 0.9)), int(o.get("c", 0x24221f))])
+				"oc":                             # a round window: oc <at>[,<at>...] [across sill] [s=its ring] [sb=how wide] [f=its frame]
+					if not f.has("oculi") and not words.is_empty():
+						f["oculi"] = []
+					for at in (String(words[0]).split(",") if not words.is_empty() else PackedStringArray()):
+						f["oculi"].append([at.to_float(), String(words[1]).to_float() if words.size() > 1 else 0.7, String(words[2]).to_float() if words.size() > 2 else 1.2, o.get("s", "brick"), float(o.get("sb", 0.14)), int(o.get("f", 0xf1eee6))])
 				"ter":
 					var tr: Array = [String(words[0]).to_float(), String(words[1]).to_float(), String(words[2]).to_float(), -1 if String(words[3]) == "-1" else String(words[3]).hex_to_int()]
 					if words.size() > 4:
@@ -1192,6 +1216,90 @@ func surround(r: Rect2, face: float, key, band := 0.13, to_floor := false) -> vo
 		box(r.position.x - band, r.position.y - band, face - 0.02, r.size.x + band * 2.0, band, 0.05, key)
 	box(r.position.x - band, r.position.y, face - 0.02, band, r.size.y, 0.05, key)
 	box(r.end.x, r.position.y, face - 0.02, band, r.size.y, 0.05, key)
+
+## A round window (an óculo) on the face of a wall: its middle (cx, cy), its radius, a ring `band` wide round it
+## (brick, mostly) standing a little out of the wall, a thin frame and a cross of wood in the dark of its glass.
+func oculus(cx: float, cy: float, r: float, face: float, ring, band: float, frame: int) -> void:
+	var n := 20
+	var zg := face + 0.012
+	var zr := face + 0.04
+	var o := Vector3(cx, cy, 0.0)
+	for k in range(n):
+		var c0 := Vector3(cos(TAU * k / n), sin(TAU * k / n), 0.0)
+		var c1 := Vector3(cos(TAU * (k + 1) / n), sin(TAU * (k + 1) / n), 0.0)
+		var up := Vector3(0, 0, 1)
+		tri(o + up * zg, o + c0 * r + up * zg, o + c1 * r + up * zg, 0x2f4a6b, up)                                                   # the glass
+		quad(o + c0 * (r - 0.05) + up * (zg + 0.01), o + c0 * r + up * (zg + 0.01), o + c1 * r + up * (zg + 0.01), o + c1 * (r - 0.05) + up * (zg + 0.01), frame, up)      # its frame
+		quad(o + c0 * r + up * zr, o + c0 * (r + band) + up * zr, o + c1 * (r + band) + up * zr, o + c1 * r + up * zr, ring, up)     # the ring
+		var mid := ((c0 + c1) / 2.0).normalized()
+		quad(o + c0 * (r + band) + up * face, o + c1 * (r + band) + up * face, o + c1 * (r + band) + up * zr, o + c0 * (r + band) + up * zr, ring, mid)       # ...its edge, outside and in
+		quad(o + c0 * r + up * zg, o + c1 * r + up * zg, o + c1 * r + up * zr, o + c0 * r + up * zr, ring, -mid)
+	box(cx - 0.02, cy - r + 0.04, zg, 0.04, 2.0 * r - 0.08, 0.012, frame)
+	box(cx - r + 0.04, cy - 0.02, zg, 2.0 * r - 0.08, 0.04, 0.012, frame)
+
+## The pierced parapet of a flat roof: from x0 to x1 over the coping at y, `h` high, in the plane z -- posts of the
+## wall's own render, a rail on top, and between them a lattice of rhombs of colour `col`.
+func pretil(x0: float, x1: float, y: float, h: float, z: float, col: int, post) -> void:
+	var bays := maxi(1, int(round((x1 - x0) / 2.2)))
+	var pw := 0.22
+	var span := (x1 - x0 - pw) / bays
+	for k in range(bays + 1):
+		box(x0 + k * span, y, z - 0.11, pw, h + 0.06, 0.22, post)
+	box(x0, y + h, z - 0.08, x1 - x0, 0.07, 0.16, post)
+	box(x0, y, z - 0.06, x1 - x0, 0.06, 0.12, post)
+	var pitch := 0.21
+	var t := 0.034                              # (half of how wide a bar of it is, across its run)
+	var y0 := y + 0.06
+	var ph := h - 0.06
+	for k in range(bays):
+		var a := x0 + k * span + pw
+		var w := span - pw
+		for dir in [1.0, -1.0]:
+			var i := -int(ceil(ph / pitch))
+			while i * pitch < w:
+				# the bar that starts at (i * pitch, 0) and climbs one for one, cut to the bay
+				var s0 := maxf(0.0, -i * pitch)
+				var s1 := minf(ph, w - i * pitch)
+				if s1 - s0 > 0.03:
+					var xa := i * pitch + s0
+					var xb := i * pitch + s1
+					if dir < 0.0:
+						xa = w - xa
+						xb = w - xb
+					var p := Vector3(a + xa, y0 + s0, z)
+					var q := Vector3(a + xb, y0 + s1, z)
+					var across := Vector3(-(q.y - p.y), q.x - p.x, 0.0).normalized() * t
+					quad(p - across, p + across, q + across, q - across, col, Vector3(0, 0, 1))
+					quad(p - across, q - across, q + across, p + across, col, Vector3(0, 0, -1))
+				i += 1
+
+## A gate of old wood in two leaves, each of framed panels (cuarterones) with a big nail head at every crossing of its
+## frame: the gates of the labradores' houses.
+func studded_doors(x: float, y: float, w: float, h: float, face: float, wood: int) -> void:
+	var z := face - 0.2
+	var dark := _dark(wood, 0.3)
+	var iron := 0x1c1a18
+	box(x, y, z - 0.04, w, h, 0.04, "w%d" % wood)
+	var leaves := 2 if w > 1.15 else 1
+	var rows := maxi(2, int(round(h / 0.62)))
+	for l in range(leaves):
+		var lx := x + l * w / leaves
+		var lw := w / leaves
+		var cols := maxi(1, int(round(lw / 0.6)))
+		var cw := (lw - 0.1) / cols
+		var rh := (h - 0.1) / rows
+		for r in range(rows):
+			for cc in range(cols):
+				box(lx + 0.05 + cc * cw + 0.07, y + 0.05 + r * rh + 0.07, z, cw - 0.14, rh - 0.14, 0.012, dark)      # a panel, sunk in its frame's shadow
+				box(lx + 0.05 + cc * cw + 0.11, y + 0.05 + r * rh + 0.11, z + 0.012, cw - 0.22, rh - 0.22, 0.014, "w%d" % wood)
+		for r in range(rows + 1):                # the nails: one at each crossing of the frame
+			for cc in range(cols + 1):
+				box(lx + 0.05 + cc * cw - 0.03, y + 0.05 + r * rh - 0.03, z, 0.06, 0.06, 0.03, iron)
+	if leaves == 2:
+		box(x + w / 2.0 - 0.02, y, z, 0.04, h, 0.016, dark)       # where the two leaves meet
+	box(x - 0.04, y, z - 0.02, 0.06, h, 0.12, dark)              # the frame
+	box(x + w - 0.02, y, z - 0.02, 0.06, h, 0.12, dark)
+	box(x - 0.04, y + h - 0.04, z - 0.02, w + 0.08, 0.06, 0.12, dark)
 
 ## a folding lattice shut over a window
 func lattice(x: float, y: float, w: float, h: float, face: float) -> void:
@@ -1398,6 +1506,8 @@ func _opening(kind: String, r: Rect2, o: Dictionary, face: float, y: float) -> v
 					curtain_door(x, y, w, h, face, o)
 				"metal":
 					sheet_door(x, y, w, h, face, int(o.get("c", 0x6a7278)), 0.28)
+				"clavos", "cuarterones":
+					studded_doors(x, y, w, h, face, int(o.get("c", 0x6b4424)))
 				_:
 					panel_door(x, y, w, h, face, int(o.get("c", 0x6b4424)))
 			if String(o.get("g", "")) == "tijera":
@@ -1432,6 +1542,8 @@ func _opening(kind: String, r: Rect2, o: Dictionary, face: float, y: float) -> v
 					roller_door(x, y, w, gh, face, int(o.get("c", 0x7a5a40)))
 				"sect":
 					sect_door(x, y, w, gh, face, int(o.get("c", 0x7a5a40)))
+				"clavos", "cuarterones":
+					studded_doors(x, y, w, gh, face, int(o.get("c", 0x6b4424)))
 				_:
 					sheet_door(x, y, w, gh, face, int(o.get("c", 0x6a7278)), 0.35)
 			box(x - 0.05, y - 0.6, face - 0.3, w + 0.1, 0.6, 0.4, 0x9a958c)                   # its threshold
@@ -1547,6 +1659,9 @@ func _facade(L: float, spec: Dictionary, side := false) -> float:
 		if f.has("band"):
 			box(0.0, y - 0.07, fly, L, 0.14, 0.04, _mat(f["band"]))
 		if not side:
+			for oc in f.get("oculi", []):            # a round window, laid on the face of the wall
+				var orr: float = float(oc[1]) / 2.0
+				oculus(float(oc[0]) * L, y + minf(float(oc[2]) + orr, h - orr - float(oc[4]) - 0.05), orr, fly, _mat(oc[3]), float(oc[4]), int(oc[5]))
 			for pt in f.get("patches", []):          # a window walled up, a mended stretch: laid on the face of the wall
 				var px0: float = float(pt[0]) * L - float(pt[1]) / 2.0
 				if i == n - 1:                       # (on the top floor it ends at the wall's top)
@@ -1708,20 +1823,23 @@ func _words(on: Node3D, text: String, at: Vector3, px: int, hex: int, size: floa
 
 ## the edge of the roof over a front `L` long whose top floor stands `zf` out: returns how far out the roof's edge is
 func _eaves(L: float, zf: float, kind: String) -> float:
+	var row := _dark(_alero, 0.07) if _alero >= 0 else 0xb0603e      # the ends of the first row of tiles (lime-washed with the course under them, if so)
 	match kind:
 		"brackets":
 			for i in range(int(L / 0.56) + 1):
 				box(0.12 + i * 0.56, top, zf, 0.09, 0.17, 0.62, 0x5a3a22)
 			box(-0.15, top + 0.17, zf - 0.1, L + 0.3, 0.05, 0.8, 0x9c5a3e)
-			box(-0.18, top + 0.2, zf + 0.64, L + 0.36, 0.09, 0.08, 0xb0603e)
+			box(-0.18, top + 0.2, zf + 0.64, L + 0.36, 0.09, 0.08, row)
 			return zf + 0.7
 		"cornice":
 			box(0.0, top - 0.24, zf, L, 0.24, 0.1, 0xf4f0e6)
 			box(-0.05, top - 0.09, zf, L + 0.1, 0.15, 0.24, 0xf4f0e6)
-			box(-0.08, top + 0.06, zf + 0.2, L + 0.16, 0.09, 0.08, 0xb0603e)
+			box(-0.08, top + 0.06, zf + 0.2, L + 0.16, 0.09, 0.08, row)
 			return zf + 0.28
 		"flat":
 			box(-0.03, top - 0.02, zf - 0.28, L + 0.06, 0.1, 0.34, 0xd9d4c8)       # the coping of its parapet
+			if _pretil >= 0:
+				pretil(0.0, L, top + 0.08, _pretil_h, zf - 0.14, _pretil, _pretil_post)
 			return zf
 		"pinon<", "pinon>":                    # (the rake along the sloping top is drawn with it: _gable_top)
 			return zf + 0.14
@@ -1729,15 +1847,15 @@ func _eaves(L: float, zf: float, kind: String) -> float:
 			for i in range(int((L - 0.1) / 0.24) + 1):
 				box(0.05 + i * 0.24, top - 0.24, zf, 0.12, 0.12, 0.1, "brick_red")
 			box(-0.05, top - 0.12, zf, L + 0.1, 0.12, 0.16, "brick_red")
-			box(-0.1, top, zf + 0.1, L + 0.2, 0.1, 0.14, 0xb0603e)
+			box(-0.1, top, zf + 0.1, L + 0.2, 0.1, 0.14, row)
 			return zf + 0.24
 	if _roof_key == "uralita" or _roof_key.begins_with("chapa_"):     # the sheets' edge: no course of tiles, a thin lip (and its shadow on the wall)
 		var painted := _roof_key.substr(6).hex_to_int() if _roof_key != "uralita" else -1
 		box(-0.08, top - 0.05, zf, L + 0.16, 0.06, 0.12, 0x8a877e if painted < 0 else _dark(painted, 0.3))
 		box(-0.1, top + 0.08, zf + 0.22, L + 0.2, 0.05, 0.08, 0xa8a59a if painted < 0 else painted)
 		return zf + 0.3
-	box(-0.08, top - 0.05, zf, L + 0.16, 0.11, 0.2, 0xc9a07a)                     # a course of tiles on edge under the first row
-	box(-0.1, top + 0.06, zf + 0.18, L + 0.2, 0.09, 0.1, 0xb0603e)
+	box(-0.08, top - 0.05, zf, L + 0.16, 0.11, 0.2, _alero if _alero >= 0 else 0xc9a07a)      # a course of tiles on edge under the first row
+	box(-0.1, top + 0.06, zf + 0.18, L + 0.2, 0.09, 0.1, row)
 	return zf + 0.3
 
 func _roof_y(z: float) -> float:
@@ -1972,6 +2090,10 @@ func _from_spec(spec: Dictionary) -> void:
 	var roof_in := String(spec.get("roof", ""))
 	_roof_key = roof_in if (roof_in == "uralita" or roof_in.begins_with("chapa_")) else "tiles"
 	_gable = -1 if eaves == "pinon<" else (1 if eaves == "pinon>" else 0)
+	_alero = int(spec.get("alero", 0xeeeae0 if eaves == "cal" else -1))
+	_pretil = int(spec["pretil"][0]) if spec.has("pretil") else -1
+	_pretil_h = float(spec["pretil"][1]) if spec.has("pretil") else 0.7
+	_pretil_post = _mat((spec["floors"] as Array)[-1].get("wall", spec.get("wall", 0xf2efe6)))
 	_rise = 0.22 * L if _gable != 0 else 0.0
 	_hip = int(spec.get("hip", 0)) if _gable == 0 else 0
 	_hx0 = 1e9

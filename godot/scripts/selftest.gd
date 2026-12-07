@@ -440,6 +440,52 @@ func _plaza_checks() -> void:
 	_check(lit == pz.lamps, "and its lamps are lit at dusk with the town's (%d of %d among the lamps lights.gd switches on)" % [lit, pz.lamps])
 
 
+## The church (iglesia.gd): built over the plot the map keeps for it, its floor at the ground before its doors, solid
+## on its four sides; what it stands outside its plot -- the terrace before the west front, its railing, its steps
+## and its lamp -- is off every street, and whoever walks is carried up on to the terrace.
+func _iglesia_checks() -> void:
+	var ig = g.world.iglesia
+	if ig == null:
+		_skipped("the church: this town's map brings none to build by hand (no `church` frame in it)")
+		return
+	var at_doors: Array = []
+	var worst := 0.0
+	for q: Vector2 in ig.doors:
+		at_doors.append(snappedf(MapData.foot(q) - ig.level, 0.01))
+		worst = maxf(worst, absf(MapData.foot(q) - ig.level))
+	_check(ig.pieces > 400 and ig.top > 15.0 and ig.top < 23.0 and ig.bell_top > 14.0 and ig.bell_top < ig.top and ig.doors.size() == 3 and worst < 0.5,
+		"the church is built by hand over its plot (%.1f x %.1f m): %d pieces, %.1f m to the cross over its crossing, %.1f m to the top of its bell tower; a metre out of its north, south and west doors whoever walks stands %s m from its floor" % [
+		ig.L, ig.D, ig.pieces, ig.top, ig.bell_top, str(at_doors)])
+	var street := 99.0
+	for q: Vector2 in ig.yard:
+		street = minf(street, MapData.road_edge_dist(q))
+	var door_street := 99.0
+	for q: Vector2 in ig.doors:
+		door_street = minf(door_street, MapData.road_edge_dist(q))
+	_check(street >= 0.3 and door_street > -0.05, "nothing of it stands in a street: of the %d posts, steps and lamp it has outside its plot the nearest to the asphalt is %.1f m off (its terrace goes %.1f m west of the front), and the nearest of its doors %.1f m" % [
+		ig.yard.size(), street if not ig.yard.is_empty() else 0.0, ig.terrace, door_street])
+	var space := get_tree().root.get_world_3d().direct_space_state
+	var stops: Array = []
+	for ray: Array in [[Vector3(10.0, 2.5, -4.0), Vector3(10.0, 2.5, 10.0), 0.85 + 4.0], [Vector3(10.0, 2.5, ig.D + 4.0), Vector3(10.0, 2.5, 10.0), 4.0 + ig.s_in],
+			[Vector3(ig.L + 5.0, 2.5, 3.0), Vector3(20.0, 2.5, 3.0), 5.0], [Vector3(-2.5, 2.5, 8.6), Vector3(10.0, 2.5, 8.6), 2.5],
+			[Vector3(27.0, 2.5, -4.0), Vector3(27.0, 2.5, 10.0), 4.0], [Vector3(3.0, 2.5, ig.D + 3.0), Vector3(3.0, 2.5, 14.0), 3.0 + ig.D - ig.tw.end.y]]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(ig.to_global(ray[0]), ig.to_global(ray[1]), 1))
+		stops.append(snappedf(ig.to_global(ray[0]).distance_to(hit["position"]) - float(ray[2]), 0.01) if not hit.is_empty() else -99.0)
+	_check(stops.all(func(s): return absf(s) < 0.6), "it stops whoever walks into it: north wall, south wall, chapel, west front, north transept and bell tower (stopped %s m from each)" % str(stops))
+	if ig.terrace > 0.0:
+		var up: float = MapData.foot(ig.spot(-ig.terrace / 2.0, 9.0)) - ig.level
+		var under: float = MapData.height(ig.spot(-ig.terrace / 2.0, 9.0)) - ig.level
+		_check(absf(up) < 0.02 and under < -0.2, "whoever walks on the terrace before the west front stands on its floor, level with the church's (%.2f m from it), not on the ground %.2f m under it" % [up, -under])
+		var lit := false
+		for h: Vector3 in g.world.lamp_spots:
+			var d: Vector2 = Vector2(h.x, h.z) - ig.spot(-ig.terrace + 0.9, (ig.nz0 + ig.nz1) / 2.0 + 2.4)
+			if d.length() < 0.3:
+				lit = true
+		_check(lit, "and the lamp post before its west door is lit at dusk with the town's")
+	else:
+		_skipped("the terrace before the church's west front: the map leaves it no room")
+
+
 func _padron_checks(pictures := false) -> void:
 	var P = g.padron
 	var was_stats: Dictionary = g.stats.duplicate(true)
@@ -849,8 +895,8 @@ func _aceras_suelos(write: bool) -> void:
 				if not best_a.has(k):
 					air += 1
 	print("  ..    with the floors stood on: %.0f m2 of floor still over the feet by more than 3 cm, %.0f m2 of their squares' edges stood on in the air (before: %.0f m2 over the feet)" % [off * 0.0625, air * 0.0625, best_a.size() * 0.0625])
-	if best_a.is_empty() and MapData.ups.is_empty():
-		_skipped("people stand on the hand-built places' low floors (no hand-built place lays a floor 3.5 to 10 cm up in this town)")
+	if MapData.ups.is_empty() and best_a.size() < 16:       # (under a square metre of spots, the rim of a floor laid 3 cm up where the ground falls under it, is no floor to be stood on: the town clock's square, 7 Dec 2026)
+		_skipped("people stand on the hand-built places' low floors (no hand-built place lays a floor 3.5 to 10 cm up in this town: %.2f m2 of spots that high)" % (best_a.size() * 0.0625))
 	else:
 		_check(not MapData.ups.is_empty() and off * 3 < best_a.size() and air < MapData.ups.size(), "people stand on the hand-built places' low floors: of %.0f m2 of floor 3.5 to 10 cm up, %.0f m2 left over the feet (%.0f m2 of edges in the air)" % [best_a.size() * 0.0625, off * 0.0625, air * 0.0625])
 	_check(missing == 0 and extra == 0, "data/aceras_suelos.json is current: every square a hand-built place lays over a pavement, and no other (%d missing, %d there for nothing: --aceras-suelos --escribe writes it again)" % [missing, extra])
@@ -2296,7 +2342,12 @@ func _run() -> void:
 				var cam := Camera3D.new()
 				g.add_child(cam)
 				cam.fov = views[vi][2]
-				if views[vi][3]:
+				var in_block := false               # (only where the camera does stand inside a block: on a square it would cut the trees and lamps before the house)
+				for ol: PackedVector2Array in MapData.outlines:
+					if Geometry2D.is_point_in_polygon(casa.spot((views[vi][0] as Vector3).x, (views[vi][0] as Vector3).z), ol):
+						in_block = true
+						break
+				if views[vi][3] and in_block:
 					cam.near = maxf(0.05, (views[vi][0] as Vector3).z - 3.1)      # (...so what is behind it is not drawn)
 				cam.global_position = casa.to_global(views[vi][0])
 				cam.look_at(casa.to_global(views[vi][1]))
@@ -2306,6 +2357,50 @@ func _run() -> void:
 				cam.queue_free()
 			print("casa %s: %d pieces, a front of %.2f m, walls %.1f m high" % [casa.id, casa.boxes, casa.length, casa.top])
 		_casas_checks()
+		if OS.get_cmdline_user_args().has("--prueba"):        # what the short form has learnt for this town (eaves of lime-washed tiles, a round window, a studded gate, a pierced parapet), tried on two lines of its own out in the fields: shots/casa_prueba_<a|b>_<n>.png
+			var Casa = load("res://scripts/casas.gd")
+			var lines := {"prueba_a": ["cal", "wall=f4f2ee plinth=1.0:2e46b4 | gar .3 2.6 2.8 k=clavos c=6b4424 | win .75 1.0 1.0 1.3 g=bars", "wall=f4f2ee | oc .3 0.7 0.9 | win .75 0.9 0.6 1.0"],
+				"prueba_b": ["flat", "wall=f4f2ee plinth=1.0:2e46b4 | door .25 1.1 2.3 k=clavos c=5a3a22 | win .7 1.0 1.0 1.3 g=bars s=2e46b4 sb=0.12", "wall=f4f2ee | oc .25 0.6 1.0 s=2e46b4 | win .7 0.9 0.6 1.0 s=2e46b4 sb=0.12", "pretil=2e46b4"]}
+			var keep_lotes = g.world.lotes
+			g.world.lotes = null                  # (each of these makes its own meshes)
+			var where: Vector2 = MapData.town_centre + Vector2(0.0, -(MapData.town_radius + 120.0))
+			var nth := 0
+			for pid in lines:
+				Casa.TRY[pid] = lines[pid]
+				var d: Dictionary = (MapData.houses[0] as Dictionary).duplicate(true)
+				var to: Vector2 = where + Vector2(0.0, -90.0 * nth)
+				var move: Vector2 = to - Vector2(d["o"][0], d["o"][1])
+				d["id"] = pid
+				d["h"] = 6.4
+				d["o"] = [to.x, to.y]
+				d["base"] = MapData.height(to)
+				for pc in d["pieces"]:
+					for q in range(0, (pc["ring"] as Array).size(), 2):
+						pc["ring"][q] += move.x
+						pc["ring"][q + 1] += move.y
+					for e in pc["edges"]:
+						e[0] += move.x; e[1] += move.y; e[2] += move.x; e[3] += move.y
+				var casa = Casa.new()
+				casa.build(g.world, d)
+				g.world.add_child(casa)
+				var L: float = casa.length
+				var views := [[Vector3(L / 2.0, 1.6, 9.0), Vector3(L / 2.0, casa.top * 0.5, 0.0), 70.0], [Vector3(L + 3.0, 1.6, 5.0), Vector3(L * 0.4, casa.top * 0.45, 0.0), 72.0],
+					[Vector3(L * 0.3, 2.0, 4.2), Vector3(L * 0.3, 1.5, 0.0), 58.0], [Vector3(L * 0.3, casa.top - 0.6, 5.0), Vector3(L * 0.3, casa.top - 0.4, 0.0), 52.0]]
+				for vi in range(views.size()):
+					var cam := Camera3D.new()
+					g.add_child(cam)
+					cam.fov = views[vi][2]
+					cam.global_position = casa.to_global(views[vi][0])
+					cam.look_at(casa.to_global(views[vi][1]))
+					cam.current = true
+					await _frames(6)
+					await _shot("casa_%s_%d" % [pid, vi + 1])
+					cam.queue_free()
+				_check(casa.boxes > 40, "the line of %s, with the short form's new words, builds a house of %d pieces" % [pid, casa.boxes])
+				casa.queue_free()
+				nth += 1
+			Casa.TRY.clear()
+			g.world.lotes = keep_lotes
 		print("CASAS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
@@ -2375,6 +2470,40 @@ func _run() -> void:
 					break
 		_plaza_checks()
 		print("PLAZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
+	if OS.get_cmdline_user_args().has("--iglesia"):       # the church (iglesia.gd): its east end from the square, its three doors, its two towers, its terrace and steps, and from the air; shots/iglesia_<n>_<what>.png; then its checks
+		shots = true
+		g.menu.close()
+		g.phase = "free"
+		g.hud.play_ui.visible = false
+		await _frames(20)
+		var ig = g.world.iglesia
+		if ig != null:
+			var views := [["cabecera", Vector2(57.0, 10.0), 1.7, Vector3(32.0, 7.5, 10.0), 72.0], ["desde_la_plaza", Vector2(75.0, 8.0), 1.7, Vector3(30.0, 8.0, 10.0), 50.0],
+				["capilla", Vector2(47.0, -3.5), 1.7, Vector3(36.5, 3.0, 3.0), 68.0], ["puerta_norte", Vector2(12.6, -5.2), 1.7, Vector3(12.6, 2.4, 0.85), 78.0],
+				["crucero_norte", Vector2(27.0, -7.0), 1.7, Vector3(27.0, 7.5, 0.0), 85.0], ["puerta_sur", Vector2(12.6, 24.4), 1.7, Vector3(12.6, 2.4, 18.6), 78.0],
+				["crucero_sur", Vector2(27.0, 27.0), 1.7, Vector3(27.0, 7.5, 20.0), 85.0], ["fachada_oeste", Vector2(-14.0, 9.0), 1.7, Vector3(0.0, 5.5, 9.5), 80.0],
+				["torre", Vector2(-10.5, 26.0), 1.7, Vector3(3.0, 8.5, 15.6), 80.0], ["escalinata", Vector2(-9.5, 25.0), 1.7, Vector3(-4.5, -0.6, 19.0), 60.0],
+				["terraza", Vector2(-9.0, 3.0), 6.5, Vector3(-2.0, 1.0, 11.0), 68.0], ["puerta_oeste", Vector2(-5.2, 8.65), 2.8, Vector3(0.0, 1.9, 8.65), 62.0],
+				["cimborrio", Vector2(50.0, -8.0), 22.0, Vector3(27.0, 13.5, 8.6), 36.0], ["campanario", Vector2(-12.0, 28.0), 17.0, Vector3(3.0, 13.5, 15.6), 40.0],
+				["aire_este", Vector2(62.0, 12.0), 30.0, Vector3(20.0, 5.0, 10.0), 55.0], ["aire_norte", Vector2(19.0, -30.0), 34.0, Vector3(19.0, 4.0, 10.0), 55.0],
+				["aire_sur", Vector2(19.0, 50.0), 34.0, Vector3(19.0, 4.0, 10.0), 55.0], ["aire_oeste", Vector2(-30.0, 8.0), 26.0, Vector3(19.0, 5.0, 10.0), 55.0]]
+			var sq = g.world.plaza          # (its east end is seen from the square: from by the compass rose and from half way along the walk)
+			for vi in range(views.size()):
+				var cam := Camera3D.new()
+				g.add_child(cam)
+				cam.fov = views[vi][4]
+				cam.global_position = MapData.at(ig.spot(views[vi][1].x, views[vi][1].y), views[vi][2])
+				if vi < 2 and sq != null:
+					cam.global_position = MapData.at(sq._m(-40.0 if vi == 0 else -20.0, 1.0), 1.7)
+				cam.look_at(ig.to_global(views[vi][3]))
+				cam.current = true
+				await _frames(6)
+				await _shot("iglesia_%02d_%s" % [vi + 1, views[vi][0]])
+				cam.queue_free()
+		_iglesia_checks()
+		print("IGLESIA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
 	if OS.get_cmdline_user_args().has("--padron"):        # just the Padrón Municipal after the creator: the sheet, the name, the tile on your house, who calls you by it
@@ -2722,6 +2851,8 @@ func _run() -> void:
 		g.select_mission("none")
 		if track_was != "none":
 			g.select_mission(track_was)
+		var open_road: Dictionary = _long_street()          # (a street with room ahead: where the car is parked by the start, a narrow one, a front may stand five metres on)
+		g.paca_car.place((open_road["p"] as Vector2) + (open_road["u"] as Vector2) * 6.0, atan2(open_road["u"].x, open_road["u"].y))
 		g._enter_car(g.paca_car)
 		await _frames(20)
 		var at0: Vector2 = g.in_car.p

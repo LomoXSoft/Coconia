@@ -46,6 +46,7 @@ var area := 0.0                     # ...and how much of it there is, in square 
 var benches := 0
 var planters := 0
 var lamps := 0
+var doorways: Array = []           # the doors and gates of the houses round it: nothing is stood before them (_doorways)
 var things: Array = []              # [what, where (Vector2)] of all that stands on it (the self-test)
 var _leaf: Material
 
@@ -101,6 +102,7 @@ func build(world) -> void:
 	_leaf = W._tmat(0x4f8f3c, "leaf", 1.4)
 	_floors()
 	_rose()
+	_doorways()
 	_furniture()
 	_commit()
 	# no furniture of the streets' own on it, nor a car parked at random (props.gd, game.gd): its ground, in squares
@@ -265,11 +267,11 @@ func _rose() -> void:
 	var mid := _m(ROSE, 0.0)
 	if not Geometry2D.is_point_in_polygon(mid, floor_ring) or MapData.road_edge_dist(mid) < 2.6:
 		return
-	var n := 24
+	var n := 24                     # (it lies on the setts, level with the brick and the flags, which do not reach it: 3 cm up, so whoever walks over it stands on it)
 	for i in range(n):              # the ring
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		_lay_in(PackedVector2Array([mid + Vector2(cos(a0), sin(a0)) * 2.25, mid + Vector2(cos(a1), sin(a1)) * 2.25, mid + Vector2(cos(a1), sin(a1)) * 2.5, mid + Vector2(cos(a0), sin(a0)) * 2.5]), 3.0 * LIFT, "rosa_roja")
+		_lay_in(PackedVector2Array([mid + Vector2(cos(a0), sin(a0)) * 2.25, mid + Vector2(cos(a1), sin(a1)) * 2.25, mid + Vector2(cos(a1), sin(a1)) * 2.5, mid + Vector2(cos(a0), sin(a0)) * 2.5]), 2.0 * LIFT, "rosa_roja")
 	var north := atan2(-1.0, 0.0)           # (the map's north: -z)
 	for k in range(8):
 		var a := north + TAU * k / 8.0
@@ -277,7 +279,7 @@ func _rose() -> void:
 		var tip := mid + Vector2(cos(a), sin(a)) * long
 		for sg: float in [-1.0, 1.0]:      # each point is two halves, a dark one and a light one
 			var side := mid + Vector2(cos(a + sg * TAU / 16.0), sin(a + sg * TAU / 16.0)) * 0.62
-			_lay_in(PackedVector2Array([mid, side, tip]), 3.0 * LIFT, "rosa_roja" if (sg > 0.0) == (k % 2 == 0) else "rosa_clara")
+			_lay_in(PackedVector2Array([mid, side, tip]), 2.0 * LIFT, "rosa_roja" if (sg > 0.0) == (k % 2 == 0) else "rosa_clara")
 
 # ---------------- what stands on it ----------------
 ## Whether something `r` across can stand at this spot: on the square's own ground, off the asphalt, off every wall,
@@ -287,10 +289,30 @@ func _free(p: Vector2, r: float) -> bool:
 		return false
 	if MapData.road_edge_dist(p) < r + 0.9 or MapData.room_at(p) < r + 0.55:
 		return false
+	for dw: Array in doorways:          # (nothing before a door or a gate, as far out as a cart needs)
+		var d: Vector2 = p - (dw[0] as Vector2)
+		var away: float = d.dot(dw[1])
+		if away > -0.5 and away < 4.5 and absf(d.dot(Vector2(-(dw[1] as Vector2).y, (dw[1] as Vector2).x))) < float(dw[2]) + r + 0.45:
+			return false
 	for t in things:
 		if (t[1] as Vector2).distance_to(p) < r + 1.1:
 			return false
 	return true
+
+## Where the doors and the gates of the houses built by hand are (the map knows walls, not doors): read from each
+## house's own line (casas_calles.gd), on the ground floor of its front. [the middle of its foot, the way out, half its width]
+func _doorways() -> void:
+	doorways.clear()
+	var Short = load("res://scripts/casas_calles.gd")
+	for casa in W.casas:
+		if casa == null or not Short.HOUSES.has(String(casa.id)):
+			continue
+		var floors: Array = casa._unpack(Short.HOUSES[String(casa.id)]).get("floors", [])
+		if floors.is_empty():
+			continue
+		for op in (floors[0] as Dictionary).get("open", []):
+			if String(op[0]) in ["door", "gar", "shop"]:
+				doorways.append([(casa.o as Vector2) + (casa.u as Vector2) * float(op[1]) * float(casa.length), casa.out as Vector2, float(op[2]) / 2.0])
 
 ## Along each side, on the brick, from the tower to the church: a bench with its lamp, then a box with its tree, and
 ## again. Each is kept only where the map leaves it room.
@@ -301,20 +323,26 @@ func _furniture() -> void:
 		var k := 0
 		var a := 3.0 - (1.6 if side > 0.0 else 0.0)        # (the two sides are not a mirror of each other)
 		while a > -WEST + 3.0:
-			if k % 2 == 0:
-				var at := _m(a, side * (edge + 2.15))
-				var ok := _free(at, 0.45)
-				for e: float in [-0.95, 0.95]:               # (a bench is long: both its ends)
-					ok = ok and _free(at + along * e, 0.3)
-				if ok:
-					_bench(at, side)
-				var lp := _m(a - 2.3, side * (edge + 0.75))
-				if _free(lp, 0.2):
-					lamp_heads.append(_lamp(lp))
+			if k % 2 == 0:                      # (each a little to one side or the other if where it goes is a door's way, a street's edge...)
+				for move: float in [0.0, 1.1, -1.1, 2.0, -2.0]:
+					var at := _m(a + move, side * (edge + 2.15))
+					var ok := _free(at, 0.45)
+					for e: float in [-0.95, 0.95]:           # (a bench is long: both its ends)
+						ok = ok and _free(at + along * e, 0.3)
+					if ok:
+						_bench(at, side)
+						break
+				for move: float in [0.0, 0.9, -0.9]:
+					var lp := _m(a - 2.3 + move, side * (edge + 0.75))
+					if _free(lp, 0.2):
+						lamp_heads.append(_lamp(lp))
+						break
 			else:
-				var bp := _m(a, side * (edge + 0.95))
-				if _free(bp, 0.5):
-					_planter(bp)
+				for move: float in [0.0, 1.0, -1.0]:
+					var bp := _m(a + move, side * (edge + 0.95))
+					if _free(bp, 0.5):
+						_planter(bp)
+						break
 			a -= 4.6
 			k += 1
 	for h in lamp_heads:                    # lights.gd lights them at dusk
