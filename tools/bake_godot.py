@@ -377,7 +377,8 @@ BARE_BUILDINGS = set(P.BARE_BUILDINGS)
 # frame is given whole, or the bake fills it in from the sources:
 #   'rc': <Catastro reference>   -> 'parts': [{'ring': [x, z, ...], 'floors': n}, ...], the plot as the Catastro draws it,
 #        and, if the frame gives no 'o', the rectangle that holds it: 'o' its corner to the north-west, 'u' along its long
-#        side (eastwards), 'v' across it (southwards), 'len' and 'wid'. A point of it is o + s u + t v.
+#        side (eastwards), 'v' across it (southwards), 'len' and 'wid'. A point of it is o + s u + t v. With
+#        'names': {name: (x, z), ...} the part that holds each point also says its 'name' (the Catastro gives none).
 #   'osm_way': <id>              -> 'ring': [x, z, ...] of that way of OpenStreetMap's; of a four-cornered one, also its
 #        middle ('x', 'z'), its 'side' (the mean of the four) and 'u', the run of its two faces nearest to west-east.
 #   'no_trees': True             -> no tree of the map inside it;   'block': True -> it narrows the streets and keeps
@@ -390,7 +391,11 @@ for _key, _f in dict(P.PLACES).items():
         _ps = [(_floors, orient(Polygon(np.column_stack(utm30_to_local(_v[:, 0], _v[:, 1]))).buffer(0), 1.0)) for _pid, _floors, _v in raw if _pid.split('_')[0] == _f['rc']]
         assert _ps, 'PLACES %s: the Catastro has no part of %s' % (_key, _f['rc'])
         _f['parts'] = [{'ring': _ring_of(_g), 'floors': _floors} for _floors, _g in _ps]
-        _shape = unary_union([_g.buffer(0.05, join_style=2) for _fl, _g in _ps]).buffer(-0.05, join_style=2)
+        for _name, _at in _f.pop('names', {}).items():          # ('names': {name: (x, z)} -- the part that holds that point is called so)
+            _hit = [k for k, (_fl, _g) in enumerate(_ps) if _g.contains(Point(_at))]
+            assert len(_hit) == 1 and 'name' not in _f['parts'][_hit[0]], 'PLACES %s: %s at %s is in %d parts of %s' % (_key, _name, _at, len(_hit), _f['rc'])
+            _f['parts'][_hit[0]]['name'] = _name
+        _shape =unary_union([_g.buffer(0.05, join_style=2) for _fl, _g in _ps]).buffer(-0.05, join_style=2)
         if 'o' not in _f:
             _c = list(_shape.minimum_rotated_rectangle.exterior.coords)[:4]
             _e = [(_c[(k + 1) % 4][0] - _c[k][0], _c[(k + 1) % 4][1] - _c[k][1]) for k in range(4)]

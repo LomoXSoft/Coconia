@@ -21,11 +21,11 @@ Generado por `tools/revisa_mapa.py` a partir de `godot/data/camunas/map.json`. C
 | calles con nombre | 99 | 220 |
 | km de calles y caminos | 60.2 | 134.7 |
 | edificios del Catastro dentro del mapa | 1437 |  |
-| partes de edificio levantadas (tejados) | 4361 | 4726 |
-| — a dos aguas / planos | 2164 / 2197 | 1734 / 2992 |
-| muros dibujados | 13874 | 13921 |
+| partes de edificio levantadas (tejados) | 4262 | 4726 |
+| — a dos aguas / planos | 2117 / 2145 | 1734 / 2992 |
+| muros dibujados | 13566 | 13921 |
 | manzanas (contornos) | 490 | 1461 |
-| casas a mano (`houses`) | 1 | 4775 |
+| casas a mano (`houses`) | 41 | 4775 |
 | árboles | 23707 | 13372 |
 | — olivos | 23684 | 13010 |
 | parcelas: viñas / olivares / labor / parques / pistas / agua | 140 / 64 / 10 / 2 / 1 / 0 | 102 / 70 / 53 / 57 / 8 / 9 |
@@ -37,7 +37,7 @@ Están todas las claves de la referencia, con el mismo tipo. **Vacías aquí y c
 
 - Los marcos de lugares hechos a mano van como `{}` («no está en este pueblo»), incluido `townhall`: el ayuntamiento es un edificio automático más y el origen (0, 0) es su puerta.
 - `walls` y `wall_y` tienen **7** listas (7 estilos de fachada + `looks`, que va vacío); en Madridejos son 9.
-- `houses` trae 1 casas hechas a mano (abajo): el mapa no dibuja ni sus muros ni su tejado, las dibuja el juego con su línea de `casas_calles.gd`.
+- `houses` trae 41 casas hechas a mano (abajo): el mapa no dibuja ni sus muros ni su tejado, las dibuja el juego con su línea de `casas_calles.gd`.
 - `towers` va vacío: no se inventa ningún campanario.
 
 ## Lugares hechos a mano (marcos propios del pueblo)
@@ -57,6 +57,46 @@ El frente va de su extremo izquierdo al derecho mirando la casa desde la calle; 
 | casa | referencia catastral | frente: de (x, z) a (x, z) | largo | alto | suelo | piezas |
 |---|---|---|---|---|---|---|
 | `cristo_1` | `0845414VJ6604N` | 151.40, 131.42 a 159.65, 127.75 | 9.03 m | 4.6 m | 9.67 | 1 |
+| `cristo_3` | `0845413VJ6604N` | 159.65, 127.75 a 164.83, 125.34 | 5.71 m | 6.0 m | 9.99 | 1 |
+| `cristo_5` | `0845412VJ6604N` | 164.83, 125.34 a 170.92, 122.51 | 6.72 m | 6.4 m | 10.35 | 1 |
+| `cristo_7` | `0845411VJ6604N` | 170.92, 122.51 a 178.97, 118.84 | 8.85 m | 6.4 m | 10.77 | 1 |
+| `cristo_9` | `0845410VJ6604N` | 178.97, 118.84 a 183.74, 116.67 | 5.24 m | 3.6 m | 10.93 | 1 |
+| `cristo_11` | `0845409VJ6604N` | 183.74, 116.67 a 205.04, 105.77 | 23.93 m | 5.2 m | 11.55 | 1 |
+| `cristo_13` | `0845408VJ6604N` | 205.32, 105.62 a 216.79, 99.37 | 13.06 m | 6.4 m | 11.75 | 1 |
+| `cristo_15` | `0845407VJ6604N` | 216.92, 99.28 a 223.21, 95.13 | 7.54 m | 6.4 m | 11.94 | 2 |
+| `cristo_17` | `0845406VJ6604N` | 223.21, 95.13 a 232.60, 88.82 | 11.31 m | 6.4 m | 12.15 | 1 |
+| `cristo_19` | `0845404VJ6604N` | 232.60, 88.82 a 239.33, 83.82 | 8.38 m | 6.4 m | 12.43 | 1 |
+| `cristo_21` | `0845403VJ6604N` | 239.41, 83.76 a 249.28, 76.41 | 12.31 m | 3.6 m | 12.70 | 2 |
+| `cristo_23` | `0845402VJ6604N` | 249.28, 76.41 a 256.46, 69.54 | 9.94 m | 5.0 m | 13.02 | 1 |
+| `cristo_25` | `0845401VJ6604N` | 258.92, 67.29 a 270.81, 55.99 | 16.40 m | 6.4 m | 13.52 | 1 |
+| `cristo_2` | `0845836VJ6604N` | 167.29, 134.82 a 158.00, 139.80 | 10.54 m | 7.0 m | 9.55 | 1 |
+| `cristo_4` | `0845835VJ6604N` | 174.82, 130.76 a 167.29, 134.82 | 8.55 m | 6.4 m | 10.02 | 1 |
+| `cristo_6` | `0845834VJ6604N` | 178.54, 128.76 a 174.82, 130.76 | 4.22 m | 6.4 m | 10.23 | 1 |
+| `cristo_8` | `0845833VJ6604N` | 196.30, 119.22 a 178.54, 128.76 | 20.16 m | 6.4 m | 10.90 | 1 |
+| `cristo_10` | `0845832VJ6604N` | 204.76, 114.08 a 196.30, 119.22 | 9.90 m | 3.6 m | 11.19 | 1 |
+| `cristo_12` | `0845831VJ6604N` | 211.61, 109.93 a 205.22, 113.81 | 7.48 m | 3.6 m | 11.33 | 2 |
+| `cristo_14` | `0845830VJ6604N` | 220.49, 104.21 a 211.61, 109.93 | 10.56 m | 6.4 m | 11.53 | 1 |
+| `cristo_16` | `0845829VJ6604N` | 225.42, 101.03 a 220.49, 104.21 | 5.87 m | 6.4 m | 11.74 | 1 |
+| `cristo_18` | `0845828VJ6604N` | 231.37, 97.47 a 225.80, 100.80 | 6.49 m | 6.4 m | 11.89 | 1 |
+| `cristo_20` | `0845827VJ6604N` | 239.97, 91.25 a 231.37, 97.47 | 10.61 m | 6.4 m | 12.17 | 1 |
+| `cristo_22` | `0845826VJ6604N` | 249.77, 83.41 a 239.97, 91.25 | 12.55 m | 6.4 m | 12.55 | 1 |
+| `cristo_24` | `0845825VJ6604N` | 256.76, 76.52 a 249.77, 83.41 | 9.81 m | 6.4 m | 12.81 | 1 |
+| `cristo_26` | `0845824VJ6604N` | 261.74, 71.62 a 256.76, 76.52 | 6.99 m | 6.4 m | 13.09 | 1 |
+| `cristo_28` | `0845823VJ6604N` | 273.59, 59.96 a 266.64, 66.80 | 9.75 m | 6.4 m | 13.59 | 1 |
+| `cristo_30` | `0845822VJ6604N` | 284.56, 52.46 a 273.59, 59.96 | 13.29 m | 6.4 m | 14.01 | 1 |
+| `imperial_37` | `0845415VJ6604N` | 141.49, 135.82 a 151.40, 131.42 | 10.84 m | 6.4 m | 9.16 | 1 |
+| `alcazar_1` | `0845801VJ6604N` | 158.00, 139.80 a 147.14, 145.16 | 12.11 m | 6.4 m | 8.91 | 1 |
+| `plaza_1` | `0744401VJ6604S` | 139.18, 149.36 a 107.75, 165.09 | 35.15 m | 3.6 m | 7.66 | 1 |
+| `plaza_2` | `0744402VJ6604S` | 107.75, 165.09 a 102.05, 168.76 | 6.78 m | 6.4 m | 6.11 | 1 |
+| `plaza_3` | `0744408VJ6604S` | 102.05, 168.76 a 94.62, 173.49 | 8.81 m | 6.4 m | 5.91 | 1 |
+| `plaza_4` | `0744407VJ6604S` | 94.42, 173.62 a 89.90, 177.15 | 5.74 m | 6.4 m | 5.51 | 1 |
+| `plaza_5` | `0744406VJ6604S` | 83.74, 182.78 a 75.91, 191.13 | 11.45 m | 6.4 m | 4.62 | 1 |
+| `plaza_6` | `0744405VJ6604S` | 74.41, 191.43 a 64.87, 199.36 | 12.41 m | 6.4 m | 4.04 | 1 |
+| `plaza_8` | `0745802VJ6604N` | 89.29, 153.53 a 104.76, 145.32 | 17.51 m | 3.6 m | 6.42 | 1 |
+| `plaza_9` | `0745803VJ6604N` | 104.97, 145.21 a 110.03, 142.43 | 5.77 m | 3.6 m | 6.77 | 1 |
+| `esperanza_11` | `0745801VJ6604N` | 84.39, 156.13 a 89.29, 153.53 | 5.55 m | 3.6 m | 5.73 | 1 |
+| `horno_16` | `0745804VJ6604N` | 110.03, 142.43 a 119.14, 137.43 | 10.39 m | 6.4 m | 7.25 | 2 |
+| `imperial_36` | `0745805VJ6604N` | 119.14, 137.43 a 130.27, 131.31 | 12.70 m | 6.4 m | 7.96 | 1 |
 
 ## Casa para empezar (candidatas)
 

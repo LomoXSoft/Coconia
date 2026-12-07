@@ -39,7 +39,9 @@ STREET_TREES = (-151.35098257899742, 777.0053364407481, -578.8050412045294, 295.
 # The game's own scripts build them; the map tells them where (tools/bake_godot.py says what it fills in of each frame).
 #   church     the church of the Asunción, Catastro 0745106VJ6604N: its three parts with their storeys and the rectangle
 #              that holds it. The map raises no wall and no roof of it, and keeps it as a block (BARE_BUILDINGS).
-#              Neither the Catastro nor the IGN's aerial photo tells a tower apart: the frame gives none.
+#              The Catastro names no part; whoever builds it knows them from the street (7 Dec 2026), and the frame
+#              says so: "tower" the small one at the south-west corner (one storey in the Catastro: it is the belfry),
+#              "crossing" the tall one of two storeys to the east, "nave" the body that holds them.
 #   reloj      the Reloj Municipal, a tower that stands free in the square and has no plot in the Catastro: the outline
 #              OpenStreetMap draws of it (way 300710775, 4.25 by 4.61 m), which lies on the tower in the IGN's aerial
 #              photo (python tools/fetch_ortho.py zona1_reloj 116 128 148 158 0.04; 0.25 m a pixel: good to half a metre, and a tower 12 m
@@ -48,7 +50,7 @@ STREET_TREES = (-151.35098257899742, 777.0053364407481, -578.8050412045294, 295.
 #              highway=pedestrian; the church stands inside it). Its east side is the line of the Calle Imperial.
 BARE_BUILDINGS = {'0745106VJ6604N'}
 PLACES = {
-    'church': {'rc': '0745106VJ6604N', 'no_trees': True},
+    'church': {'rc': '0745106VJ6604N', 'no_trees': True, 'names': {'tower': (50.0, 180.0), 'crossing': (76.0, 173.5), 'nave': (60.0, 170.0)}},
     'reloj': {'osm_way': 300710775, 'block': True, 'no_trees': True},
     'plaza_ryc': {'osm_way': 225985585, 'no_trees': True},
 }
