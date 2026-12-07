@@ -78,7 +78,7 @@ Luis, 7 dic: «Creo que hay en la fiesta una persona que se dedica a cargar una 
   - Medias negras y sandalias de cuero.
   - Cruzado al pecho, un zurrón de cuero para la munición.
   - **Va sin careta.**
-  - **La gorra de cazador que recuerda Luis no la nombra ninguna fuente**: se le pregunta a Luis. Mientras tanto, sin gorra.
+  - **Sin gorra.** La que recordaba Luis no la nombra ninguna fuente, y Luis decide: «Si no hay fuente pues sin gorra».
 - **Escopeta**: de caza, de dos cañones. Dispara al cielo, con un fogonazo y una nubecilla de humo blanco; nunca apunta a nadie. Entre salva y salva la abre y la carga.
 - **Dónde está**: va con los Pecados, a un lado de su semicírculo ante la iglesia. En las carreras se pone en la cabeza de la columna.
 
