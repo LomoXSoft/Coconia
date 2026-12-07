@@ -28,7 +28,7 @@ _TABLAS = {
     'LATE_TRACKS': [], 'AREAS_AS_STREETS': False, 'DROP_ISLANDS': True, 'TO_THE_EDGE': True,
     # buildings and houses built by hand
     'GARAGES': [], 'BRICK_BLOCKS': set(), 'LOOKS': {}, 'LOOK_NAMES': [], 'HOUSES': {}, 'OWN_BUILD': set(),
-    'DROP_BUILDINGS': set(), 'CLEAR_ZONES': [], 'EXTRA_BLOCKS': [], 'WALL_CUTS': [], 'TOWER_NAMES': [], 'PLACES': {},
+    'DROP_BUILDINGS': set(), 'BARE_BUILDINGS': set(), 'CLEAR_ZONES': [], 'EXTRA_BLOCKS': [], 'WALL_CUTS': [], 'TOWER_NAMES': [], 'PLACES': {},
     # the ground
     'RELIEF': 2.5, 'ZERO': (0.0, 0.0), 'STREAMS': [], 'TERRACES': [], 'RAISED': [], 'ACERAS_ALTAS': [],
     # trees and fields

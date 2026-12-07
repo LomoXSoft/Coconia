@@ -35,6 +35,24 @@ HITOS_BOXES = [(39.43, -3.64, 39.48, -3.58)]      # south, west, north, east
 # (left to the bake, the box moves by centimetres with every house that changes, and every tree with it).
 STREET_TREES = (-151.35098257899742, 777.0053364407481, -578.8050412045294, 295.2912974589763, 422)
 
+# Zone 1, the first made by hand (referencias/zona1/LEEME.md): the church, the Plaza Ramón y Cajal and its clock tower.
+# The game's own scripts build them; the map tells them where (tools/bake_godot.py says what it fills in of each frame).
+#   church     the church of the Asunción, Catastro 0745106VJ6604N: its three parts with their storeys and the rectangle
+#              that holds it. The map raises no wall and no roof of it, and keeps it as a block (BARE_BUILDINGS).
+#              Neither the Catastro nor the IGN's aerial photo tells a tower apart: the frame gives none.
+#   reloj      the Reloj Municipal, a tower that stands free in the square and has no plot in the Catastro: the outline
+#              OpenStreetMap draws of it (way 300710775, 4.25 by 4.61 m), which lies on the tower in the IGN's aerial
+#              photo (python tools/fetch_ortho.py zona1_reloj 116 128 148 158 0.04; 0.25 m a pixel: good to half a metre, and a tower 12 m
+#              tall leans in such a photo). It narrows the street beside it and keeps trees off.
+#   plaza_ryc  the square's paved ground as OpenStreetMap draws it (the outer way, 225985585, of the relation 3790887,
+#              highway=pedestrian; the church stands inside it). Its east side is the line of the Calle Imperial.
+BARE_BUILDINGS = {'0745106VJ6604N'}
+PLACES = {
+    'church': {'rc': '0745106VJ6604N', 'no_trees': True},
+    'reloj': {'osm_way': 300710775, 'block': True, 'no_trees': True},
+    'plaza_ryc': {'osm_way': 225985585, 'no_trees': True},
+}
+
 # The houses built by hand (casas.gd) are not listed here: tools/house_street.py keeps them in
 # tools/datos/camunas/casas/calles.json, which tools/pueblo.py reads into HOUSES. The first zone made by hand is the
 # church, the Plaza Ramón y Cajal and the Calle Cristo (referencias/zona1/LEEME.md).

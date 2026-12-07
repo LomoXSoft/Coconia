@@ -1,3 +1,5 @@
 # The top views tools/revisa_mapa.py draws at each run (2 MB each): made again by running it, not kept in the history.
 /*_vista.png
 /*_vista_pueblo.png
+# The pieces of the IGN's aerial photo tools/fetch_ortho.py brings (their .json, which says what piece each is, is kept)
+/datos/*/ign/*.jpg

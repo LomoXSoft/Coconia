@@ -56,8 +56,10 @@ def revisa():
     check(not bad, 'sin NaN ni infinitos en el JSON', ', '.join(sorted(set(bad))))
     check(all(math.isfinite(v) for v in numbers(m)), 'todos los números son finitos')
     # keys and kinds
-    check(set(m) == set(ref), 'las mismas claves que la referencia (%d)' % len(ref),
-          'faltan %s; sobran %s' % (sorted(set(ref) - set(m)), sorted(set(m) - set(ref))) if set(m) != set(ref) else '')
+    own = set(pueblo.P.PLACES)                   # (the frames of the town's own places: the game's scripts for them read what the town's file gives)
+    extra = set(m) - set(ref)
+    check(set(ref) <= set(m) and extra <= own, 'las claves de la referencia (%d)%s' % (len(ref), ' y los lugares propios del pueblo' if own else ''),
+          'faltan %s; sobran %s' % (sorted(set(ref) - set(m)), sorted(extra - own)) if not (set(ref) <= set(m) and extra <= own) else ', '.join(sorted(extra)))
     wrong = ['%s: %s, no %s' % (k, kind(m[k]), kind(ref[k])) for k in ref if k in m and kind(m[k]) != kind(ref[k])]
     check(not wrong, 'cada clave del mismo tipo que en la referencia', '; '.join(wrong))
     def inner(a, b, path, out):                  # a list's items (or a dict's values) of the same kinds as the reference's
@@ -76,7 +78,7 @@ def revisa():
             if set(a) - set(b): out.append('%s: claves de más %s' % (path, sorted(set(a) - set(b))))
     deep = []
     for k in ref:
-        if k in m: inner(m[k], ref[k], k, deep)
+        if k in m and k not in own: inner(m[k], ref[k], k, deep)
     check(not deep, 'listas y marcos con la misma forma por dentro', '; '.join(deep))
     check(set(m['relief']) == set(ref['relief']), 'el relieve con las mismas claves', str(sorted(m['relief'])))
     empty = sorted(k for k in ref if k in m and isinstance(m[k], (dict, list)) and not m[k] and ref[k])
@@ -171,6 +173,34 @@ def revisa():
         src = ''.join(open(os.path.join(gd, f), encoding='utf-8').read() for f in ('casas.gd', 'casas_calles.gd') if os.path.exists(os.path.join(gd, f)))
         bare = sorted(i for i in got if i and not re.search(r'(?m)^\s*"%s"\s*:|^func _%s\(' % (re.escape(i), re.escape(i)), src))
         check(not bare, 'cada casa a mano con su línea en el juego (sin ella no se dibuja: un hueco en la calle)', ('sin línea: ' + ', '.join(bare)) if bare else '%d casas' % len(got))
+    # the places built by hand: a frame each, their ground inside the map and free of the map's trees; and of the plots a
+    # script of the game's raises, no wall and no roof in the map, and the plot still inside a block
+    if own:
+        badp = []
+        shapes = {}
+        for k in sorted(own):
+            f = m.get(k)
+            if not isinstance(f, dict) or not f: badp.append(k + ': sin marco'); continue
+            rings = ([f['ring']] if 'ring' in f else []) + [q['ring'] for q in f.get('parts', [])]
+            if not all(len(r) >= 6 and len(r) % 2 == 0 and all(b[0] <= x <= b[1] and b[2] <= z <= b[3] for x, z in zip(r[0::2], r[1::2])) for r in rings):
+                badp.append(k + ': un contorno mal formado o fuera del mapa'); continue
+            if rings: shapes[k] = unary_union([Polygon(list(zip(r[0::2], r[1::2]))).buffer(0) for r in rings])
+            if 'u' in f and abs(math.hypot(*f['u']) - 1) > 1e-3: badp.append(k + ': u no es un vector unidad')
+            if 'parts' in f and 'o' in f:
+                box = Polygon([(f['o'][0] + f['u'][0] * s_ + f['v'][0] * t_, f['o'][1] + f['u'][1] * s_ + f['v'][1] * t_) for s_, t_ in ((0, 0), (f['len'], 0), (f['len'], f['wid']), (0, f['wid']))])
+                if not box.buffer(0.1).contains(shapes[k]): badp.append(k + ': el rectángulo no contiene la parcela')
+        check(not badp, 'cada lugar a mano con su marco: %s' % ', '.join(sorted(own)), '; '.join(badp))
+        inside_ = [(k, t[:2]) for k, g in shapes.items() if pueblo.P.PLACES[k].get('no_trees') for t in m['trees'] if g.contains(Point(t[0], t[1]))]
+        check(not inside_, 'ningún árbol del mapa dentro de los lugares a mano', str(inside_[:5]))
+    if pueblo.P.BARE_BUILDINGS:
+        cat_ = catastro()
+        bare = unary_union([Polygon(utm_to_game(cat_[rc]['utm'])).buffer(0) for rc in pueblo.P.BARE_BUILDINGS if rc in cat_])
+        near = bare.buffer(0.3)                  # (a wall of it: both its ends on the plot. A taller neighbour's party wall would count too: none so far)
+        nw = sum(1 for st in m['walls'] for o in range(0, len(st), 7) if near.contains(LineString([(st[o], st[o + 1]), (st[o + 2], st[o + 3])])))
+        nr = sum(1 for q in m['roofs_gable'] if bare.contains(Point(q[0], q[1]))) + sum(1 for q in m['roofs_flat'] if bare.contains(Polygon(list(zip(q[2::2], q[3::2]))).representative_point()))
+        blocks_ = unary_union([Polygon(list(zip(o[0::2], o[1::2]))).buffer(0) for o in m['outlines']])
+        check(nw == 0 and nr == 0 and not bare.is_empty and blocks_.buffer(0.5).contains(bare), 'las parcelas que levanta el juego (%s): sin muros ni tejados del mapa, y siguen siendo manzana' % ', '.join(sorted(pueblo.P.BARE_BUILDINGS)),
+              '%d muros, %d tejados' % (nw, nr))
     # campo.json
     if os.path.exists(pueblo.CAMPO):
         c, badc = load(pueblo.CAMPO)
@@ -260,6 +290,11 @@ def vista(m, box, scale, path, names):
     for q in m['outlines']:
         pts = [P(x, z) for x, z in zip(q[0::2], q[1::2])]
         d.line(pts + pts[:1], fill=(70, 40, 30, 255), width=1)
+    for k in pueblo.P.PLACES:                   # the places built by hand: their ground and their plots, in purple
+        f = m.get(k) or {}
+        for r in ([f['ring']] if 'ring' in f else []) + [q['ring'] for q in f.get('parts', [])]:
+            pts = [P(x, z) for x, z in zip(r[0::2], r[1::2])]
+            d.line(pts + pts[:1], fill=(150, 40, 170, 255), width=max(1, int(round(0.4 * scale))))
     f_small, f_mid, f_big = font(max(10, int(6.5 * scale + 4))), font(max(12, int(8 * scale + 5))), font(max(20, int(14 * scale + 12)))
     def label(x, z, s, f, fill=(20, 20, 20, 255), anchor='mm'):
         px, pz = P(x, z)
@@ -443,6 +478,16 @@ def informe(m, ref, h):
     else:
         L.append('- `houses` va vacío: ninguna casa está descrita a mano, todas se dibujan por el camino automático.')
     L.append('- `towers` va vacío: no se inventa ningún campanario.')
+    if pueblo.P.PLACES:
+        L.append('\n## Lugares hechos a mano (marcos propios del pueblo)\n')
+        L.append('Los construyen scripts del juego; el mapa les dice dónde. Un punto del rectángulo de un marco es `o + s·u + t·v`, con `s` de 0 a `len` y `t` de 0 a `wid`.\n')
+        for k in sorted(pueblo.P.PLACES):
+            f = m.get(k) or {}
+            L.append('- `%s`: %s%s%s' % (k, ', '.join('`%s` %s' % (a, json.dumps(v, ensure_ascii=False)) for a, v in f.items() if a not in ('parts', 'ring')),
+                                         ('; %d partes del Catastro (plantas %s)' % (len(f['parts']), ', '.join(str(q['floors']) for q in f['parts']))) if 'parts' in f else '',
+                                         ('; contorno de %d puntos' % (len(f['ring']) // 2)) if 'ring' in f else ''))
+        if pueblo.P.BARE_BUILDINGS:
+            L.append('\nParcelas que levanta el juego y de las que el mapa no dibuja ni muros ni tejado, pero que siguen siendo manzana (`outlines`, `clr`): %s.' % ', '.join('`%s`' % q for q in sorted(pueblo.P.BARE_BUILDINGS)))
     if m['houses']:
         L.append('\n## Casas hechas a mano (`houses`)\n')
         L.append('El frente va de su extremo izquierdo al derecho mirando la casa desde la calle; «alto» es el de sus muros hasta el alero; «suelo» es la cota a la que se asienta.\n')

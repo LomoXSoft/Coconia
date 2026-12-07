@@ -368,6 +368,62 @@ church_u, named_u = unary_union(churches), unary_union(named)
 # lies in one of these (CLEAR_ZONES: [[(x, z), ...], ...]), nor from the plots listed in DROP_BUILDINGS (references).
 clear_zones = [Polygon(q).buffer(0) for q in P.CLEAR_ZONES] if hasattr(P, 'CLEAR_ZONES') else []
 DROP_BUILDINGS = set(P.DROP_BUILDINGS)
+# The plots a script of the game's own raises (BARE_BUILDINGS: references): the map draws no wall and no roof of them,
+# but they stay what they are for everything else -- a block to bump into, what narrows the streets round it, what
+# hides a neighbour's wall.
+BARE_BUILDINGS = set(P.BARE_BUILDINGS)
+
+# The places built by hand that the game's scripts look up in map.json (PLACES in the town's file: key -> frame). A
+# frame is given whole, or the bake fills it in from the sources:
+#   'rc': <Catastro reference>   -> 'parts': [{'ring': [x, z, ...], 'floors': n}, ...], the plot as the Catastro draws it,
+#        and, if the frame gives no 'o', the rectangle that holds it: 'o' its corner to the north-west, 'u' along its long
+#        side (eastwards), 'v' across it (southwards), 'len' and 'wid'. A point of it is o + s u + t v.
+#   'osm_way': <id>              -> 'ring': [x, z, ...] of that way of OpenStreetMap's; of a four-cornered one, also its
+#        middle ('x', 'z'), its 'side' (the mean of the four) and 'u', the run of its two faces nearest to west-east.
+#   'no_trees': True             -> no tree of the map inside it;   'block': True -> it narrows the streets and keeps
+#        trees off as a building does (it is no block of the map's: nothing of it is in "outlines").
+def _ring_of(p): return [r2(v) for xy in list(p.exterior.coords)[:-1] for v in xy]
+place_frames, place_no_trees, place_blocks = {}, [], []
+for _key, _f in dict(P.PLACES).items():
+    _f = dict(_f); _shape = None
+    if 'rc' in _f:
+        _ps = [(_floors, orient(Polygon(np.column_stack(utm30_to_local(_v[:, 0], _v[:, 1]))).buffer(0), 1.0)) for _pid, _floors, _v in raw if _pid.split('_')[0] == _f['rc']]
+        assert _ps, 'PLACES %s: the Catastro has no part of %s' % (_key, _f['rc'])
+        _f['parts'] = [{'ring': _ring_of(_g), 'floors': _floors} for _floors, _g in _ps]
+        _shape = unary_union([_g.buffer(0.05, join_style=2) for _fl, _g in _ps]).buffer(-0.05, join_style=2)
+        if 'o' not in _f:
+            _c = list(_shape.minimum_rotated_rectangle.exterior.coords)[:4]
+            _e = [(_c[(k + 1) % 4][0] - _c[k][0], _c[(k + 1) % 4][1] - _c[k][1]) for k in range(4)]
+            _u = max(_e, key=lambda q: math.hypot(*q)); _ul = math.hypot(*_u); _u = (_u[0] / _ul, _u[1] / _ul)
+            if _u[0] < 0 or (_u[0] == 0 and _u[1] < 0): _u = (-_u[0], -_u[1])
+            _vv = (-_u[1], _u[0])
+            _s = [q[0] * _u[0] + q[1] * _u[1] for q in _c]; _t = [q[0] * _vv[0] + q[1] * _vv[1] for q in _c]
+            _f.update({'o': [r2(min(_s) * _u[0] + min(_t) * _vv[0]), r2(min(_s) * _u[1] + min(_t) * _vv[1])], 'u': [round(_u[0], 4), round(_u[1], 4)],
+                       'v': [round(_vv[0], 4), round(_vv[1], 4)], 'len': r2(max(_s) - min(_s)), 'wid': r2(max(_t) - min(_t))})
+    if 'osm_way' in _f:
+        _w = [w for w in ways if w['id'] == _f['osm_way']]
+        assert _w, 'PLACES %s: OpenStreetMap\'s download has no way %s' % (_key, _f['osm_way'])
+        _pts = poly_of(_w[0])
+        if _pts[0] == _pts[-1]: _pts = _pts[:-1]
+        _shape = Polygon(_pts).buffer(0)
+        _f['ring'] = [r2(v) for q in _pts for v in q]
+        if len(_pts) == 4:
+            _e = [(_pts[(k + 1) % 4][0] - _pts[k][0], _pts[(k + 1) % 4][1] - _pts[k][1]) for k in range(4)]
+            _ux, _uz = 0.0, 0.0
+            for _q in _e:                          # (the two faces nearest to west-east, as one run pointing east)
+                _l = math.hypot(*_q)
+                if abs(_q[0]) >= abs(_q[1]): _ux += _q[0] / _l * (1 if _q[0] > 0 else -1); _uz += _q[1] / _l * (1 if _q[0] > 0 else -1)
+            _l = math.hypot(_ux, _uz)
+            _f.update({'x': r2(sum(q[0] for q in _pts) / 4), 'z': r2(sum(q[1] for q in _pts) / 4), 'side': r2(sum(math.hypot(*q) for q in _e) / 4),
+                       'u': [round(_ux / _l, 4), round(_uz / _l, 4)]})
+    if _f.pop('no_trees', False):
+        assert _shape is not None, 'PLACES %s: no_trees needs a plot or a way' % _key
+        place_no_trees.append(_shape)
+    if _f.pop('block', False):
+        assert _shape is not None, 'PLACES %s: block needs a plot or a way' % _key
+        place_blocks.append(_shape)
+    place_frames[_key] = _f
+    print('place', _key, {k: v for k, v in _f.items() if k not in ('parts', 'ring')}, '| %d parts' % len(_f['parts']) if 'parts' in _f else '', '| ring of %d' % (len(_f['ring']) // 2) if 'ring' in _f else '')
 
 # Garages (garaje.gd): a door on a real front with a bay cut into the building behind it. Each: the two ends of the
 # front (a, b), a point of the street it gives on to, how far the door's middle is from the front's (door), the bay's
@@ -453,7 +509,7 @@ def add_part(g, bid, floors, look=None, hand=None):
     else: style, h = crc % 4, floors_c * FLOOR_H + 0.5 + ((crc >> 8) % 7) * 0.08
     if bid in BRICK_BLOCKS and floors_c >= 3: style, h = 6, floors_c * 3.0 + 0.9      # (its low outbuildings stay ordinary)
     if hand: h = HOUSES[hand]['h']
-    parts.append({'poly': g, 'h': h, 'floors': floors_c, 'style': style, 'tint': (crc >> 4) % 9, 'roofc': (crc >> 12) % 5, 'bid': bid, 'look': look, 'hand': hand})
+    parts.append({'poly': g, 'h': h, 'floors': floors_c, 'style': style, 'tint': (crc >> 4) % 9, 'roofc': (crc >> 12) % 5, 'bid': bid, 'look': look, 'hand': hand, 'bare': bid in BARE_BUILDINGS})
 
 for pid, floors, v in raw:
     bid = pid.split('_')[0]
@@ -913,7 +969,7 @@ for k in range(len(ex1)):
         hand_edges.setdefault(int(eown[k]), []).append([r2(ex1[k]), r2(ez1[k]), r2(ex2[k]), r2(ez2[k]), int(hidden[k]), int(_front[k])])
 for k in np.nonzero(~hidden)[0]:
     p = parts[eown[k]]
-    if p.get('hand'): continue
+    if p.get('hand') or p.get('bare'): continue
     st = p['style']
     lk = p.get('look')
     if lk and 'short' in lk and ln[k] < lk['short'][1]: st = 7 + LOOK_NAMES.index(lk['short'][0])      # (its short ends have a front of their own)
@@ -934,7 +990,7 @@ for name, hd in HOUSES.items():
                    'base': r2(max(p['base'] for p in mine)), 'pieces': pieces})
     print('house', name, 'front %.2f m, floor at %.2f' % (ln_, houses[-1]['base']), '(%d parts)' % len(mine))
 for p in parts:
-    if p.get('hand'): continue
+    if p.get('hand') or p.get('bare'): continue
     g = p['poly']; rect = g.minimum_rotated_rectangle
     rc = np.asarray(rect.exterior.coords)
     a, b = rc[1] - rc[0], rc[2] - rc[1]
@@ -959,6 +1015,7 @@ block_list = [Polygon(g.exterior) for g in blocks]
 # What a hand-built place stands on, where the map raises nothing: not a block of the map's, but it does narrow its
 # streets and keep trees off. EXTRA_BLOCKS: [[(x, z), ...], ...]
 block_list.extend(Polygon(q).buffer(0) for q in getattr(P, 'EXTRA_BLOCKS', []))
+block_list.extend(place_blocks)                  # (the places that ask for it: PLACES, 'block')
 block_tree = STRtree(block_list)
 def building_dist(x, z):
     i = block_tree.nearest(Point(x, z)); return block_list[i].distance(Point(x, z))
@@ -976,7 +1033,7 @@ for w in ways:
 areas, trees = [], []   # area kinds: 0 park 1 pitch 2 vineyard 3 orchard 4 farmland 5 water; tree kinds: 0 round 1 olive 2 cypress
 _old_dice = []          # the olives of the old 11 m grid: still thrown (and shuffled) so the dice of everything after come out as before
 # No tree is planted where a hand-built place plants its own: NO_TREE_ZONES: [[(x, z), ...], ...]
-no_tree = [Polygon(q).buffer(0) for q in P.NO_TREE_ZONES]
+no_tree = [Polygon(q).buffer(0) for q in P.NO_TREE_ZONES] + place_no_trees
 def tree_ok(x, z, road_margin):
     if any(q.contains(Point(x, z)) for q in no_tree): return False
     d, r = road_dist(x, z)
@@ -1087,7 +1144,7 @@ PLACE_KEYS = ('townhall', 'coop', 'church', 'salud', 'petril', 'molino', 'toros'
               'masahorro', 'noche', 'merkocarry', 'correos', 'cultura', 'sebastian', 'cristobal', 'polideportivo', 'estacion', 'veterinario',
               'cristoprado', 'residencia', 'colegio', 'cuartel', 'almazara', 'rize', 'cuevas', 'travesia', 'sorpasso')
 places = {k: {} for k in PLACE_KEYS}
-places.update(getattr(P, 'PLACES', {}))
+places.update(place_frames)                      # (as worked out above, with the buildings)
 
 out = {'bounds': list(BOUNDS), 'nodes': [r1(v) for q in npts for v in q], 'clr': clr, 'roads': roads, 'areas': areas, 'trees': trees, 'pois': pois,
        'walls': walls, 'roofs_gable': roofs_gable, 'roofs_flat': roofs_flat, 'outlines': outlines, 'towers': towers, 'garages': garages}
