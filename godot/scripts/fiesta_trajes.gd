@@ -71,10 +71,31 @@ static var _paints := {}
 
 ## The plain figure under a costume: nothing left to chance, nothing of a neighbour's (no hat, glasses, trolley...),
 ## and no hair: the band on the forehead and the cloth down the back cover the head.
+## Whoever is under the costume, each their own (the user, 7 Dec 2026: «randomiza la cara, piel (ningún marrón/negro)
+## y color de pelo (ningún color chillón/no natural) de los personajes, que no sean todos iguales»): the skin, light
+## or medium; the eyes and their colour; a nose or none; the eyebrows and their colour, a hair's; and a moustache
+## or three days' beard on some of the dark-haired men (no goatee: on these faces it reads as an open mouth). All of it worked out of who they are (the role and
+## `n`) and nothing else: everybody playing sees the same ones, and so does every picture.
+const SKINS := [0xfbd7b5, 0xf6c9a0, 0xf2c4a0, 0xf0bf98, 0xe9b98c, 0xe9b58c, 0xdca87c, 0xd49a6a]
+const HAIRS := [0x2a1c14, 0x5a3a22, 0x3a2a1c, 0x111111, 0x7b5b38, 0x2a1c14, 0xb5651d, 0x5a3a22, 0xd9a441, 0x9a9aa0, 0xb5451b]
+const EYES := [0, 2, 3, 0, 6, 8, 4]
+const EYE_COLOURS := [0x2a1c14, 0x2f6bb5, 0x5a3a22, 0x3f7d4a, 0x111111, 0xb9812e, 0x2a1c14, 0x7d8a96, 0x5a3a22]
+const BEARDS := [0, 1, 0, 5, 0, 4, 0, 0, 1]                # (chara.gd: a moustache, three days, the big moustache)
+const BROWN := [0x2a1c14, 0x5a3a22, 0x3a2a1c]              # (a beard comes out brown on whoever has no hair to show: only on these)
+
+## which of them all this one is: the Danzantes' side first, then the Pecados, then the gunman
+static func who(role: String, n := 0) -> int:
+	return n + (18 if PECADOS.has(role) else 0) + (30 if role == "escopetero" else 0)
+
 static func look(role: String, n := 0) -> Dictionary:
-	var skins := [0xf6c9a0, 0xe9b98c, 0xf2c4a0, 0xdca87c]
-	var o := {"shirt": BLACK, "skin": skins[n % skins.size()], "shoes": BLACK, "socks": BLACK, "hair": null,
-		"top": 0, "build": 1.0, "scale": 1.0, "face": 0, "brows": 0, "eyes": 0, "nose": 0, "glasses": 0, "earrings": 0, "pendant": 0, "hat": ""}
+	var k := who(role, n)
+	var hair: int = HAIRS[(k * 4 + 2) % HAIRS.size()]
+	var o := {"shirt": BLACK, "skin": SKINS[(k * 3 + 1) % SKINS.size()], "shoes": BLACK, "socks": BLACK, "hair": null,
+		"top": 0, "build": 1.0, "scale": 1.0, "face": 0, "brows": [0, 1, 2, 1, 0][k % 5], "brow_color": hair,
+		"eyes": EYES[(k * 3) % EYES.size()], "eye_color": EYE_COLOURS[(k * 2) % EYE_COLOURS.size()], "nose": [0, 2, 0, 1, 2][(k * 2) % 5],
+		"glasses": 0, "earrings": 0, "pendant": 0, "hat": ""}
+	if BROWN.has(hair) and role != "madama" and role != "pecadilla":
+		o["face"] = BEARDS[k % BEARDS.size()]
 	if not PECADOS.has(role) or role == "pecadilla":      # (the Pecadilla: a Danzante from the waist down)
 		o["shoes"] = WHITE
 		o["socks"] = BLACK if role == "capitan" else WHITE
@@ -82,7 +103,7 @@ static func look(role: String, n := 0) -> Dictionary:
 		o["shirt"] = WHITE
 	if role == "escopetero":                              # (his own hair, a white shirt, and leather sandals over black stockings)
 		o["shirt"] = WHITE
-		o["hair"] = [0x2a1c14, 0x5a3a22, 0x3a2a1c][n % 3]
+		o["hair"] = hair
 		o["shoes"] = 0x8a5a30
 	return o
 
@@ -537,7 +558,7 @@ static func _gunman_body(st: SurfaceTool) -> void:
 	_on_body(st, "box", 0xb9a04a, 0.0, 0.575, Vector3(0.05, 0.05, 0.016), 0.0, 0.028)
 	_hoop(st, BLACK, 0.385, 0.556, 0.01)                                           # the shorts
 	_hoop(st, 0x2e2e36, 0.385, 0.405, 0.014)                                       # (their hems)
-	_hoop(st, 0xf0c39c, 0.325, 0.386, 0.004)                                       # the knee
+	_hoop(st, int(look("escopetero")["skin"]), 0.325, 0.386, 0.004)                # the knee
 	_hoop(st, BLACK, 0.245, 0.326, 0.008)                                          # the stockings
 	for k in range(7):                                                            # the pouch's strap, from the right shoulder down to the left hip
 		var f := k / 6.0

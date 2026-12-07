@@ -108,6 +108,7 @@ var g
 var pz                              # the square (plaza.gd), or null: no festival in a town without it
 var on := true                      # (the self-test turns it off for every mode but its own)
 var hold := -1.0                    # an hour to stay at, whatever the clock says (a picture); < 0: the clock's
+var bare := false                   # every mask up, whatever they are at (a picture of their faces)
 var adornos                         # the hanging on the tower, the paper flags, the herbs, the cloths on the balconies (decorate)
 var son                             # its sounds
 var publico                         # whoever stops to watch (fiesta_publico.gd)
@@ -587,7 +588,7 @@ func apply(hour: float, dt := 0.0, all := false) -> void:
 			var want := atan2(way.x, way.y)
 			f.h = want if dt <= 0.0 else lerp_angle(f.h, want, 1.0 - exp(-12.0 * dt))
 		f.y = -0.2 if pose == KNEEL else lift
-		Trajes.careta_up(f.get_meta("fiesta"), up)
+		Trajes.careta_up(f.get_meta("fiesta"), up or bare)
 		if lively and (going or dt <= 0.0):                   # (the clock stopped: they stay as they were, in mid stride)
 			f.anim(moving, dt, speed)
 			_pose(f, i, pose, t, moving)
