@@ -25,7 +25,7 @@ _TABLAS = {
     # streets
     'DROP_WAYS': set(), 'RENAME': [], 'SPELLING': {}, 'RESHAPE': [], 'EXTRA_WAYS': [], 'SPLIT_AT': [], 'PAVED_FROM': [],
     'PAVED_SPANS': [], 'PAVED_STREETS': [], 'PAVED_ALLEYS': [], 'ASPHALT_TRACKS': [], 'PEDESTRIAN_ZONES': [],
-    'LATE_TRACKS': [], 'AREAS_AS_STREETS': False, 'DROP_ISLANDS': True, 'TO_THE_EDGE': True,
+    'LATE_TRACKS': [], 'WIDTHS': {}, 'AREAS_AS_STREETS': False, 'DROP_ISLANDS': True, 'TO_THE_EDGE': True,
     # buildings and houses built by hand
     'GARAGES': [], 'BRICK_BLOCKS': set(), 'LOOKS': {}, 'LOOK_NAMES': [], 'HOUSES': {}, 'OWN_BUILD': set(),
     'DROP_BUILDINGS': set(), 'BARE_BUILDINGS': set(), 'CLEAR_ZONES': [], 'EXTRA_BLOCKS': [], 'WALL_CUTS': [], 'TOWER_NAMES': [], 'PLACES': {},

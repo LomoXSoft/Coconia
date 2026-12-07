@@ -48,6 +48,11 @@ STREET_TREES = (-151.35098257899742, 777.0053364407481, -578.8050412045294, 295.
 #              tall leans in such a photo). It narrows the street beside it and keeps trees off.
 #   plaza_ryc  the square's paved ground as OpenStreetMap draws it (the outer way, 225985585, of the relation 3790887,
 #              highway=pedestrian; the church stands inside it). Its east side is the line of the Calle Imperial.
+#
+# The Calle Cristo is a narrow street of one lane, with no line painted on it and narrow pavements of red and white tile
+# (Street View, Nov 2024). OpenStreetMap has it as any residential street (7.5 m here, two lanes): by the plaza, where
+# its houses stand 8 to 10 m apart, the game gave it a roadway of 6.8 m with a line down the middle. At 6 m it has none.
+WIDTHS = {'Calle Cristo': 6.0}
 BARE_BUILDINGS = {'0745106VJ6604N'}
 PLACES = {
     'church': {'rc': '0745106VJ6604N', 'no_trees': True, 'names': {'tower': (50.0, 180.0), 'crossing': (76.0, 173.5), 'nave': (60.0, 170.0)}},

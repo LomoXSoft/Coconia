@@ -304,6 +304,14 @@ for e in LATE_TRACKS:
     if 'to' in e: run.append(_node_near(*e['to']))
     roads.append({'w': WIDTH['track'], 'k': KIND['track'], 'h': 'track', 'n': '', 'p': run})
 print('dirt tracks added by hand: %d, %.0f m' % (len(LATE_TRACKS), sum(math.dist(npts[a], npts[b]) for r in roads[len(roads) - len(LATE_TRACKS):] for a, b in zip(r['p'], r['p'][1:]))))
+# A street narrower or wider than its kind makes it (WIDTH: a residential street is 7.5 m, room for two lanes, and the
+# game paints a broken line down the middle of a roadway of 6.6 m or more where the houses leave it that much).
+# WIDTHS: {the street's name: metres}, for every stretch of that name.
+WIDTHS = dict(P.WIDTHS)
+for _n in WIDTHS: assert any(r['n'] == _n for r in roads), 'WIDTHS: no street is called %s' % _n
+for r in roads:
+    if r['n'] in WIDTHS: r['w'] = WIDTHS[r['n']]
+print('streets given a width of their own: %d' % len(WIDTHS))
 # Stretches joined to nothing else inside the map (a track that only meets the rest beyond its edge, a path drawn loose):
 # nobody can get to them, so they make no street. Their points stay numbered. (DROP_ISLANDS = False keeps them.)
 def _networks():
