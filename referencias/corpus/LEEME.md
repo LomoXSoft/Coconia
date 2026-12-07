@@ -2,7 +2,7 @@
 
 Luis, 7 dic 2026: «ahora necesitamos Pecados y danzantes y las decoraciones florales que suelen tener. Investiga como funciona la fiesta y haz que sea todas las mañanas entre el reloj municipal y la iglesia. Necesitamos los arcos de flores, la bandera en la torre del reloj, y NPCs de pecados, danzantes (máscara roja) y el cabeza de cerdo (máscara negra)». Y luego: «La bandera y el baile en la torre del reloj».
 
-Es la fiesta real del Corpus de Camuñas, Bien de Interés Cultural desde 2017, y se llama por su nombre. Los papeles son los de la tradición (Madama, Pecado Mayor…), no personas: **ningún personaje lleva nombre propio**. Fuera de los que Luis ha pedido (Pecados, Danzantes y el Pecado Mayor) no se añade ninguna figura: ni cura, ni custodia bajo palio, ni autoridades, ni escopeteros, ni público nuevo. Los vecinos genéricos que ya existen sí pueden pararse a mirar.
+Es la fiesta real del Corpus de Camuñas, Bien de Interés Cultural desde 2017, y se llama por su nombre. Los papeles son los de la tradición (Madama, Pecado Mayor…), no personas: **ningún personaje lleva nombre propio**. Fuera de los que Luis ha pedido (Pecados, Danzantes, el Pecado Mayor y el escopetero) no se añade ninguna figura: ni cura, ni custodia bajo palio, ni autoridades. El público son los vecinos genéricos que ya existen (ver «El público»).
 
 ## Fuentes
 
@@ -66,6 +66,52 @@ Las dos cofradías llevan **careta roja**; lo que las distingue es la nariz y el
     - Paño oscuro a la espalda con una cruz de Malta blanca.
     - Una vara corta rematada en una bola de cintas con cascabeles.
   - El resto: Pecados sin papel.
+
+### El escopetero
+
+Luis, 7 dic: «Creo que hay en la fiesta una persona que se dedica a cargar una escopeta y disparar al cielo siguiente a los pecados y danzantes vestido de cazador con chaleco y gorra de cazador, pero no estoy muy seguro». Las fuentes lo confirman:
+
+- **Es del grupo de los Pecados**, uno de sus cargos destacados (declaración de 2017). En 1985 eran «tres o cuatro» escopeteros; ahora la declaración habla de uno. En el juego, **uno**.
+- **Qué hace**: dispara las salvas, que son las señales de la fiesta. Un Pecado viejo le avisa desde dentro de la iglesia levantando la vara en los momentos clave de la misa; a cada salva los Pecados aúllan y arañan el suelo. Luego anuncia cada carrera, la primera la de la Pecadilla. Para Yugo, la salva es el trueno del infierno.
+- **Traje**, según la declaración de 2017: «traje de caza».
+  - Camisa blanca, pantalón corto negro y chaleco negro.
+  - Medias negras y sandalias de cuero.
+  - Cruzado al pecho, un zurrón de cuero para la munición.
+  - **Va sin careta.**
+  - **La gorra de cazador que recuerda Luis no la nombra ninguna fuente**: se le pregunta a Luis. Mientras tanto, sin gorra.
+- **Escopeta**: de caza, de dos cañones. Dispara al cielo, con un fogonazo y una nubecilla de humo blanco; nunca apunta a nadie. Entre salva y salva la abre y la carga.
+- **Dónde está**: va con los Pecados, a un lado de su semicírculo ante la iglesia. En las carreras se pone en la cabeza de la columna.
+
+### El público
+
+Luis: «mientras esté el baile haya también NPCs viéndolo y comentándolo. Otros simplemente caminando y pasando de largo también, lo normal».
+
+- **Mirando**: de 9:30 a 13:30, una docena de vecinos genéricos (de los que ya hay, con su ropa de siempre) se paran a los dos lados de la plaza, de cara al baile. No pisan las filas ni el pasillo de las carreras, ni el sitio de salida. Se mueven un poco: cambian el peso de pie, alguno se acerca, otro se va y llega otro. Cuando un Pecado pasa corriendo cerca, se echan un paso atrás.
+- **Comentando**: de vez en cuando uno suelta una frase en su bocadillo flotante (`bark`, como los demás murmullos). Una cada pocos segundos entre todos, nunca dos a la vez muy cerca. Las de «viejo» van en boca de vecinos con voz de viejo.
+- **Pasando de largo**: los demás vecinos siguen como siempre, andando por las aceras y cruzando la plaza por los lados, sin pararse.
+
+#### Lo que dicen
+
+Manchego primero; el inglés es la traducción. Falta el japonés.
+
+| es | en | quién |
+|---|---|---|
+| ¡Mia el Pecado Mayor, qué carrera s'a echao! | Look at the Pecado Mayor, what a run he's had! | viejo |
+| Esto ya lo bailaba mi padre, y el padre de mi padre. | My father danced this, and his father before him. | viejo |
+| De chico me daban un miedo los Pecados… | When I was a kid the Pecados scared the life out of me… | viejo |
+| Ese tambor no para. Me va a dar algo. | That drum never stops. It'll be the death of me. | viejo |
+| Entoavía me acuerdo de cuando salía yo de danzante. | I still remember when I went out as a danzante. | viejo |
+| La Madama este año menea la falda que da gusto. | This year's Madama swings that skirt a treat. | todos |
+| ¡Enga, que s'arrodilla! | Come on, down he goes on one knee! | todos |
+| ¿Has visto el serenero de ese? Bordao a mano, fijo. | Seen that one's serenero? Hand-embroidered, sure as anything. | todos |
+| ¡Ojo, que dispara el escopetero! | Watch out, the gunman's about to fire! | todos |
+| ¡Qué calor! Y ellos con la careta puesta. | The heat! And them with their masks on. | todos |
+| Calla, que están tejiendo el cordón. | Hush, they're weaving the cord. | todos |
+| Huele a pólvora y a romero: ya es Corpus. | Smells of gunpowder and rosemary: it's Corpus all right. | todos |
+| ¡Bonico el cordón, ¿eh?! | Lovely cord, eh? | todos |
+| Ya pueden correr, que la Gracia no se deja. | Run all they like, Grace won't give in. | todos |
+| ¿Ande se ha metío la Pecadilla, que no la veo? | Where's the Pecadilla got to? I can't see her. | todos |
+| ¡Qué brinco ha pegao ese! | What a leap that one did! | todos |
 
 ## Qué pasa cada mañana (de **9:30 a 13:30**)
 
