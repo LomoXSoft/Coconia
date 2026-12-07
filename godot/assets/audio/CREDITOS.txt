@@ -1,0 +1,8 @@
+Sonidos grabados por otros. Los demas de esta carpeta son nuestros o estan hechos en el codigo.
+
+aullido.ogg  --  "Cooper Creek 20160313_014852 solitary wolf howl very clear.wav" de betchkal  --  CC0 (dominio
+                 publico: no obliga a citar a nadie; se apunta de donde viene)
+                 https://freesound.org/people/betchkal/sounds/500646/
+                 El aullido de un lobo solo. De sus 55 s se usan 4,2 (del 40,4 al 44,6), en mono, con un filtro de
+                 graves, la salida fundida y el volumen igualado, pasado a ogg con ffmpeg. Es el aullido del Pecado
+                 Mayor al salir a correr (godot/scripts/fiesta_son.gd).

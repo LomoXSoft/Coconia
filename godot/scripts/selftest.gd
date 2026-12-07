@@ -762,10 +762,12 @@ func _adornos_checks() -> void:
 	print("  (standards:%s)" % where)
 	var sn = fi.son
 	var long := 0
-	for name in ["danza", "salva", "grunido", "aullido"]:
+	for name in ["danza", "salva", "grunido"]:
 		var st: AudioStreamWAV = sn.sound(name)
 		if st != null and st.get_length() > 0.9 and st.data.size() > 20000:
 			long += 1
+	var howl: AudioStream = sn.sound("aullido")
+	var wolf: bool = howl is AudioStreamOggVorbis and howl.get_length() > 2.0 and howl.get_length() < 4.6 and not (howl as AudioStreamOggVorbis).loop
 	sn.played.clear()
 	var t0: float = fi.SALVAS_0[0]
 	var t := t0 - 0.4
@@ -776,8 +778,71 @@ func _adornos_checks() -> void:
 	var danced: bool = sn.drum.playing
 	fi.apply(fi.FROM + 200.0 / fi.HOUR, 0.05, true)             # ...and put on two minutes at once: nothing
 	fi.apply(8.0, 0.05, true)
-	_check(long == 4 and (sn.sound("danza") as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and once and danced and int(sn.played.get("salva", 0)) == 1 and not sn.drum.playing,
-		"its sounds are made here (%d of 4: the dance's loop, the salva, the growls, the howl); as the clock goes over a salva it goes off once and the growls after it (%s), the dance sounding (%s); put on at a stroke nothing goes off, and out of hours the dance is silent (%s)" % [long, once, danced, not sn.drum.playing])
+	_check(long == 3 and (sn.sound("danza") as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD and once and danced and int(sn.played.get("salva", 0)) == 1 and not sn.drum.playing,
+		"its sounds are made here (%d of 3: the dance's loop, the salva, the growls); as the clock goes over a salva it goes off once and the growls after it (%s), the dance sounding (%s); put on at a stroke nothing goes off, and out of hours the dance is silent (%s)" % [long, once, danced, not sn.drum.playing])
+	sn.played.clear()
+	var run1: float = fi.RUN_FIRST + fi.RUN_EVERY
+	t = run1 + 1.6
+	while t < run1 + 2.5:                                     # the clock going over the Pecado Mayor's setting off
+		fi.apply(fi.FROM + t / fi.HOUR, 0.05, true)
+		t += 0.05
+	var howled := int(sn.played.get("aullido", 0))
+	fi.apply(8.0, 0.05, true)
+	_check(wolf and howled == 1,
+		"the Pecado Mayor's howl is the wolf's, the recording in assets/audio/aullido.ogg (%s, %.1f s), not the one made here; it goes off once as he sets off (%d)" % [wolf, howl.get_length() if howl != null else 0.0, howled])
+
+## Nobody is anybody else's double (the user, 7 Dec 2026: «randomiza la cara, piel (ningún marrón/negro) y color de
+## pelo (ningún color chillón/no natural) de los personajes, que no sean todos iguales»): the festival's thirty-one
+## each with their own face, the same every time; and of a few hundred neighbours of each kind, and of the
+## municipal police, nobody with a skin that is not light or medium or with hair of a colour hair does not come in.
+func _caras_checks() -> void:
+	var fi = g.fiesta
+	var Trajes = load("res://scripts/fiesta_trajes.gd")
+	var faces := {}
+	var same := 0
+	var fair := 0
+	var bearded := 0
+	for i in range(fi.N):
+		var role: String = fi.CAST[i]
+		var n: int = 0 if i == fi.GUN else (i if i < fi.PEC else i - fi.PEC)
+		var a: Dictionary = Trajes.look(role, n)
+		var b: Dictionary = Trajes.look(role, n)
+		if a == b and i < fi.figs.size() and fi.figs[i].look.get("skin") == a["skin"] and fi.figs[i].look.get("eyes") == a["eyes"]:
+			same += 1
+		if Trajes.SKINS.has(a["skin"]) and Trajes.HAIRS.has(a["brow_color"]) and (a["hair"] == null or Trajes.HAIRS.has(a["hair"])):
+			fair += 1
+		if int(a["face"]) != 0:
+			bearded += 1
+		faces["%s|%s|%s|%s|%s|%s|%s" % [a["skin"], a["eyes"], a["eye_color"], a["nose"], a["brows"], a["brow_color"], a["face"]]] = true
+	var skins := {}
+	for i in range(fi.N):
+		skins[fi.figs[i].look.get("skin")] = true
+	_check(same == fi.N and fair == fi.N and faces.size() == fi.N and skins.size() >= 6 and bearded >= 3 and bearded <= 12 and int(Trajes.look("madama")["face"]) == 0 and Trajes.look("escopetero")["hair"] != null,
+		"the festival's %d each have their own face (%d different ones; %d skins, all light or medium, %d of %d; a moustache or a beard on %d, none on the Madama), the same whenever they are made (%d), and the gunman his own hair" % [fi.N, faces.size(), skins.size(), fair, fi.N, bearded, same])
+	var bad := 0
+	var drawn := 0
+	var seen_skin := {}
+	var seen_hair := {}
+	var natural: Array = g.NEIGHBOUR_HAIR + g.NEIGHBOUR_HAIR_OLD + g.NEIGHBOUR_HAIR_GREYING
+	for voice in g.NEIGHBOUR_VOICES:
+		for k in range(300):
+			var lk: Dictionary = g._neighbour_look(String(voice))
+			drawn += 1
+			seen_skin[lk.get("skin")] = true
+			seen_hair[lk.get("hair")] = true
+			if not g.NEIGHBOUR_SKINS.has(lk.get("skin")) or not (lk.get("hair") == null or natural.has(lk.get("hair"))):
+				bad += 1
+	for k in range(200):
+		var lk: Dictionary = g.officer_look("pitufo")
+		drawn += 1
+		if not g.NEIGHBOUR_SKINS.has(lk.get("skin")) or not natural.has(lk.get("hair")) and lk.get("hair") != 0xb8b8c0:
+			bad += 1
+	var dark := 0
+	for hex in [0xc98e5f, 0x8d5a3b, 0x5e3a26]:
+		if g.NEIGHBOUR_SKINS.has(hex) or Trajes.SKINS.has(hex):
+			dark += 1
+	_check(bad == 0 and dark == 0 and seen_skin.size() >= 5 and seen_hair.size() >= 10 and not natural.has(0x3b6fd9) and not natural.has(0xe86aa6),
+		"of %d neighbours and municipal police drawn, none has a skin that is not light or medium or hair of a colour hair does not come in (%d wrong); %d skins and %d colours of hair among them" % [drawn, bad, seen_skin.size(), seen_hair.size()])
 
 ## The streets paved in setts (empedrado.gd): there is one by the clock's square, its bollards stand off every
 ## roadway and stop whoever walks into them, and nobody strolling along it walks into one.
@@ -3056,10 +3121,18 @@ func _run() -> void:
 					["guirnaldas", 20.0, Vector3(-37.0, 0.6, 1.7), Vector3(-10.0, 0.0, 5.4), 70.0],
 					["guirnaldas_lado", 20.0, Vector3(-30.0, 5.5, 1.7), Vector3(-17.0, -6.0, 5.6), 70.0],
 					["cristo", 59.0, Vector3(6.0, 3.0, 2.0), Vector3(24.0, 4.3, 4.6), 62.0],
-					["aire_salida", 442.0, Vector3(-58.0, -32.0, 30.0), Vector3(-60.0, -9.0, 0.0), 60.0]]
+					["aire_salida", 442.0, Vector3(-58.0, -32.0, 30.0), Vector3(-60.0, -9.0, 0.0), 60.0],
+					["caras_fila_sur", c0 + whole + 5.0, Vector3(-6.6, 8.3, 3.0), Vector3(-12.3, 2.6, 1.2), 30.0],
+					["caras_fila_norte", c0 + whole + 5.0, Vector3(-6.6, -8.3, 3.0), Vector3(-12.3, -2.6, 1.2), 30.0],
+					["caras_medio", 59.0, Vector3(-8.4, -0.3, 1.4), Vector3(-12.3, -0.7, 1.2), 48.0],
+					["caras_pecados_norte", 59.0, Vector3(-43.6, 0.9, 1.45), Vector3(-47.6, -3.3, 1.2), 62.0],
+					["caras_pecados_centro", 59.0, Vector3(-43.2, 0.0, 1.45), Vector3(-49.1, 0.0, 1.2), 52.0],
+					["caras_pecados_sur", 59.0, Vector3(-43.6, -0.9, 1.45), Vector3(-47.6, 3.3, 1.2), 62.0],
+					["caras_pecados_careta", 59.0, Vector3(-43.2, 0.0, 1.45), Vector3(-49.1, 0.0, 1.2), 52.0]]
 				for sc in scenes:
 					var hour: float = fi.FROM + float(sc[1]) / fi.HOUR
 					g.clock = hour
+					fi.bare = String(sc[0]).begins_with("caras") and not String(sc[0]).ends_with("careta")      # (their faces: every mask up)
 					fi.pose_at(hour)
 					var eye: Vector3 = sc[2]
 					var aim: Vector3 = sc[3]
@@ -3073,11 +3146,13 @@ func _run() -> void:
 					await _frames(6)
 					await _shot("corpus_%02d_%s" % [n, sc[0]])
 					cam.queue_free()
+				fi.bare = false
 				fi.hold = -1.0
 		_corpus_checks(stood)
 		_fiesta_checks()
 		_publico_checks()
 		_adornos_checks()
+		_caras_checks()
 		print("CORPUS %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return

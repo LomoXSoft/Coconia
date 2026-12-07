@@ -1,14 +1,17 @@
 extends Node3D
 ## What the Pecados y Danzantes sound like (referencias/corpus/LEEME.md): the Danzantes' drum, steady and the same
 ## over and over, the Porra's wooden clap on it, the sonajas and the Madama's castanets; and of the Pecados, who have
-## no music, the salvas (a dry bang: no gun is seen), their growls and the rasp of their staffs on the ground, and
-## the Pecado Mayor's howl. Every one of them is made here, sample by sample: nothing recorded, nobody's to credit.
+## no music, the salvas (a dry bang), their growls and the rasp of their staffs on the ground, and the Pecado
+## Mayor's howl. All but the howl are made here, sample by sample: nothing recorded, nobody's to credit. The howl is
+## a wolf's (the user, 7 Dec 2026: «Sí, bájatelos»): four seconds of a lone wolf recorded by betchkal, CC0
+## (assets/audio/CREDITOS.txt); the one made here (_aullido) is what sounds if that file is not there.
 ##
 ## The dance is one loop that sounds from where the drum is; the rest are single sounds from the church's end of
 ## the square. They are heard from as far as they would be, and from the right side.
 
 const RATE := 22050
 const LOOP := 2.0                   # seconds the dance's loop lasts: four beats of the drum
+const HOWL := "res://assets/audio/aullido.ogg"
 
 var drum: AudioStreamPlayer3D
 var _one: Array = []                # the players of the single sounds, by turns
@@ -67,7 +70,9 @@ func hold(on: bool) -> void:
 		if p.playing or p.stream_paused:
 			p.stream_paused = on
 
-func sound(name: String) -> AudioStreamWAV:
+func sound(name: String) -> AudioStream:
+	if not _made.has(name) and name == "aullido" and ResourceLoader.exists(HOWL):
+		_made[name] = load(HOWL)
 	if not _made.has(name):
 		var x := PackedFloat32Array()
 		match name:
