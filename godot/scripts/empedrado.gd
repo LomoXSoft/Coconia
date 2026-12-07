@@ -15,11 +15,13 @@ extends RefCounted
 ## And the streets of concrete (the user, 7 Dec 2026, of the ones round the church: "Es de hormigón, pero tiene un
 ## dibujo... la del dibujo es Tercia"; Street View, Dec 2013 and Nov 2024). The map's `paved` 5 is plain concrete, pale
 ## and grey where the asphalt would be (the Cuesta de la Iglesia, the Calle Salitrera), between pavements of red and
-## cream tiles laid as a chessboard. `paved` 4 is the same concrete with a strip down its middle, two and a half
-## metres wide, ruled into panels of a metre and a half by a metre and a quarter, some of them tinted red ochre (the
-## Calle Tercia), its tiles are brown and cream and its kerbs are painted blue. Only the ground changes: they are as wide as the asphalt was,
-## they keep their kerbs, cars drive and park on them and nothing new stands along them; no line is painted down
-## their middle (world.gd _lane_marks).
+## cream tiles laid as a chessboard. `paved` 4 is the same concrete, painted (the Calle Tercia; the user, 7 Dec 2026,
+## with a photograph taken down it: "El dibujo de la calle Tercia se parece más al de esta foto"): a strip of white
+## down its middle, not quite two metres wide and worn, a straight line of pale blue along each edge of the strip
+## and, outside each, a thin white line that wanders in and out as far as half a metre, with a faint wash of
+## blue-green here and there under it. Its tiles are brown and cream and its kerbs are painted blue. Only the ground
+## changes: they are as wide as the asphalt was, they keep their kerbs, cars drive and park on them and nothing new
+## stands along them; no line is painted down their middle (world.gd _lane_marks).
 
 const Tex = preload("res://scripts/texturas.gd")
 const Parts = preload("res://scripts/parts.gd")
@@ -32,11 +34,25 @@ const POST_H := 0.92
 const SETTS_TINT := Color(0.98, 1.1, 1.45)        # (plaza.gd's: the photograph is of yellow stone, these are grey)
 const BRICK_TINT := Color(1.25, 1.2, 1.2)
 const CONCRETE_TINT := Color(0.71, 0.69, 0.65)    # (the photograph is nearly white: pale grey, well off the asphalt's)
-const OCHRE_TINT := Color(0.66, 0.43, 0.36)
-const STRIP := 1.25        # half the width of the strip of panels
-const PANEL := 1.5         # how long each of its panels is
-const LINE := 0.07         # how wide the pale lines that rule it are
-const KERB := 0.16         # how wide its kerb is, seen from above
+const WASH_TINT := Color(0.76, 0.84, 0.81)        # the faint wash of blue-green under the lines that wander
+const KERB := 0.16         # how wide the kerb painted blue is, seen from above
+const KERB_BLUE := 0x2f58ad
+# The paint of the Calle Tercia, measured on the user's photograph (the strip is 1.9 m there if the roadway is the map's):
+const STRIP := 0.95        # half the width of the strip painted white
+const WHITE := 0xf2f1ec
+const BLUE := 0x86bdeb     # (paler than the kerbs': in the photograph it is sky blue beside the white)
+const BLUE_W := 0.12       # how wide the blue line along each edge of the strip is
+const ZIG_W := 0.08        # how wide the white line outside each blue one is
+const ZIG_NEAR := 0.05     # how near the blue line it comes...
+const ZIG_FAR := 0.42      # ...and how far from it it goes
+const ZIG_RUN := Vector2(0.1, 0.6)        # how long it keeps to one distance, from and to...
+const ZIG_JOG := Vector2(0.12, 0.3)       # ...and how long it takes to slant to the next
+const ZIG_TURN := 0.12     # the least it moves in or out at each turn
+const WASH_OUT := 0.16     # how far past the wandering line the wash shows
+const WASH_RUN := 2.5      # the wash comes and goes in patches this long, two in five of them
+const KEEP := 0.3          # how far from the kerb all the paint stays
+const STEP := 0.5          # the strip is laid in pieces this long (and cut where it meets another street)
+const BEND := 2.0          # how far from a bend of the street its lines begin to turn with it
 
 ## is this road one of them?
 static func is_paved(r: Dictionary) -> bool:
@@ -68,8 +84,9 @@ static func half_at(s, q: Vector2) -> float:
 	return lerpf(_half(s.road, i), _half(s.road, j), clampf((q - (s.a as Vector2)).dot(d) / maxf(d.length_squared(), 0.0001), 0.0, 1.0))
 
 ## Lays them all. What it did, for the self-test: {"streets", "metres", "bollards": where each stands, "concrete":
-## {"streets", "metres", "panels": how many of the strip's are tinted, "kerb": metres of kerb painted blue} of the
-## ones of concrete}
+## {"streets", "metres", "strip": metres of the strip painted down a street, "pieces": in how many pieces (it is cut
+## where another street meets it), "turns": how many times the lines beside it move in or out, "kerb": metres of kerb
+## painted blue} of the ones of concrete}
 static func add(world) -> Dictionary:
 	var out := {"streets": 0, "metres": 0.0, "bollards": PackedVector2Array(), "concrete": _concrete(world)}
 	var paved: Array = []
@@ -118,21 +135,25 @@ static func add(world) -> Dictionary:
 	return out
 
 ## The streets of concrete: the tiles over the pavements' ribbon, the concrete over the asphalt, fitted between the
-## fronts node by node as the asphalt is (world.gd _ribbon), and the strip of panels of the ones that have it.
+## fronts node by node as the asphalt is (world.gd _ribbon), and the paint of the ones that have it.
 static func _concrete(world) -> Dictionary:
-	var out := {"streets": 0, "metres": 0.0, "panels": 0, "kerb": 0.0}
+	var out := {"streets": 0, "metres": 0.0, "strip": 0.0, "pieces": 0, "turns": 0, "kerb": 0.0}
 	var cv := PackedVector3Array()
 	var ci := PackedInt32Array()
-	var bv := PackedVector3Array()          # the tiles of the pavements: brown and cream beside the strip of panels...
+	var bv := PackedVector3Array()          # the tiles of the pavements: brown and cream beside the painted concrete...
 	var bi := PackedInt32Array()
 	var rv := PackedVector3Array()          # ...red and cream beside plain concrete
 	var ri := PackedInt32Array()
-	var lv := PackedVector3Array()
-	var li := PackedInt32Array()
-	var ov := PackedVector3Array()
-	var oi := PackedInt32Array()
 	var kv := PackedVector3Array()          # the kerbs painted blue
 	var ki := PackedInt32Array()
+	var wv := PackedVector3Array()          # the paint down the middle (_painted): the strip of white...
+	var wi := PackedInt32Array()
+	var lv := PackedVector3Array()          # ...the blue lines along it...
+	var li := PackedInt32Array()
+	var zv := PackedVector3Array()          # ...the white lines that wander...
+	var zi := PackedInt32Array()
+	var gv := PackedVector3Array()          # ...and the wash under them
+	var gi := PackedInt32Array()
 	for r: Dictionary in MapData.roads:
 		if not is_concrete(r):
 			continue
@@ -149,6 +170,8 @@ static func _concrete(world) -> Dictionary:
 			_strip(rv, ri, p, walk, walk, false)
 		_strip(cv, ci, p, lane, lane, true)
 		out["streets"] = int(out["streets"]) + 1
+		if kind == 4:
+			_painted(r, lane, out, wv, wi, lv, li, zv, zi, gv, gi)
 		for i in range(p.size() - 1):
 			var a: Vector2 = MapData.nodes[p[i]]
 			var d: Vector2 = (MapData.nodes[p[i + 1]] as Vector2) - a
@@ -177,30 +200,6 @@ static func _concrete(world) -> Dictionary:
 						var e1 := lerpf(lane[i], lane[i + 1], float(k + 1) / pieces)
 						_quad(kv, ki, a + u * (length * k / pieces) + n * side * e0, u * (length / pieces) + n * side * (e1 - e0), n * side * KERB)
 						out["kerb"] = float(out["kerb"]) + length / pieces
-			var half := minf(STRIP, minf(lane[i], lane[i + 1]) - 0.5)
-			if half < 0.6:
-				continue
-			var count := maxi(1, int(round(length / PANEL)))
-			var step := length / count
-			for k in range(count):                       # the strip, panel by panel: none on the roadway of another street
-				var from: Vector2 = a + u * (step * k)
-				var centre: Vector2 = from + u * (step / 2.0)
-				var crossed := false
-				for o in others:
-					if Geometry2D.get_closest_point_to_segment(centre, o.a, o.b).distance_to(centre) < MapData.fitted_hw(o) + 0.3:
-						crossed = true
-						break
-				if crossed:
-					continue
-				for off: float in [-half, 0.0, half]:      # its two edges and the line down its middle...
-					_quad(lv, li, from + n * off, u * step, n * LINE)
-				for along: float in [0.0, step]:           # ...and the lines across, at both its ends
-					_quad(lv, li, from + u * along - n * half, n * (half * 2.0 + LINE), u * LINE)
-				for side: float in [-1.0, 0.0]:               # (its two panels: one in four is tinted)
-					if hash(Vector3i(p[i], k, int(side))) % 4 != 0:
-						continue
-					_quad(ov, oi, from + n * (side * half + LINE) + u * LINE, n * (half - LINE), u * (step - LINE))
-					out["panels"] = int(out["panels"]) + 1
 	if ci.is_empty():
 		return out
 	world._flat(bv, bi, 0xffffff, world.ROAD_Y + 0.128, null, "damero_m", 0.9)       # (a little over the other tiles, where two such streets meet)
@@ -208,12 +207,149 @@ static func _concrete(world) -> Dictionary:
 	var concrete_m := Tex.mat("granular_concrete", CONCRETE_TINT, true, 0.0)
 	world._flat(cv, ci, 0xffffff, world.ROAD_Y + 0.185, null, "", 2.0, concrete_m)
 	concrete_m.albedo_color = CONCRETE_TINT           # (_flat paints a material it is given in the sheet's colour)
-	var ochre_m := Tex.mat("granular_concrete", OCHRE_TINT, true, 0.0)
-	world._flat(ov, oi, 0xffffff, world.ROAD_Y + 0.19, null, "", 2.0, ochre_m)
-	ochre_m.albedo_color = OCHRE_TINT
-	world._flat(lv, li, 0xc6c0b2, world.ROAD_Y + 0.195)
-	world._flat(kv, ki, 0x2f58ad, world.ROAD_Y + 0.192)
+	var wash_m := Tex.mat("granular_concrete", WASH_TINT, true, 0.0)
+	world._flat(gv, gi, 0xffffff, world.ROAD_Y + 0.188, null, "", 2.0, wash_m)
+	wash_m.albedo_color = WASH_TINT
+	world._flat(wv, wi, WHITE, world.ROAD_Y + 0.19, null, "pintura", 3.0)
+	world._flat(lv, li, BLUE, world.ROAD_Y + 0.19)
+	world._flat(zv, zi, WHITE, world.ROAD_Y + 0.195)
+	world._flat(kv, ki, KERB_BLUE, world.ROAD_Y + 0.192)
 	return out
+
+## The paint of a street of concrete that has it, along the whole of it and turning with its bends: the strip of white
+## down its middle, a blue line along each edge of the strip and, outside each, a white line that wanders in and out
+## with a wash of blue-green under it in patches. None of it on the roadway of another street, nor near the kerb.
+## Always the same: the wandering comes from the street's own name.
+static func _painted(r: Dictionary, lane: PackedFloat32Array, out: Dictionary, wv: PackedVector3Array, wi: PackedInt32Array, lv: PackedVector3Array, li: PackedInt32Array, zv: PackedVector3Array, zi: PackedInt32Array, gv: PackedVector3Array, gi: PackedInt32Array) -> void:
+	var p: PackedInt32Array = r["p"]
+	var cum := PackedFloat32Array([0.0])
+	var narrow := lane[0]
+	var box := Rect2(MapData.nodes[p[0]], Vector2.ZERO)
+	for i in range(1, p.size()):
+		cum.append(cum[i - 1] + (MapData.nodes[p[i]] as Vector2).distance_to(MapData.nodes[p[i - 1]]))
+		narrow = minf(narrow, lane[i])
+		box = box.expand(MapData.nodes[p[i]])
+	var total := cum[cum.size() - 1]
+	var half := minf(STRIP, narrow - KEEP - BLUE_W - ZIG_W - ZIG_NEAR - ZIG_TURN)
+	if half < 0.5 or total < 2.0:
+		return
+	var others: Array = []
+	for o in MapData.segs:
+		if int(o.road["k"]) == 0 and not is_same(o.road, r) and Rect2(o.a, Vector2.ZERO).expand(o.b).grow(o.hw + 3.0).intersects(box.grow(float(r["w"]))):
+			others.append(o)
+	var count := maxi(1, int(ceil(total / STEP)))
+	var first := -1                               # piece by piece: where a run of them clear of every other street begins
+	for k in range(count + 1):
+		var clear := false
+		if k < count:
+			var c := _spot(p, cum, total * (float(k) + 0.5) / count, 0.0)
+			clear = true
+			for o in others:
+				if Geometry2D.get_closest_point_to_segment(c, o.a, o.b).distance_to(c) < MapData.fitted_hw(o) + 0.3:
+					clear = false
+					break
+		if clear and first < 0:
+			first = k
+		elif not clear and first >= 0:
+			var s0 := total * first / count
+			var s1 := total * k / count
+			for j in range(first, k):
+				var sa := total * j / count
+				var sb := total * (j + 1) / count
+				_four(wv, wi, _spot(p, cum, sa, -half), _spot(p, cum, sb, -half), _spot(p, cum, sb, half), _spot(p, cum, sa, half))
+				for side: float in [-1.0, 1.0]:
+					_four(lv, li, _spot(p, cum, sa, side * half), _spot(p, cum, sb, side * half), _spot(p, cum, sb, side * (half + BLUE_W)), _spot(p, cum, sa, side * (half + BLUE_W)))
+			for side: float in [-1.0, 1.0]:
+				out["turns"] = int(out["turns"]) + _wander(r, p, cum, lane, half, side, s0, s1, zv, zi, gv, gi)
+			out["strip"] = float(out["strip"]) + s1 - s0
+			out["pieces"] = int(out["pieces"]) + 1
+			first = -1
+
+## ...the line that wanders along one side of the strip, from `s0` to `s1` metres along the street, and its wash.
+## How many times it turned.
+static func _wander(r: Dictionary, p: PackedInt32Array, cum: PackedFloat32Array, lane: PackedFloat32Array, half: float, side: float, s0: float, s1: float, zv: PackedVector3Array, zi: PackedInt32Array, gv: PackedVector3Array, gi: PackedInt32Array) -> int:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([str(r.get("n", "")), int(side), int(round(s0 * 10.0))])
+	var at: Array = []                           # [metres along, how far from the blue line] at each of its corners
+	var s := s0
+	var off := rng.randf_range(ZIG_NEAR, ZIG_FAR)
+	var turns := 0
+	at.append([s, off])
+	while s < s1 - 0.01:
+		s = minf(s1, s + rng.randf_range(ZIG_RUN.x, ZIG_RUN.y))
+		at.append([s, off])
+		if s >= s1 - 0.01:
+			break
+		var nxt := rng.randf_range(ZIG_NEAR, ZIG_FAR)
+		if absf(nxt - off) < ZIG_TURN:
+			nxt = off + ZIG_TURN * 1.5 if off < (ZIG_NEAR + ZIG_FAR) / 2.0 else off - ZIG_TURN * 1.5
+		s = minf(s1, s + rng.randf_range(ZIG_JOG.x, ZIG_JOG.y))
+		off = nxt
+		at.append([s, off])
+		turns += 1
+	var inner := side * (half + BLUE_W)
+	var pts := PackedVector2Array()
+	for c: Array in at:
+		var i := 0
+		while i + 2 < p.size() and cum[i + 1] <= float(c[0]):
+			i += 1
+		var room := lerpf(lane[i], lane[i + 1], clampf((float(c[0]) - cum[i]) / maxf(cum[i + 1] - cum[i], 0.01), 0.0, 1.0)) - KEEP - half - BLUE_W - ZIG_W
+		c[1] = minf(float(c[1]), room)
+		pts.append(_spot(p, cum, c[0], inner + side * (float(c[1]) + ZIG_W / 2.0)))
+	_line(zv, zi, pts, ZIG_W)
+	for k in range(at.size() - 1):
+		if hash([str(r.get("n", "")), int(side), int(floor(float(at[k][0]) / WASH_RUN))]) % 5 >= 2:
+			continue
+		_four(gv, gi, _spot(p, cum, at[k][0], inner), _spot(p, cum, at[k + 1][0], inner),
+			_spot(p, cum, at[k + 1][0], inner + side * (float(at[k + 1][1]) + WASH_OUT)), _spot(p, cum, at[k][0], inner + side * (float(at[k][1]) + WASH_OUT)))
+	return turns
+
+## the spot `s` metres along the nodes `p` (cum: how far along each is) and `lat` to its left; near a bend what runs
+## beside the street turns with it, not across it
+static func _spot(p: PackedInt32Array, cum: PackedFloat32Array, s: float, lat: float) -> Vector2:
+	var i := 0
+	while i + 2 < p.size() and cum[i + 1] <= s:
+		i += 1
+	var a: Vector2 = MapData.nodes[p[i]]
+	var u := ((MapData.nodes[p[i + 1]] as Vector2) - a).normalized()
+	var n := Vector2(-u.y, u.x)
+	for e: int in [i, i + 1]:
+		var near := 1.0 - absf(s - cum[e]) / BEND
+		if near <= 0.0 or e == 0 or e + 1 == p.size():
+			continue
+		var t := (((MapData.nodes[p[e]] as Vector2) - (MapData.nodes[p[e - 1]] as Vector2)).normalized() + ((MapData.nodes[p[e + 1]] as Vector2) - (MapData.nodes[p[e]] as Vector2)).normalized()).normalized()
+		n = n.lerp(Vector2(-t.y, t.x) / maxf(0.5, t.dot(u)), near)
+	return a + u * (s - cum[i]) + n * lat
+
+## a flat piece with these four corners, in order round it
+static func _four(v: PackedVector3Array, idx: PackedInt32Array, a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> void:
+	var q := v.size()
+	for corner: Vector2 in [a, b, c, d]:
+		v.append(Vector3(corner.x, 0, corner.y))
+	for k in [0, 1, 2, 0, 2, 3]:
+		idx.append(q + k)
+
+## a painted line `width` wide through `pts`, as wide at its corners as along its runs
+static func _line(v: PackedVector3Array, idx: PackedInt32Array, pts: PackedVector2Array, width: float) -> void:
+	if pts.size() < 2:
+		return
+	var q := v.size()
+	for i in range(pts.size()):
+		var d0: Vector2 = (pts[i] - pts[i - 1]).normalized() if i > 0 else Vector2.ZERO
+		var d1: Vector2 = (pts[i + 1] - pts[i]).normalized() if i + 1 < pts.size() else Vector2.ZERO
+		if d0 == Vector2.ZERO:
+			d0 = d1
+		if d1 == Vector2.ZERO:
+			d1 = d0
+		var t := (d0 + d1).normalized()
+		if t == Vector2.ZERO:
+			t = d0
+		var m := Vector2(-t.y, t.x) * (width / 2.0 / maxf(0.5, t.dot(d0)))
+		v.append(Vector3(pts[i].x + m.x, 0, pts[i].y + m.y))
+		v.append(Vector3(pts[i].x - m.x, 0, pts[i].y - m.y))
+	for i in range(pts.size() - 1):
+		for k in [0, 1, 3, 0, 3, 2]:
+			idx.append(q + i * 2 + k)
 
 ## a flat four-sided piece: from `o`, `along` one way and `across` the other
 static func _quad(v: PackedVector3Array, idx: PackedInt32Array, o: Vector2, along: Vector2, across: Vector2) -> void:

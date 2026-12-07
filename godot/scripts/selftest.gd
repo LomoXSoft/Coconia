@@ -465,8 +465,8 @@ func _setts_checks() -> void:
 			by_church = minf(by_church, MapData.seg_point(s, ch).distance_to(ch))
 			if MapData.drivable(s) and not g.traffic.quiet(s) and not MapData.level_paving(s.road):
 				open += 1
-		_check(float(co["metres"]) > 50.0 and open == asked and (ruled == 0 or (int(co["panels"]) >= 6 and float(co["kerb"]) > 40.0)),
-			"the streets round the church are of concrete (%d m of %d streets, the nearest %.1f m from the church's corner), open to cars and with their kerbs (%d of %d stretches); %d of them carry the strip of panels down their middle, %d panels tinted, between %d m of kerb painted blue" % [int(co["metres"]), int(co["streets"]), by_church, open, asked, ruled, int(co["panels"]), int(co["kerb"])])
+		_check(float(co["metres"]) > 50.0 and open == asked and (ruled == 0 or (float(co["strip"]) > 40.0 and int(co["turns"]) >= 40 and float(co["kerb"]) > 40.0)),
+			"the streets round the church are of concrete (%d m of %d streets, the nearest %.1f m from the church's corner), open to cars and with their kerbs (%d of %d stretches); %d of those stretches are painted: %d m of white strip down the middle in %d pieces (cut where another street meets it), a blue line along each edge and a white one outside it that turns %d times, between %d m of kerb painted blue" % [int(co["metres"]), int(co["streets"]), by_church, open, asked, ruled, int(co["strip"]), int(co["pieces"]), int(co["turns"]), int(co["kerb"])])
 	if int(em.get("streets", 0)) == 0:
 		_skipped("streets paved in setts: the map has none")
 		return
@@ -2579,7 +2579,8 @@ func _run() -> void:
 				var on_map := func(x: float, z: float) -> Vector2:
 					var q: Vector2 = Vector2(x, z) - (pz.origin as Vector2)
 					return Vector2(q.dot(pz.along), q.dot(pz.across))
-				views.append_array([["tercia", on_map.call(32.0, 188.2), 2.6, on_map.call(14.1, 192.1), 0.2, 70.0], ["tercia_paneles", on_map.call(22.0, 190.4), 4.0, on_map.call(15.0, 191.9), 0.0, 60.0],
+				views.append_array([["tercia", on_map.call(32.0, 188.2), 2.6, on_map.call(14.1, 192.1), 0.2, 70.0], ["tercia_dibujo", on_map.call(22.0, 190.4), 4.0, on_map.call(15.0, 191.9), 0.0, 60.0],
+					["tercia_curva", on_map.call(-5.5, 200.1), 3.0, on_map.call(-22.0, 202.5), 0.0, 70.0], ["aire_tercia", on_map.call(-2.0, 199.0), 45.0, on_map.call(-2.0, 198.0), 0.0, 55.0],
 					["cuesta_sur", on_map.call(61.0, 203.0), 2.5, on_map.call(74.7, 214.9), 0.3, 70.0], ["cuesta_oeste", on_map.call(36.6, 184.0), 2.5, on_map.call(40.7, 163.5), 0.3, 70.0],
 					["salitrera", on_map.call(57.0, 204.0), 2.5, on_map.call(29.8, 223.9), 0.3, 70.0], ["aire_hormigon", on_map.call(40.0, 216.0), 75.0, on_map.call(40.0, 215.0), 0.0, 55.0]])
 			for vi in range(views.size()):

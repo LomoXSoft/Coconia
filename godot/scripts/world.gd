@@ -271,6 +271,9 @@ func _tex(kind: String) -> ImageTexture:
 						r = 0.50; g = 0.37; b = 0.27
 					if (x & 63) < 2 or (y & 63) < 2:
 						r = 0.60; g = 0.57; b = 0.52
+				"pintura":          # white paint on a concrete roadway, worn: the grey shows through in blotches and specks
+					var worn := clampf((_n(x, y) - 0.55) * 4.0, 0.0, 1.0) * 0.5 + _n(x, y, 4) * 0.25 + (0.5 if rng.randf() < 0.04 else 0.0)
+					v = lerpf(0.98, 0.74, clampf(worn, 0.0, 1.0))
 				"plaster":          # painted render: nearly even, the faintest of blotches (near-white: the material colours it)
 					v = 0.93 + _n(x, y) * 0.09
 				"leaf":             # clumps of foliage
@@ -380,7 +383,7 @@ var _sheet_i := 0
 var _sheets_new := false
 
 func _cache_key() -> String:
-	return "5|" + FileAccess.get_md5(MapData.data_file("map.json"))          # (4: the streets paved in setts have their own sheets, and no line down their middle; 5: so do the ones of concrete)
+	return "6|" + FileAccess.get_md5(MapData.data_file("map.json"))          # (4: the streets paved in setts have their own sheets, and no line down their middle; 5: so do the ones of concrete; 6: the Calle Tercia's paint is another)
 
 func _load_sheets() -> void:
 	_sheets = []
