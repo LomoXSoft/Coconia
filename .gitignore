@@ -30,3 +30,5 @@ godot/envio/
 # Texturas' aerial photos and review pictures of the planting grids (tools/campo/rejillas.py fetches/makes them again)
 tools/campo/ign/
 tools/campo/ver_*.jpg
+# Street View captures used as references for hand-built places: Google imagery, kept on this machine only (the history is meant to go public)
+referencias/*/streetview/
