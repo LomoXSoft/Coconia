@@ -2670,10 +2670,12 @@ func _run() -> void:
 			var face: float = atan2(pz.along.x, pz.along.y)          # (they look towards the clock)
 			var fwd := Vector2(sin(face), cos(face))
 			var right := Vector2(cos(face), -sin(face))
-			var cast := [["danzante", "danzante", 0, true], ["danzante_careta", "danzante", 1, false], ["pecado", "pecado", 0, false], ["pecado_b", "pecado", 1, false], ["pecado_mayor", "pecado_mayor", 0, false]]
-			for ci in range(cast.size()):
+			var cast := [["danzante", "danzante", 0, true], ["danzante_careta", "danzante", 1, false], ["madama", "madama", 0, true], ["porra", "porra", 2, true], ["tambor", "tambor", 0, true],
+				["capitan", "capitan", 0, true], ["alcalde", "alcalde", 0, true], ["cordel", "cordel", 2, true],
+				["pecado", "pecado", 0, false], ["pecado_b", "pecado", 1, false], ["pecado_mayor", "pecado_mayor", 0, false], ["correa", "correa", 0, false], ["pecadilla", "pecadilla", 0, false]]
+			for ci in range(cast.size()):                         # (the Danzantes in a row, the Pecados in another behind them)
 				var f = Trajes.figure(g, cast[ci][1], cast[ci][2])
-				f.p = pz._m(-14.0, (ci - 2) * 2.2)
+				f.p = pz._m(-14.0, (ci - 3.5) * 1.6) if ci < 8 else pz._m(-20.0, (ci - 10) * 2.2)
 				f.h = face
 				f.sync()
 				Trajes.careta_up(f.get_meta("fiesta"), cast[ci][3])
@@ -2686,8 +2688,10 @@ func _run() -> void:
 				for o in stood:
 					o.visible = o == f
 				var at: Vector2 = f.p
-				var views := [["frente", at + fwd * 2.5, 1.25, 1.12, 48.0], ["lado", at + right * 2.5, 1.25, 1.12, 48.0], ["espalda", at - fwd * 2.5, 1.25, 1.12, 48.0],
-					["careta", at + fwd * 1.9 + right * 0.8, 1.55, 1.4, 44.0], ["perfil", at - right * 2.1 + fwd * 0.2, 1.45, 1.4, 44.0]]
+				var views := [["frente", at + fwd * 2.5, 1.25, 1.12, 48.0], ["espalda", at - fwd * 2.5 + right * 0.6, 1.25, 1.12, 48.0],
+					["careta", at + fwd * 1.9 + right * 0.8, 1.55, 1.4, 44.0]]
+				if ci == 0 or cast[ci][0] == "pecado_mayor":
+					views.append(["perfil", at - right * 2.1 + fwd * 0.2, 1.45, 1.4, 44.0])
 				if f.get_meta("fiesta")["vara"] != null:
 					views.append(["entera", at + fwd * 3.7 + right * 0.9, 1.5, 1.45, 52.0])
 				for v in views:
@@ -2703,8 +2707,8 @@ func _run() -> void:
 					cam.queue_free()
 			for o in stood:
 				o.visible = true
-			var mid: Vector2 = pz._m(-14.0, 0.0)
-			for v in [["juntos", mid + fwd * 7.0, 1.6, 1.3, 60.0], ["juntos_espalda", mid - fwd * 7.0, 1.6, 1.3, 60.0], ["juntos_aire", mid + fwd * 6.0, 7.0, 0.8, 60.0]]:
+			var mid: Vector2 = pz._m(-16.0, 0.0)
+			for v in [["juntos", mid + fwd * 11.0, 2.4, 1.0, 62.0], ["juntos_espalda", mid - fwd * 12.0, 2.6, 1.0, 62.0], ["juntos_aire", mid + fwd * 9.0, 9.0, 0.8, 62.0]]:
 				var cam := Camera3D.new()
 				g.add_child(cam)
 				cam.fov = v[4]
