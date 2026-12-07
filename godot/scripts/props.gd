@@ -129,14 +129,18 @@ func _prop(kind: String, p: Vector2, heading: float, variant: int, on_floor := f
 			size = Vector3(0.3, 2.6, 0.3)
 			b.mass = 15.0
 			b.add_child(Parts.part("cyl", 0x9aa0a6, Vector3(0, 1.2, 0), Vector3(0.045, 2.4, 0.045)))
-			var face: int = [0xd23b2e, 0xf4f4f0, 0x2f6bff, 0xd23b2e][variant]
-			var rim: int = [0xf4f4f0, 0xd23b2e, 0xd23b2e, 0xf4f4f0][variant]
+			var face: int = [0xd23b2e, 0xf4f4f0, 0x2f6bff, 0xd23b2e, 0x2f6bff][variant]
+			var rim: int = [0xf4f4f0, 0xd23b2e, 0xd23b2e, 0xf4f4f0, 0xd23b2e][variant]
 			for layer in [[rim, 0.36, 0.0], [face, 0.33 if variant == 3 else 0.28, 0.02]]:
 				var disc := Parts.part("cyl", layer[0], Vector3(0, 2.25, 0.04 + layer[2]), Vector3(layer[1], 0.03, layer[1]))
 				disc.rotation.x = PI / 2.0
 				b.add_child(disc)
 			if variant == 3:                          # (no entry: the white bar across the red -- Pretil, 2 Dec 2026, real_torre.gd's corner)
 				b.add_child(Parts.part("box", 0xf4f4f0, Vector3(0, 2.25, 0.085), Vector3(0.46, 0.11, 0.02)))
+			if variant == 4:                          # (no parking: the red bar aslant across the blue -- the mouth of the Calle Cristo, plaza.gd)
+				var bar := Parts.part("box", 0xd23b2e, Vector3(0, 2.25, 0.085), Vector3(0.6, 0.075, 0.02))
+				bar.rotation.z = -PI / 4.0
+				b.add_child(bar)
 		"bench":
 			size = Vector3(1.7, 0.85, 0.55)
 			b.mass = 45.0

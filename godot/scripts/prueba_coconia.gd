@@ -131,6 +131,31 @@ func _town_checks() -> void:
 			if (g.cars[i].p as Vector2).distance_to(g.cars[j].p) < 1.0:
 				heaped += 1
 	T._check(heaped == 0, "no two cars stand on the same spot (%d pairs)" % heaped)
+	var pz = g.world.plaza                       # (the square and the church's terrace are for whoever walks; a street paved in setts has its bollards)
+	var posts: PackedVector2Array = g.world.empedrado.get("bollards", PackedVector2Array())
+	if pz != null or not posts.is_empty():
+		var on_square := 0
+		var up := 0
+		var post := 99.0
+		var paved := 0
+		var left := 0
+		for c in g.cars:
+			if c.running:                            # (the neighbours' own, going by)
+				continue
+			left += 1
+			var cp: Vector2 = c.p
+			for ring: PackedVector2Array in ([pz.floor_ring] + pz.more_ground + pz.beyond if pz != null else []):
+				if Geometry2D.is_point_in_polygon(cp, ring):
+					on_square += 1
+			if MapData.foot(cp) - MapData.height(cp) > 0.3:
+				up += 1
+			for q in posts:
+				post = minf(post, q.distance_to(cp))
+			var near: Dictionary = MapData.nearest_road(cp)
+			if not near.is_empty() and int(near["seg"].road.get("paved", 0)) != 0 and (near["p"] as Vector2).distance_to(cp) < near["seg"].hw + 1.6:
+				paved += 1
+		T._check(on_square == 0 and up == 0 and paved == 0 and post > 1.4,
+			"no car is left on the clock's square, on the church's terrace or on a street paved in setts (%d, %d and %d of %d cars standing; the nearest to one of its %d bollards is %.1f m from it)" % [on_square, up, paved, left, posts.size(), post])
 	T._check(g.traffic != null and g.police != null and g.hud != null and g.hud.play_ui.visible, "the traffic, the police and the HUD are there")
 	var mend := 0                                # (the map's fuel stations and garages: props.gd _place_repairs)
 	for e in g.props.repairs:

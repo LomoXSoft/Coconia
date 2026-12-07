@@ -79,7 +79,7 @@ func _ready() -> void:
 		var p := PackedInt32Array()
 		for v in r["p"]:
 			p.append(int(v))
-		roads.append({"w": float(r["w"]), "k": int(r["k"]), "h": String(r["h"]), "n": fictional(String(r["n"])), "p": p, "paved": int(r.get("paved", 0)), "ow": int(r.get("ow", 0))})   # (paved 1: a pedestrian street in setts and brick; 2: a lane in grey pavers, closed to traffic -- empedrado.gd)
+		roads.append({"w": float(r["w"]), "k": int(r["k"]), "h": String(r["h"]), "n": fictional(String(r["n"])), "p": p, "paved": int(r.get("paved", 3 if String(r["h"]) == "living_street" else 0)), "ow": int(r.get("ow", 0))})   # (paved 1: a pedestrian street in setts and brick; 2: a lane in grey pavers, closed to traffic -- empedrado.gd)
 	clr = data["clr"]
 	walls = data["walls"]
 	roofs_gable = data["roofs_gable"]
@@ -1206,9 +1206,16 @@ func nearest_node(p: Vector2) -> int:
 	return _nearest_node(p, false)
 
 ## half-width of the asphalt actually drawn on this stretch (narrower where the facades close in)
+## half the lane of setts of a street paved in setts and brick, where the fronts are `room` from its middle: four
+## metres of it where there is room (the Calle Imperial, between its bollards), and never less than three
+func paved_lane(room: float) -> float:
+	return clampf(room - 1.5, 1.5, 2.1)
+
 func fitted_hw(s: Seg) -> float:
 	if s.road["k"] != 0:
 		return s.hw
+	if int(s.road.get("paved", 0)) == 3:      # (a street paved in setts: the lane between its two rows of bollards, empedrado.gd)
+		return paved_lane(minf(float(clr[s.na]), float(clr[s.nb])))
 	return minf(s.hw, maxf(1.8, minf(float(clr[s.na]), float(clr[s.nb])) - 0.5))
 
 ## Street signs show the real names. If one ever needs a stand-in, add it here: {"Real name": "Name shown"}.

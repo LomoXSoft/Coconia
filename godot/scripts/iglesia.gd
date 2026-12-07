@@ -80,8 +80,8 @@ func _material(key) -> Material:
 		return _mats[key]
 	var m: Material = null
 	match (String(key) if key is String else ""):
-		"ladrillo":         # old brick, gone the colour of the earth
-			m = Tex.mat("brick_wall_003@1.15", Color(0.96, 0.87, 0.8))
+		"ladrillo":         # old brick, gone the colour of the earth: a pale buff next to the rubble's ochre, told from it by its courses (referencias/zona1/streetview/plaza_SO_iglesia_3_4.jpg)
+			m = Tex.mat("brick_wall_003@1.15", Color(1.0, 1.17, 1.24))
 		"rubble":           # the boxes of ochre rubble
 			m = Tex.mat("stone_wall", Color(1.2, 1.1, 0.93))
 		"zocalo":           # the foot of bigger, greyer stone

@@ -325,8 +325,10 @@ func one_way_ok(a: int, b: int) -> bool:
 
 ## a street the traffic keeps out of for now (Matritellus kept the one its story opens in clear until the first talk
 ## was over; with no story, none)
-func quiet(_s) -> bool:
-	return false
+## Now: the streets paved in setts and brick (empedrado.gd), which are for whoever walks (the user, 7 Dec 2026: "toda
+## la zona del reloj y la iglesia es peatonal").
+func quiet(s) -> bool:
+	return s != null and int(s.road.get("paved", 0)) == 3
 
 func _spawn(pp: Vector2) -> void:
 	var centre := pp

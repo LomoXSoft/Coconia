@@ -1831,12 +1831,28 @@ func _pick_home() -> Dictionary:
 			at = Vector2.ZERO
 	var best = null
 	var bd := 1e12
+	var park := at
+	var setts: Array = []                        # (the streets paved in setts, empedrado.gd: the car is not left on one, nor on the crossing at its end)
+	for s in MapData.segs:
+		if int(s.road.get("paved", 0)) != 0:
+			setts.append(s)
 	for s in MapData.town_segs:                  # (a street cars use, with houses by it: the car left for you is parked on it)
-		var d: float = Geometry2D.get_closest_point_to_segment(at, s.a, s.b).distance_to(at)
-		if d < bd:
+		if int(s.road.get("paved", 0)) != 0:
+			continue
+		var spots: Array = [Geometry2D.get_closest_point_to_segment(at, s.a, s.b)]
+		if not setts.is_empty():
+			spots.clear()
+			var n := maxi(1, int(s.a.distance_to(s.b) / 2.0))
+			for k in range(n + 1):
+				spots.append(s.a.lerp(s.b, float(k) / n))
+		for q: Vector2 in spots:
+			var d: float = q.distance_to(at)
+			if d >= bd or setts.any(func(ps): return Geometry2D.get_closest_point_to_segment(q, ps.a, ps.b).distance_to(q) < 14.0):
+				continue
 			bd = d
 			best = s
-	var road: Dictionary = MapData.nearest_road(Geometry2D.get_closest_point_to_segment(at, best.a, best.b) if best != null else at)
+			park = q
+	var road: Dictionary = MapData.nearest_road(park)
 	road["front"] = at
 	if stand != null:
 		road["stand"] = stand
@@ -1875,6 +1891,8 @@ func _setup_places_and_actors() -> void:
 	_home_pavement = player.p
 	home_spot = player.p
 	cam_yaw = atan2(su.x, su.y)
+	if _start.has("stand") and world.reloj != null:      # (before the clock's door, a box with its tree at each side: you look the way you walk off, out of it)
+		cam_yaw = atan2(world.reloj.door_out.x, world.reloj.door_out.y)
 	_face = atan2(su.x, su.y)          # character creation looks along the street, where there is always room
 
 	paca_car = _park_near(_start["p"], 9.0, "z15", 0xf4f4f0)      # (the car by your door)

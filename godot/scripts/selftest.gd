@@ -404,30 +404,34 @@ func _plaza_checks() -> void:
 	var rl = g.world.reloj
 	var on_it: bool = pz.floor_ring.size() >= 3 and Geometry2D.is_point_in_polygon(pz._m(-9.0, 0.0), pz.floor_ring) and (rl == null or Geometry2D.is_point_in_polygon(rl.spot(0.0, rl.a0 + 1.0), pz.floor_ring))
 	_check(on_it and pz.area > 450.0 and pz.area < 7000.0 and pz.pieces > 300,
-		"the clock's square is laid on the ground the map leaves it: %d m2 between the fronts and the streets, %d pieces, the tower's door on it" % [int(pz.area), pz.pieces])
+		"the clock's square is laid on the ground the map leaves it: %d m2 between the fronts and the streets, %d pieces, the tower's door on it; and %d m2 more of setts in %d pieces between the map's outline of it and the fronts" % [int(pz.area), pz.pieces, int(pz.beyond_area), pz.beyond.size()])
 	var lo := INF
 	var hi := -INF
 	for q in pz.floor_ring:
 		lo = minf(lo, MapData.height(q))
 		hi = maxf(hi, MapData.height(q))
-	_check(pz.benches >= 4 and pz.planters >= 4 and pz.lamps >= 4, "on it, %d benches of iron, %d trees in their white boxes and %d lamp posts (its ground falls %.1f m from one end to the other: the floor follows it)" % [pz.benches, pz.planters, pz.lamps, hi - lo])
+	_check(pz.benches >= 4 and pz.planters >= 4 and pz.lamps >= 4 and (g.world.iglesia == null or pz.cypresses >= 3) and pz.signs.size() == 2, "on it, %d benches of iron, %d trees in their white boxes (%d of them cypresses, by the church's wall), %d lamp posts and %d no-parking signs at the mouth of the street it runs on into (its ground falls %.1f m from one end to the other: the floor follows it)" % [pz.benches, pz.planters, pz.cypresses, pz.lamps, pz.signs.size(), hi - lo])
 	var street := 99.0
 	var wall := 99.0
 	var off := 0
 	for q: Vector2 in pz.yard:
 		street = minf(street, MapData.road_edge_dist(q))
 		wall = minf(wall, MapData.room_at(q))
-		if not Geometry2D.is_point_in_polygon(q, pz.floor_ring):
+		var on := Geometry2D.is_point_in_polygon(q, pz.floor_ring)
+		for more: PackedVector2Array in pz.more_ground:
+			on = on or Geometry2D.is_point_in_polygon(q, more)
+		if not on or MapData.foot(q) - MapData.height(q) > 0.04:      # (nor on the church's terrace or its steps)
 			off += 1
 	_check(not pz.yard.is_empty() and street >= 0.5 and wall >= 0.5 and off == 0, "nothing of it stands in a street or in a wall: the nearest to the asphalt is %.1f m off, the nearest to a front %.1f m, and %d of %d are off its own ground" % [street, wall, off, pz.yard.size()])
 	var space := get_tree().root.get_world_3d().direct_space_state
 	var stopped := 0
 	for t in pz.things:
 		var mid: Vector3 = MapData.at(t[1], 0.5)
-		var from: Vector3 = mid + Vector3(pz.across.x, 0.0, pz.across.y) * (3.0 if pz.across.dot((t[1] as Vector2) - pz.origin) < 0.0 else -3.0)
-		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, mid, 1))
-		if not hit.is_empty() and (hit["position"] as Vector3).distance_to(mid) < 0.9:
-			stopped += 1
+		for way: Vector2 in [pz.across, -pz.across, pz.along, -pz.along]:      # (from whichever side is open: some stand against a wall)
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3(way.x, 0.0, way.y) * 2.2, mid, 1))
+			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(mid) < 0.9:
+				stopped += 1
+				break
 	_check(stopped == pz.things.size(), "each of them stops whoever walks into it (%d of %d)" % [stopped, pz.things.size()])
 	var lit := 0
 	for t in pz.things:
@@ -438,6 +442,62 @@ func _plaza_checks() -> void:
 				lit += 1
 				break
 	_check(lit == pz.lamps, "and its lamps are lit at dusk with the town's (%d of %d among the lamps lights.gd switches on)" % [lit, pz.lamps])
+	_setts_checks()
+
+## The streets paved in setts (empedrado.gd): there is one by the clock's square, its bollards stand off every
+## roadway and stop whoever walks into them, and nobody strolling along it walks into one.
+func _setts_checks() -> void:
+	var em: Dictionary = g.world.empedrado
+	var pz = g.world.plaza
+	if int(em.get("streets", 0)) == 0:
+		_skipped("streets paved in setts: the map has none")
+		return
+	var posts: PackedVector2Array = em["bollards"]
+	var Setts = load("res://scripts/empedrado.gd")
+	var by_square := 99.0
+	var marked := 0
+	var paved: Array = []
+	for s in MapData.segs:
+		if int(s.road["k"]) == 0 and int(s.road.get("paved", 0)) == 3:
+			paved.append(s)
+			by_square = minf(by_square, MapData.seg_point(s, pz.origin).distance_to(pz.origin))
+	_check(by_square < 12.0 and float(em["metres"]) > 50.0 and posts.size() >= 20,
+		"the street by the clock is paved in setts with brick along its sides (%d m of %d streets, the nearest %.1f m from the tower), between %d bollards" % [int(em["metres"]), int(em["streets"]), by_square, posts.size()])
+	var roadway := 99.0
+	var wall := 99.0
+	var start := 99.0
+	var space := get_tree().root.get_world_3d().direct_space_state
+	var stopped := 0
+	for q in posts:
+		for s in MapData.segs:
+			if int(s.road["k"]) == 0 and (s.a.distance_to(q) < 60.0 or s.b.distance_to(q) < 60.0):
+				roadway = minf(roadway, MapData.seg_point(s, q).distance_to(q) - (Setts.half_at(s, q) if Setts.is_paved(s.road) else MapData.fitted_hw(s)))      # (its own setts, and the asphalt of the others as it is drawn)
+		wall = minf(wall, MapData.room_at(q))
+		if g.world.reloj != null:
+			start = minf(start, (g.world.reloj.spot(0.0, g.world.reloj.a0 + 1.4) as Vector2).distance_to(q))
+		var mid: Vector3 = MapData.at(q, 0.5)
+		for way: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(mid + Vector3(way.x, 0.0, way.y) * 0.8, mid, 1))
+			if not hit.is_empty() and (hit["position"] as Vector3).distance_to(mid) < 0.3:
+				stopped += 1
+				break
+	_check(roadway >= 0.1 and wall >= 1.0 and start > 1.2 and stopped == posts.size(),
+		"its bollards stand off the setts and off the other streets' asphalt (the nearest %.2f m outside them), with pavement behind them (%.1f m at the least), none before the tower's door (%.1f m from where a game begins), and each stops whoever walks into it (%d of %d)" % [roadway, wall, start, stopped, posts.size()])
+	var walked := 0.0                       # along it where the neighbours and the dogs stroll (game.gd, perros.gd): 0.9 m off the setts, or as near that as the fronts leave
+	var bumped := 0
+	for s in paved:
+		var d: Vector2 = s.b - s.a
+		var n := Vector2(-d.y, d.x).normalized()
+		var steps := maxi(1, int(d.length() / 0.4))
+		for k in range(steps + 1):
+			var on: Vector2 = s.a + d * (float(k) / steps)
+			for side: float in [-1.0, 1.0]:
+				var at: Vector2 = on + n * side * clampf(MapData.fitted_hw(s) + 0.9, 0.9, maxf(0.9, minf(float(MapData.clr[s.na]), float(MapData.clr[s.nb])) - 0.55))
+				for q in posts:
+					if q.distance_to(at) < 0.45:
+						bumped += 1
+		walked += d.length() * 2.0
+	_check(bumped == 0, "nobody strolling along it walks into one (%d m of both its sides walked, %d spots within 45 cm of a bollard)" % [int(walked), bumped])
 
 
 ## The church (iglesia.gd): built over the plot the map keeps for it, its floor at the ground before its doors, solid
@@ -2483,8 +2543,20 @@ func _run() -> void:
 			var views := [["desde_el_reloj", Vector2(-3.5, 0.6), 1.7, Vector2(-40.0, 0.0), 1.5, 70.0], ["hacia_el_reloj", Vector2(-30.0, -0.8), 1.7, Vector2(0.0, 0.0), 6.0, 70.0],
 				["desde_la_iglesia", Vector2(-47.0, 1.0), 1.7, Vector2(0.0, 0.0), 4.0, 62.0], ["lado_norte", Vector2(-14.0, 2.0), 1.7, Vector2(-17.0, -9.0), 1.2, 70.0],
 				["lado_sur", Vector2(-16.0, -2.0), 1.7, Vector2(-13.0, 9.0), 1.2, 70.0], ["macetero", Vector2(-3.0, -4.6), 1.3, Vector2(0.4, -8.3), 0.6, 55.0],
-				["rosa", Vector2(-41.0, 0.0), 6.5, Vector2(-45.5, 0.0), 0.0, 60.0], ["boca_de_cristo", Vector2(11.0, 3.0), 1.7, Vector2(-6.0, 0.0), 3.0, 70.0],
-				["aire", Vector2(-22.0, 34.0), 44.0, Vector2(-22.0, 0.0), 0.0, 55.0], ["aire_reloj", Vector2(14.0, 16.0), 22.0, Vector2(-6.0, 0.0), 0.0, 55.0]]
+				["cruz", Vector2(-41.0, 0.0), 6.5, Vector2(-45.5, 0.0), 0.0, 60.0], ["boca_de_cristo", Vector2(11.0, 3.0), 1.7, Vector2(-6.0, 0.0), 3.0, 70.0],
+				["aire", Vector2(-22.0, 34.0), 44.0, Vector2(-22.0, 0.0), 0.0, 55.0], ["aire_reloj", Vector2(14.0, 16.0), 22.0, Vector2(-6.0, 0.0), 0.0, 55.0],
+				["desde_cristo", Vector2(27.2, 4.1), 2.5, Vector2(-6.0, 0.0), 3.0, 55.0], ["imperial", Vector2(7.4, 4.2), 2.5, Vector2(11.7, -32.9), 0.5, 70.0],      # (where Street View of Nov 2024 stood: from the Calle Cristo, at the crossing, at Imperial 11)
+				["imperial_11", Vector2(41.5, -135.3), 2.5, Vector2(63.4, -155.8), 0.5, 75.0]]
+			var ig = g.world.iglesia
+			if ig != null:                  # round the church, in the church's own frame (x east from its west front, z south from its north side)
+				var on_sq := func(x: float, z: float) -> Vector2:
+					var q: Vector2 = (ig.spot(x, z) as Vector2) - (pz.origin as Vector2)
+					return Vector2(q.dot(pz.along), q.dot(pz.across))
+				views.append_array([["iglesia_norte", on_sq.call(46.0, -6.5), 1.7, on_sq.call(8.0, -1.5), 1.2, 70.0], ["iglesia_norte_b", on_sq.call(13.5, -3.0), 1.7, on_sq.call(38.0, -1.6), 1.2, 70.0],
+					["iglesia_sur", on_sq.call(32.0, 22.4), 1.7, on_sq.call(6.0, 21.6), 1.2, 70.0], ["iglesia_sur_b", on_sq.call(2.0, 30.0), 1.7, on_sq.call(34.0, 21.5), 1.2, 70.0],
+					["aire_iglesia", on_sq.call(19.0, 46.0), 52.0, on_sq.call(19.0, 10.0), 0.0, 55.0],
+					["hueco_norte", on_sq.call(6.0, -4.5), 1.7, on_sq.call(36.0, -2.0), 1.2, 70.0], ["hueco_sur", on_sq.call(31.5, 23.2), 1.7, on_sq.call(44.0, 28.0), 1.2, 70.0],      # (the two spots past the map's outline of the square, towards the fronts: setts there too)
+					["aire_cenital", on_sq.call(19.0, 11.0), 95.0, on_sq.call(19.0, 10.0), 0.0, 55.0]])
 			for vi in range(views.size()):
 				var cam := Camera3D.new()
 				g.add_child(cam)
@@ -2505,7 +2577,7 @@ func _run() -> void:
 					near.look_at(MapData.at(t[1], 0.5))
 					near.current = true
 					await _frames(6)
-					await _shot("plaza_11_banco")
+					await _shot("plaza_%02d_banco" % (views.size() + 1))
 					near.queue_free()
 					break
 		_plaza_checks()

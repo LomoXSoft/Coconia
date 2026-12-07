@@ -14,6 +14,7 @@ const LotesS = preload("res://scripts/lotes.gd")
 const RelojS = preload("res://scripts/reloj.gd")
 const PlazaS = preload("res://scripts/plaza.gd")
 const IglesiaS = preload("res://scripts/iglesia.gd")
+const Empedrado = preload("res://scripts/empedrado.gd")
 
 const L_WORLD := 1      # physics layers: 1 world, 2 cars, 4 characters
 const ROAD_Y := -0.18   # flat layers are stacked just below the ground you drive on, so the top of the asphalt is the physics ground
@@ -22,6 +23,7 @@ const ROAD_Y := -0.18   # flat layers are stacked just below the ground you driv
 ## random when a game begins (game.gd): a hand-built car park or square of its own (the Polideportivo's car park; Pretil
 ## and Sistemas, 28 Nov 2026). Filled by the hand-built places while the town is built, before props.gd places things.
 var sin_muebles: Array = []
+var empedrado := {}               # the streets paved in setts and brick, as empedrado.gd laid them: {"streets", "metres", "bollards"}
 var extra_props: Array = []       # [kind, where (Vector2), heading, variant]: street furniture that hand-built places saw in their photos (props.gd stands it there, to be knocked over like the rest)
 var hand_tags: Array = []         # [where (Vector2, on the wall), outwards (Vector2), room (m), ground y]: walls a house built by hand saw graffiti on in its photo (casas.gd "pintada"; props.gd gives them a peña's tag before any other)
 var extra_ramps: Array = []       # [where (Vector2), heading]: builders' skips with boards against them (props.gd makes ramps of them)
@@ -93,7 +95,7 @@ func build() -> void:
 ## The same, a piece at a time: [what it is, the call]. The game draws a frame between one and the next when it
 ## opens, so that the window goes on answering (and showing the studio's logo) instead of freezing until it is all up.
 func build_steps() -> Array:
-	return [["bodies", _build_begin], ["ground", _ground_timed], ["buildings", _buildings], ["houses", _houses], ["the town clock", _build_reloj], ["the clock's square", _build_plaza], ["the church", _build_iglesia], ["trees", _trees],
+	return [["bodies", _build_begin], ["ground", _ground_timed], ["buildings", _buildings], ["houses", _houses], ["the town clock", _build_reloj], ["the church", _build_iglesia], ["the clock's square", _build_plaza], ["trees", _trees],
 		["details", _build_details], ["dry plants", _build_matojos], ["vines", _build_campo], ["bounds", _bounds]]
 
 func _build_reloj() -> void:
@@ -368,7 +370,7 @@ var _sheet_i := 0
 var _sheets_new := false
 
 func _cache_key() -> String:
-	return "3|" + FileAccess.get_md5(MapData.data_file("map.json"))
+	return "4|" + FileAccess.get_md5(MapData.data_file("map.json"))          # (4: the streets paved in setts have their own sheets, and no line down their middle)
 
 func _load_sheets() -> void:
 	_sheets = []
@@ -557,7 +559,7 @@ func _ground_list() -> Array:
 		["pavements", _ribbon.bind(0, 3.2, 0xdcd5c8, ROAD_Y + 0.12, false, "pavement", 2.0)],              # (run under the buildings where streets are tight)
 		["footpaths", _ribbon.bind(2, 0.0, 0xe8dcc0, ROAD_Y + 0.15, false, "pavement", 2.4)],             # footpaths / plazas
 		["asphalt", _ribbon.bind(0, 0.0, 0x77727a, ROAD_Y + 0.18, true, "asphalt", 3.0)],                # fitted between the real facades
-		["lane marks", _lane_marks], ["zebras", _zebras], ["cache saved", _save_sheets]])
+		["lane marks", _lane_marks], ["zebras", _zebras], ["setts", _setts], ["cache saved", _save_sheets]])
 	return jobs
 
 ## the fields of one kind (grass, park, vineyard, earth, furrows, water), in one sheet. The vineyards campo.json knows
@@ -754,7 +756,7 @@ func _lane_marks() -> void:
 	var idx := PackedInt32Array()
 	for s in MapData.segs:
 		var h: String = s.road["h"]
-		if s.road["k"] != 0 or h.begins_with("motorway") or h == "service" or MapData.fitted_hw(s) < 3.3:
+		if s.road["k"] != 0 or h.begins_with("motorway") or h == "service" or MapData.fitted_hw(s) < 3.3 or int(s.road.get("paved", 0)) != 0:      # (no line down a street paved in setts)
 			continue
 		var d: Vector2 = s.b - s.a
 		var length := d.length()
@@ -774,6 +776,10 @@ func _lane_marks() -> void:
 				idx.append(q + o)
 			at += 5.0
 	_flat(v, idx, 0xf4f1e8, ROAD_Y + 0.2)
+
+## the streets paved in setts and brick, with their bollards (empedrado.gd)
+func _setts() -> void:
+	empedrado = Empedrado.add(self)
 
 ## zebra crossings across the mouth of every street that meets a junction
 func _zebras() -> void:

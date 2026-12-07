@@ -18,7 +18,12 @@ extends "res://scripts/obra.gd"
 ## floor is laid on it, cut along the relief's own triangles, never a level deck.
 ##
 ## The floors: grey setts all over it (round the church too); on them, between the two rows of houses, the brick along
-## each side and the flags down the middle.
+## each side and the flags down the middle; where a street paved in setts runs through it (empedrado.gd: the Calle
+## Imperial), that street's strip of brick along the edge of its setts.
+##
+## Round the church (built before it: world.gd), along its two sides: boxes with a cypress by its wall, and now and
+## then a bench with its back to it and a lamp post. A box on each side of the tower's door. And at the mouth of the
+## street the square runs on into, a no-parking sign on each pavement (props.gd stands them).
 ##
 ## Its frame is the map's own (it is not turned): `_m(a, c)` gives the spot `a` metres along its length from the
 ## tower (east is +) and `c` metres across (south is +).
@@ -32,7 +37,8 @@ const WALK_FROM := -39.5            # where the flags begin (by the church) and 
 const WALK_TO := 5.2
 const SETTS := 3.0                  # the band of setts on each side of the walk
 const BRICK := 47.0                 # how far west of the tower the brick by the houses goes (to the corner of the church)
-const ROSE := -45.5                 # the compass rose's middle, along the square
+const REACH := 12.0                 # how far past the map's outline of it the setts go on, to the fronts (_beyond)
+const ROSE := -45.5                 # the medallion's middle, along the square
 const LIFT := 0.015                 # each floor over the one under it (and the lowest over the ground)
 const IRON_BLACK := 0x1f2023
 const BOX_WHITE := 0xeeeae0
@@ -42,13 +48,19 @@ var along := Vector2.RIGHT          # the way its length runs (east), on the map
 var across := Vector2.DOWN          # ...and across it (south)
 var floor_ring := PackedVector2Array()    # its ground, on the map: the piece the walk is on
 var more_ground: Array = []         # ...and the other pieces of it the streets cut off (round the church), setts and nothing else
+var beyond: Array = []              # ...and what lies between the map's outline of it and the fronts round it: setts, with nothing stood on them
+var beyond_area := 0.0
 var area := 0.0                     # ...and how much of it there is, in square metres
 var benches := 0
 var planters := 0
 var lamps := 0
+var cypresses := 0                  # of the planters, how many have a cypress (round the church)
+var signs: Array = []               # where its signs stand, on the map
+var cross_at := Vector2.INF         # the medallion's middle, on the map, once it is laid
 var doorways: Array = []           # the doors and gates of the houses round it: nothing is stood before them (_doorways)
 var things: Array = []              # [what, where (Vector2)] of all that stands on it (the self-test)
 var _leaf: Material
+var _leaf_dark: Material
 
 func _material(key) -> Material:
 	if _mats.has(key):
@@ -60,7 +72,7 @@ func _material(key) -> Material:
 		"adoquin":          # the grey setts
 			m = Tex.mat("square_cobblestone", Color(0.98, 1.1, 1.45), true, 0.0)          # (the photograph is of yellow stone: these are grey)
 		"losa":             # the big flags of the walk
-			m = Tex.mat("granite_tile_04", Color(0.93, 0.84, 0.66), true, 0.0)
+			m = Tex.mat("granite_tile_04", Color(0.9, 0.87, 0.8), true, 0.0)          # (a pale grey-beige, a little warmer than the setts: referencias/zona1/streetview/plaza_O_iglesia.jpg)
 		"rosa_roja":
 			m = Tex.mat("red_brick_03", Color(1.0, 0.8, 0.76), true, 0.0)
 		"rosa_clara":
@@ -100,15 +112,16 @@ func build(world) -> void:
 		return
 	area = _area(floor_ring)
 	_leaf = W._tmat(0x4f8f3c, "leaf", 1.4)
+	_leaf_dark = W._tmat(0x2e5a33, "leaf", 1.4)
 	_floors()
-	_rose()
+	_cross()
 	_doorways()
 	_furniture()
 	_commit()
 	# no furniture of the streets' own on it, nor a car parked at random (props.gd, game.gd): its ground, in squares
 	# (the box round a square that lies aslant would take in the streets about it)
 	var cell := 4.0
-	for g: PackedVector2Array in [floor_ring] + more_ground:
+	for g: PackedVector2Array in [floor_ring] + more_ground + beyond:
 		var bx := Rect2(g[0], Vector2.ZERO)
 		for q in g:
 			bx = bx.expand(q)
@@ -213,6 +226,56 @@ func _ground_ring() -> PackedVector2Array:
 			more_ground.append(p)
 	return best
 
+## What lies between the map's outline of the square and the fronts round it: the outline is drawn a little short of
+## some houses, and leaves out the passage south of the church's chapel, which is paved like the rest
+## (referencias/zona1/streetview/plaza_SO_iglesia_3_4.jpg). Up to REACH from the outline, less every building, every
+## street with its pavements and the square itself; of that, the pieces that touch the square.
+func _beyond() -> Array:
+	var out: Array = []
+	if MapData.plaza_ryc.size() < 3:
+		return out
+	var ring := _ccw(MapData.plaza_ryc.duplicate())
+	var parts: Array = []
+	for g: PackedVector2Array in Geometry2D.offset_polygon(ring, REACH, Geometry2D.JOIN_MITER):
+		if g.size() >= 3 and not Geometry2D.is_polygon_clockwise(g):
+			parts.append(g)
+	parts = _less(parts, ring)
+	var box_ := Rect2(ring[0], Vector2.ZERO)
+	for q in ring:
+		box_ = box_.expand(q)
+	box_ = box_.grow(REACH + 1.0)
+	for o: PackedVector2Array in MapData.outlines:
+		if o.size() < 3:
+			continue
+		var ob := Rect2(o[0], Vector2.ZERO)
+		for q in o:
+			ob = ob.expand(q)
+		if ob.intersects(box_):
+			parts = _less(parts, o)
+	for s in MapData.segs:
+		if int(s.road["k"]) != 0:
+			continue
+		var d: Vector2 = s.b - s.a
+		var wide: float = s.hw + MapData.PAVEMENT_OUT / 2.0
+		if d.length() < 0.01 or not box_.grow(wide + 1.0).intersects(Rect2(s.a, Vector2.ZERO).expand(s.b), true):
+			continue
+		var n: Vector2 = Vector2(-d.y, d.x).normalized() * wide
+		parts = _less(parts, PackedVector2Array([s.a + n, s.b + n, s.b - n, s.a - n]))
+		for e: Vector2 in [s.a, s.b]:
+			var disc := PackedVector2Array()
+			for i in range(12):
+				disc.append(e + Vector2(cos(TAU * i / 12.0), sin(TAU * i / 12.0)) * wide * 1.02)
+			parts = _less(parts, disc)
+	var by: Array = Geometry2D.offset_polygon(ring, 0.35, Geometry2D.JOIN_MITER)
+	for p: PackedVector2Array in parts:
+		if _area(p) < 0.6:
+			continue
+		for near: PackedVector2Array in by:
+			if not Geometry2D.intersect_polygons(p, near).is_empty():
+				out.append(p)
+				break
+	return out
+
 static func _ccw(poly: PackedVector2Array) -> PackedVector2Array:
 	if Geometry2D.is_polygon_clockwise(poly):
 		poly.reverse()
@@ -257,35 +320,83 @@ func _floors() -> void:
 	for g: PackedVector2Array in more_ground:
 		_lay(g, LIFT, "adoquin")
 		area += _area(g)
+	beyond = _beyond()
+	for g: PackedVector2Array in beyond:
+		_lay(g, LIFT, "adoquin")
+		beyond_area += _area(g)
 	for side: float in [-1.0, 1.0]:         # the brick, from the setts to the fronts of each row of houses
 		_lay_in(_rect(-BRICK, EAST + 6.0, side * (WALK + SETTS), side * (HALF + 6.0)), 2.0 * LIFT, "ladrillo")
 	_lay_in(_rect(WALK_FROM, WALK_TO, -WALK, WALK), 2.0 * LIFT, "losa")
+	for s in MapData.segs:          # a street paved in setts that runs through it: its brick along each edge, on the square's own setts
+		if int(s.road["k"]) != 0 or int(s.road.get("paved", 0)) != 3 or s.a.distance_to(s.b) < 0.01:
+			continue
+		var u: Vector2 = (s.b - s.a).normalized()
+		var n := Vector2(-u.y, u.x)
+		var near: float = MapData.fitted_hw(s)
+		var far: float = s.hw + MapData.PAVEMENT_OUT / 2.0
+		for side: float in [-1.0, 1.0]:         # (a little longer than the stretch, so that the bends close up)
+			_lay_in(PackedVector2Array([s.a - u * 0.3 + n * side * near, s.b + u * 0.3 + n * side * near, s.b + u * 0.3 + n * side * far, s.a - u * 0.3 + n * side * far]), 2.0 * LIFT, "ladrillo")
 
-## the compass rose in the setts by the church: a ring of brick, and in it a star of eight points, four of brick and
-## four of pale stone
-func _rose() -> void:
+## The medallion in the setts by the church: a cross of eight points, its four arms of red brick edged in pale stone,
+## in a ring of pale stone (Street View, Nov 2024: the same one is laid in the Calle Imperial further north). One arm
+## points along the square.
+func _cross() -> void:
 	var mid := _m(ROSE, 0.0)
 	if not Geometry2D.is_point_in_polygon(mid, floor_ring) or MapData.road_edge_dist(mid) < 2.6:
 		return
+	cross_at = mid
 	var n := 24                     # (it lies on the setts, level with the brick and the flags, which do not reach it: 3 cm up, so whoever walks over it stands on it)
 	for i in range(n):              # the ring
 		var a0 := TAU * i / n
 		var a1 := TAU * (i + 1) / n
-		_lay_in(PackedVector2Array([mid + Vector2(cos(a0), sin(a0)) * 2.25, mid + Vector2(cos(a1), sin(a1)) * 2.25, mid + Vector2(cos(a1), sin(a1)) * 2.5, mid + Vector2(cos(a0), sin(a0)) * 2.5]), 2.0 * LIFT, "rosa_roja")
-	var north := atan2(-1.0, 0.0)           # (the map's north: -z)
-	for k in range(8):
-		var a := north + TAU * k / 8.0
-		var long := 2.15 if k % 2 == 0 else 1.35
-		var tip := mid + Vector2(cos(a), sin(a)) * long
-		for sg: float in [-1.0, 1.0]:      # each point is two halves, a dark one and a light one
-			var side := mid + Vector2(cos(a + sg * TAU / 16.0), sin(a + sg * TAU / 16.0)) * 0.62
-			_lay_in(PackedVector2Array([mid, side, tip]), 2.0 * LIFT, "rosa_roja" if (sg > 0.0) == (k % 2 == 0) else "rosa_clara")
+		_lay_in(PackedVector2Array([mid + Vector2(cos(a0), sin(a0)) * 2.3, mid + Vector2(cos(a1), sin(a1)) * 2.3, mid + Vector2(cos(a1), sin(a1)) * 2.55, mid + Vector2(cos(a0), sin(a0)) * 2.55]), 2.0 * LIFT, "rosa_clara")
+	var turn := atan2(along.y, along.x)
+	var reach := 2.2
+	var half := deg_to_rad(25.0)
+	for k in range(4):              # each arm: from the middle out to two points, with a notch between them
+		var a := turn + TAU * k / 4.0
+		var arm := PackedVector2Array([mid, mid + Vector2(cos(a - half), sin(a - half)) * reach, mid + Vector2(cos(a), sin(a)) * reach * 0.7, mid + Vector2(cos(a + half), sin(a + half)) * reach])
+		var red := _inset(arm, 0.1)
+		for i in range(4):          # its edge of pale stone, all round
+			_lay_in(PackedVector2Array([arm[i], arm[(i + 1) % 4], red[(i + 1) % 4], red[i]]), 2.0 * LIFT, "rosa_clara")
+		_lay_in(PackedVector2Array([red[0], red[1], red[2]]), 2.0 * LIFT, "rosa_roja")
+		_lay_in(PackedVector2Array([red[0], red[2], red[3]]), 2.0 * LIFT, "rosa_roja")
+
+## an outline drawn `t` inside another, corner for corner (each corner where its two edges, moved in, meet)
+static func _inset(poly: PackedVector2Array, t: float) -> PackedVector2Array:
+	var turn := 0.0
+	for i in range(poly.size()):
+		turn += poly[i].cross(poly[(i + 1) % poly.size()])
+	var sg := 1.0 if turn > 0.0 else -1.0
+	var out := PackedVector2Array()
+	for i in range(poly.size()):
+		var p := poly[i]
+		var d0 := (p - poly[(i + poly.size() - 1) % poly.size()]).normalized()
+		var d1 := (poly[(i + 1) % poly.size()] - p).normalized()
+		var p0 := p + Vector2(-d0.y, d0.x) * sg * t
+		var p1 := p + Vector2(-d1.y, d1.x) * sg * t
+		var den := d0.cross(d1)
+		out.append(p0 + d0 * ((p1 - p0).cross(d1) / den) if absf(den) > 0.001 else p0)
+	return out
 
 # ---------------- what stands on it ----------------
 ## Whether something `r` across can stand at this spot: on the square's own ground, off the asphalt, off every wall,
 ## and clear of what already stands there.
-func _free(p: Vector2, r: float) -> bool:
-	if not Geometry2D.is_point_in_polygon(p, floor_ring):
+func _free(p: Vector2, r: float, wide := false) -> bool:
+	var on := Geometry2D.is_point_in_polygon(p, floor_ring)
+	if wide:                        # (round the church: any piece of the square's ground, off the church's terrace and steps, clear of its doors)
+		for g: PackedVector2Array in more_ground:
+			on = on or Geometry2D.is_point_in_polygon(p, g)
+		if MapData.foot(p) - MapData.height(p) > 0.04:
+			return false
+		if W.iglesia != null:
+			for q: Vector2 in W.iglesia.doors:
+				if q.distance_to(p) < r + 3.0:
+					return false
+			for q: Vector2 in W.iglesia.yard:
+				if q.distance_to(p) < r + 1.0:
+					return false
+	if not on or p.distance_to(cross_at) < r + 3.3:          # (nothing stands on the medallion, nor at its rim)
 		return false
 	if MapData.road_edge_dist(p) < r + 0.9 or MapData.room_at(p) < r + 0.55:
 		return false
@@ -330,7 +441,7 @@ func _furniture() -> void:
 					for e: float in [-0.95, 0.95]:           # (a bench is long: both its ends)
 						ok = ok and _free(at + along * e, 0.3)
 					if ok:
-						_bench(at, side)
+						_bench(at, -across * side)
 						break
 				for move: float in [0.0, 0.9, -0.9]:
 					var lp := _m(a - 2.3 + move, side * (edge + 0.75))
@@ -345,17 +456,98 @@ func _furniture() -> void:
 						break
 			a -= 4.6
 			k += 1
+	_round_church(lamp_heads)
+	_by_the_clock()
+	_signs()
 	for h in lamp_heads:                    # lights.gd lights them at dusk
 		W.lamp_spots.append(h)
+
+## Round the church, on what ground of the square lies along its two sides: a box with a cypress by its wall every few
+## metres, and every third place a bench with its back to the wall and a lamp post beside it. (The cypresses of the
+## north side are in the photos of 2024; the south side is set out the same way.)
+func _round_church(lamp_heads: Array) -> void:
+	var ch: Dictionary = MapData.church
+	if not ch.has("o"):
+		return
+	var o := Vector2(float(ch["o"][0]), float(ch["o"][1]))
+	var u := Vector2(float(ch["u"][0]), float(ch["u"][1]))
+	var v := Vector2(float(ch["v"][0]), float(ch["v"][1]))
+	for side: float in [-1.0, 1.0]:
+		var wall := o + v * (0.0 if side < 0.0 else float(ch["wid"]))
+		var out := v * side
+		var k := 0
+		var x := 2.0
+		while x < float(ch["len"]) + 8.0:
+			if k % 3 == 1:
+				for off: float in [1.35, 1.9, 2.6]:
+					var at := wall + u * x + out * off
+					if _free(at, 0.45, true) and _free(at + u * 0.95, 0.3, true) and _free(at - u * 0.95, 0.3, true):
+						_bench(at, out)
+						break
+				for off: float in [1.1, 1.7, 2.4]:
+					var lp := wall + u * (x + 2.3) + out * off
+					if _free(lp, 0.2, true):
+						lamp_heads.append(_lamp(lp))
+						break
+			else:
+				for off: float in [1.4, 2.0, 2.8]:
+					var bp := wall + u * x + out * off
+					if _free(bp, 0.5, true):
+						_planter(bp, true)
+						break
+			x += 4.6
+			k += 1
+
+## a box on each side of the tower's door, against its wall (Street View, Nov 2024)
+func _by_the_clock() -> void:
+	if W.reloj == null:
+		return
+	for sx: float in [-1.0, 1.0]:
+		var p: Vector2 = W.reloj.spot(sx * 1.45, W.reloj.a0 + 0.62)
+		var ok := Geometry2D.is_point_in_polygon(p, floor_ring) and MapData.road_edge_dist(p) >= 0.9
+		for t in things:
+			ok = ok and (t[1] as Vector2).distance_to(p) >= 1.6
+		if ok:
+			_planter(p)
+
+## The signs at the mouth of the street the square's length runs on into (the Calle Cristo): one on each pavement, a
+## blue disc rimmed and crossed in red -- nobody parks from there on (Street View, Nov 2024). props.gd stands them, to
+## be knocked over like every other sign.
+func _signs() -> void:
+	var best = null
+	var score := 0.5
+	var from := Vector2.ZERO
+	var way := Vector2.ZERO
+	for s in MapData.segs:
+		if int(s.road["k"]) != 0 or int(s.road.get("paved", 0)) != 0 or s.a.distance_to(s.b) < 12.0:
+			continue
+		for e: Array in [[s.na, s.a, s.b], [s.nb, s.b, s.a]]:
+			var d: Vector2 = ((e[2] as Vector2) - (e[1] as Vector2)).normalized()
+			if (e[1] as Vector2).distance_to(origin) < 16.0 and MapData.degree(e[0]) >= 3 and d.dot(along) > score:
+				score = d.dot(along)
+				best = s
+				from = e[1]
+				way = d
+	if best == null:
+		return
+	var n := Vector2(-way.y, way.x)
+	for side: float in [-1.0, 1.0]:
+		for far: float in [9.0, 10.5, 7.5]:
+			var p: Vector2 = from + way * far + n * side * (MapData.fitted_hw(best) + 0.6)
+			if MapData.room_at(p) >= 0.3:
+				W.extra_props.append(["sign", p, atan2(way.x, way.y), 4])
+				signs.append(p)
+				break
 
 ## the frame of something that stands at a spot of the map, on the ground there: +x the way `dir` says
 func _stand(p: Vector2, dir: Vector2) -> void:
 	_xf = Transform3D(Basis(Vector3(dir.x, 0, dir.y), Vector3.UP, Vector3(-dir.y, 0, dir.x)), MapData.at(p))
 
-## A bench of black wrought iron: two ends of scrolled bar, a seat and a back of lattice. Whoever sits on it looks at
-## the walk (`side`: which side of the square it stands on).
-func _bench(p: Vector2, side: float) -> void:
-	_stand(p, -along * side)            # (+z comes out of its front: towards the walk on either side)
+## A bench of black wrought iron: two ends of scrolled bar, a seat and a back of lattice. Whoever sits on it looks
+## the way `front` says, on the map.
+func _bench(p: Vector2, front: Vector2) -> void:
+	var lng := Vector2(front.y, -front.x)           # the way its length runs
+	_stand(p, lng)                      # (+z comes out of its front)
 	var long := 1.8
 	var seat := 0.43
 	for sx: float in [-1.0, 1.0]:
@@ -393,11 +585,11 @@ func _bench(p: Vector2, side: float) -> void:
 		bar(Vector3(x1, ya, -0.225), Vector3(x0, 0.9, -0.283), 0.02, 0.014, IRON_BLACK)
 	home()
 	var g := MapData.at(p)
-	solid(g + Vector3(0, 0.45, 0), Vector3(long, 0.9, 0.62), atan2(-(along * side).y, (along * side).x))
+	solid(g + Vector3(0, 0.45, 0), Vector3(long, 0.9, 0.62), atan2(-lng.y, lng.x))
 	benches += 1
 	things.append(["bench", p])
 	for e: float in [-0.86, 0.86]:
-		yard.append(p + along * e)
+		yard.append(p + lng * e)
 
 ## A lamp post of the old kind, black: a fat foot, a thin shaft with a collar, a small bracket, and a lantern of four
 ## panes under a little roof. Returns where its light is.
@@ -427,7 +619,8 @@ func _lamp(p: Vector2) -> Vector3:
 	return g + Vector3(0, y + 0.1, 0)
 
 ## A white box with a tree pruned into a ball: a square tub with a rim, earth in it, a thin trunk and its round head.
-func _planter(p: Vector2) -> void:
+## cypress: a young cypress in it instead, dark and narrow, as the boxes along the church's wall have.
+func _planter(p: Vector2, cypress := false) -> void:
 	_stand(p, along)
 	var w := 0.95
 	var h := 0.78
@@ -437,10 +630,14 @@ func _planter(p: Vector2) -> void:
 	for sx: float in [-1.0, 1.0]:           # its four small feet
 		for sz: float in [-1.0, 1.0]:
 			box(sx * (w / 2.0 - 0.1) - 0.06, -0.2, sz * (w / 2.0 - 0.1) - 0.06, 0.12, 0.2, 0.12, 0xd9d5ca)
-	drum(Vector3(0, h, 0), 0.045, 0.035, 0.75, 0x6a5137, 7)
+	drum(Vector3(0, h, 0), 0.045, 0.035, 0.3 if cypress else 0.75, 0x6a5137, 7)
 	home()
 	var g := MapData.at(p)
-	for q in [[0.0, 0.0, 0.0, 1.0], [0.22, 0.1, 0.12, 0.72], [-0.2, 0.08, -0.16, 0.74], [0.04, 0.24, -0.06, 0.66], [-0.1, -0.14, 0.2, 0.7]]:
+	for q in ([[0.0, 0.0, 0.52, 1.5], [0.03, 0.62, 0.4, 1.15], [-0.02, 1.12, 0.26, 0.8]] if cypress else []):       # [x, how high over the box, how wide, how tall]
+		var cone := Parts.part("ball", 0xffffff, g + Vector3(float(q[0]), h + 0.85 + float(q[1]), 0.0), Vector3(float(q[2]), float(q[3]), float(q[2])))
+		cone.material_override = _leaf_dark
+		add_child(cone)
+	for q in ([] if cypress else [[0.0, 0.0, 0.0, 1.0], [0.22, 0.1, 0.12, 0.72], [-0.2, 0.08, -0.16, 0.74], [0.04, 0.24, -0.06, 0.66], [-0.1, -0.14, 0.2, 0.7]]):
 		var leaf := Parts.part("ball", 0xffffff, g + Vector3(float(q[0]) * 0.5, h + 1.18 + float(q[1]) * 0.5, float(q[2]) * 0.5), Vector3.ONE * 0.56 * float(q[3]))
 		leaf.material_override = _leaf
 		add_child(leaf)
@@ -449,5 +646,6 @@ func _planter(p: Vector2) -> void:
 		add_child(fl)
 	solid(g + Vector3(0, 0.9, 0), Vector3(w, 2.2, w), atan2(-along.y, along.x))
 	planters += 1
+	cypresses += 1 if cypress else 0
 	things.append(["planter", p])
 	yard.append(p)
