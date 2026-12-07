@@ -948,9 +948,12 @@ for p in parts:
 # ---- collision: outline of every block, as seen from the street ----
 blocks = unary_union([p.buffer(0.05) for p in polys])
 blocks = [g for g in (blocks.geoms if blocks.geom_type == 'MultiPolygon' else [blocks])]
+blocks.sort(key=lambda g: (round(g.bounds[0], 2), round(g.bounds[1], 2)))      # (west to east: the union's own order changes with what is in the town)
 outlines = []
 for g in blocks:
-    ring = Polygon(g.exterior).simplify(0.3)
+    # (from its lowest corner round: the simplifying keeps the point a ring starts at, and where the union starts each
+    #  ring changes with what else is in the town -- a house built by hand a street away moved these outlines centimetres)
+    ring = Polygon(g.exterior).normalize().simplify(0.3)
     if ring.geom_type == 'Polygon' and ring.area > 3: outlines.append([r2(v) for xy in list(ring.exterior.coords)[:-1] for v in xy])
 block_list = [Polygon(g.exterior) for g in blocks]
 # What a hand-built place stands on, where the map raises nothing: not a block of the map's, but it does narrow its
@@ -1053,6 +1056,7 @@ if _st is None:
     _c = np.array([(q.centroid.x, q.centroid.y) for q in polys])
     _x0, _x1 = np.percentile(_c[:, 0], [2.5, 97.5]); _z0, _z1 = np.percentile(_c[:, 1], [2.5, 97.5])
     _st = (float(_x0), float(_x1), float(_z0), float(_z1), int(round(520 * (_x1 - _x0) * (_z1 - _z0) / 1e6)))
+    print("street trees: no box given, taken from the buildings (it moves when they change: fix it in the town's file) STREET_TREES =", repr(_st))
 for _ in range(_st[4]):
     x, z = random.uniform(_st[0], _st[1]), random.uniform(_st[2], _st[3])
     d, r = road_dist(x, z)

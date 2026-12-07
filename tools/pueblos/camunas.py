@@ -30,6 +30,14 @@ MDT_UTM = (457000, 465000, 4360500, 4368500)      # UTM 30N metres: x0, x1, y0, 
 # Calderico, 13 km to the west, where OpenStreetMap has them (the same ones Matritellus shows from Madridejos).
 HITOS_BOXES = [(39.43, -3.64, 39.48, -3.58)]      # south, west, north, east
 
-# Nothing is corrected by hand yet: every table of tools/pueblo.py (streets renamed, redrawn or paved, houses and places
-# built by hand, terraces, trees) is empty, no place has a frame of its own in map.json, and every house is one of the
-# map's automatic ones. They go here as Luis asks for them.
+# Where the few street trees are thrown: xmin, xmax, zmin, zmax and how many tries. The box the bake itself took from the
+# buildings on 6 Dec 2026, fixed here to the last digit so that the same trees come out whatever is built by hand later
+# (left to the bake, the box moves by centimetres with every house that changes, and every tree with it).
+STREET_TREES = (-151.35098257899742, 777.0053364407481, -578.8050412045294, 295.2912974589763, 422)
+
+# The houses built by hand (casas.gd) are not listed here: tools/house_street.py keeps them in
+# tools/datos/camunas/casas/calles.json, which tools/pueblo.py reads into HOUSES. The first zone made by hand is the
+# church, the Plaza Ramón y Cajal and the Calle Cristo (referencias/zona1/LEEME.md).
+#
+# Nothing else is corrected by hand yet: the other tables of tools/pueblo.py (streets renamed, redrawn or paved, places
+# built by hand, terraces, trees) are empty and no place has a frame of its own in map.json. They go here as Luis asks.
