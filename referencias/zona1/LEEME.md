@@ -24,4 +24,6 @@ Luis, 7 dic 2026, con su mapa marcado (`mapa_luis.webp`): «Desde la parroquia d
 
 ## Negocios vistos (para que Luis les ponga nombre)
 
-- (ninguno todavía)
+- En la Calle Cristo y la plaza, Street View (nov 2024) no enseña **ninguna tienda ni bar**: todo son casas, cocheras y corrales.
+- **El hogar del jubilado** (P1) no es un negocio sino un local del pueblo, pero su rótulo lleva un nombre propio («Hogar del Jubilado "San …"»). Mientras Luis no diga otra cosa, el rótulo dirá solo HOGAR DEL JUBILADO.
+- Al final de la calle, pasado el cruce con la Calle Horno, se ve una ermita blanca con espadaña: queda fuera de la zona.
