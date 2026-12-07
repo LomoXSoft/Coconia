@@ -9,7 +9,8 @@ houses and hand them to casas.gd. Each must have been gathered first with tools/
 
 "real" is the prefix of the names (real_14, real_15...); each house is given as number:reference. The front is worked
 out as tools/house_fronts.py does: the longest straight run of walls that look at the street. With --zona=<key> it is
-the run that looks into that place of the map instead (the ring of map.json's frame <key>: a square has no centre line).
+the run that looks into that place of the map instead (the ring of map.json's frame <key>: a square has no centre line;
+--margen=8 lets in a house that stands back from the square's edge, up to that many metres, where the usual is 4).
 The height of the walls is a guess from the storeys (3.6, 6.4, 9.3, 12.3 m), to be corrected by hand in calles.json
 where the photo says otherwise ("h"), as is "floors" (which parts are taken: those with at least that many storeys).
 
@@ -26,10 +27,12 @@ import pueblo
 HEIGHT = {1: 3.6, 2: 6.4, 3: 9.3, 4: 12.3, 5: 15.2}
 PATH = os.path.join(pueblo.CASAS, 'calles.json')
 
-def runs_of(d, line, others, reach=11.0, zone=None):
+def runs_of(d, line, others, reach=11.0, zone=None, edge=4.0):
     """the straight runs of walls of the house `d` that look at the street `line` (every stretch of it; `others`: the
     other streets' lines; `reach`: how far from the middle of the street a front may stand -- a wide street, an old
-    stream bed, needs more than the usual 11 m), or into `zone` (a polygon: a square) when one is given. The longest first:
+    stream bed, needs more than the usual 11 m), or into `zone` (a polygon: a square) when one is given (`edge`: how far
+    from the square's edge a front may stand; past the usual 4 m it is a house set back, which looks towards the square
+    from behind its own yard). The longest first:
     each (left, right, length, the storeys most of it has, the fewest, how far it bulges off its line)"""
     parts = [p for p in d['parts'] if p['floors'] >= 1]
     cands = []
@@ -39,7 +42,8 @@ def runs_of(d, line, others, reach=11.0, zone=None):
             mid = Point((w['a'][0] + w['b'][0]) / 2, (w['a'][1] + w['b'][1]) / 2)
             look = Point(mid.x + w['out'][0] * 2.5, mid.y + w['out'][1] * 2.5)
             if zone is not None:
-                if not zone.contains(look) or zone.exterior.distance(mid) > 4.0: continue      # it must look into the square, from its edge
+                if zone.exterior.distance(mid) > edge: continue                                # it must look into the square, from its edge
+                if not zone.contains(look) and (edge <= 4.0 or zone.distance(look) > zone.distance(mid) - 1.5): continue
             else:
                 if line.distance(look) > line.distance(mid) or others.distance(look) < line.distance(look): continue      # it must look at this street, and at no other first
                 s = line.project(mid); a = line.interpolate(max(0, s - 1)); b = line.interpolate(min(line.length, s + 1))
@@ -78,16 +82,16 @@ def runs_of(d, line, others, reach=11.0, zone=None):
     out.sort(key=lambda q: -q[6])
     return [q[:6] for q in out]
 
-def front_of(d, street, line, others, reach=11.0, zone=None):
+def front_of(d, street, line, others, reach=11.0, zone=None, edge=4.0):
     """the front: the longest of those runs (tools/house_fronts.py uses this too)"""
-    r = runs_of(d, line, others, reach, zone)
+    r = runs_of(d, line, others, reach, zone, edge)
     return r[0] if r else None
 
 def lista(out):
     """every house of calles.json: who it is in the Catastro, its front, and what else of it gives on to a street"""
-    print('| casa | referencia | dirección del Catastro | año | plantas de sus partes | frente: de (x, z) a (x, z) | largo | alto | estado | otras caras a calle |')
-    print('|---|---|---|---|---|---|---|---|---|---|')
-    key = lambda kv: (kv[0].rsplit('_', 1)[0], int(kv[0].rsplit('_', 1)[1]) if kv[0].rsplit('_', 1)[1].isdigit() else 0)
+    print('| casa | referencia | dirección del Catastro | año | plantas de sus partes | plantas del frente | frente: de (x, z) a (x, z) | largo | alto | estado | otras caras a calle |')
+    print('|---|---|---|---|---|---|---|---|---|---|---|')
+    key = lambda kv: (kv[0].rsplit('_', 1)[0], int('0' + ''.join(c for c in kv[0].rsplit('_', 1)[-1] if c.isdigit())), kv[0])
     from shapely.ops import unary_union
     game = json.load(open(pueblo.MAP, encoding='utf8'))
     N = game['nodes']
@@ -115,9 +119,15 @@ def lista(out):
                 ahead = LineString([((left[0] + right[0]) / 2 - vz * 0.5, (left[1] + right[1]) / 2 + vx * 0.5), ((left[0] + right[0]) / 2 - vz * 3.0, (left[1] + right[1]) / 2 + vx * 3.0)])
                 if blocks.intersects(ahead): continue
                 other.append('%s %.1f m' % (st, rl))
+        # the storeys of the front: those of the walls that lie on it, by how much of it each takes
+        by = {}
+        for p in d['parts']:
+            for w in p['walls']:
+                if p['floors'] >= 1 and w['len'] >= 0.6 and on_front(w['a']) and on_front(w['b']): by[p['floors']] = by.get(p['floors'], 0) + w['len']
+        storeys = ', '.join('%d en %.1f m' % (f, l) for f, l in sorted(by.items(), key=lambda q: -q[1])) if len(by) > 1 else ''.join(str(f) for f in by)
         r = d['record']
-        print('| `%s` | `%s` | %s | %s | %s | %.2f, %.2f a %.2f, %.2f | %.2f m | %.1f m | %s | %s |' % (
-            name, hd['rc'], r['address'].split(' 45720')[0].replace(' CAMUÑAS (TOLEDO)', ''), r['year'], ', '.join(str(p['floors']) for p in d['parts']),
+        print('| `%s` | `%s` | %s | %s | %s | %s | %.2f, %.2f a %.2f, %.2f | %.2f m | %.1f m | %s | %s |' % (
+            name, hd['rc'], r['address'].split(' 45720')[0].replace(' CAMUÑAS (TOLEDO)', ''), r['year'], ', '.join(str(p['floors']) for p in d['parts']), storeys or '?',
             lx, lz, rx, rz, ln, hd['h'], 'en espera' if hd.get('espera') else 'en el mapa', '; '.join(other) or '—'))
 
 def main():
@@ -137,10 +147,11 @@ def main():
         return save()
     wait = '--espera' in args
     if wait: args.remove('--espera')
-    reach, zone, given = 11.0, None, None
+    reach, zone, given, edge = 11.0, None, None, 4.0
     game = json.load(open(pueblo.MAP, encoding='utf8'))
     for a in list(args):
         if a.startswith('--reach='): reach = float(a[8:]); args.remove(a)
+        elif a.startswith('--margen='): edge = float(a[9:]); args.remove(a)       # (with --zona: a house set back from the square's edge)
         elif a.startswith('--zona='):
             ring = game[a[7:]]['ring']; zone = Polygon(list(zip(ring[0::2], ring[1::2]))).buffer(0); args.remove(a)
             args.insert(0, '')              # (no street to name)
@@ -160,7 +171,7 @@ def main():
             d = json.load(open(os.path.join(pueblo.CASAS, rc, 'datos.json'), encoding='utf8'))
         except FileNotFoundError:
             print('%-12s %s: not gathered yet' % (name, rc)); continue
-        runs = runs_of(d, line, others, reach, zone)
+        runs = runs_of(d, line, others, reach, zone, edge)
         if not runs:
             print('%-12s %s: nothing of it stands on %s' % (name, rc, street or 'that place')); continue
         left, right, ln, storeys, lowest, bulge = runs[0]
