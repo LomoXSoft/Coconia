@@ -40,6 +40,8 @@ var away := PackedVector2Array()    # ...and where they come from and go to: by 
 var figs: Array = []
 var made := 0
 var said: Array = []                # [seconds of the morning, who, which remark] of each remark made (the self-test)
+var mute := false                   # nobody says anything (the documentary: nothing written on the picture)
+var looks: Array = []               # what each looks like, if it is not to be drawn by lot (the documentary: the same people every time)
 var _shown := false
 var _rng := RandomNumberGenerator.new()
 
@@ -152,7 +154,7 @@ func where(k: int, hour: float) -> Vector2:
 
 func _make() -> void:
 	var voice: String = VOICES[made % VOICES.size()]
-	var look: Dictionary = g._neighbour_look(voice)
+	var look: Dictionary = (looks[made] as Dictionary).duplicate() if made < looks.size() else g._neighbour_look(voice)
 	look.erase("carro")                                       # (nobody brings the shopping trolley to this)
 	var n = load("res://scripts/npc.gd").new()
 	n.merge_ok = g.merge_npcs
@@ -231,7 +233,7 @@ func _fitting(t: float) -> Array:
 ## One of them says something as the clock goes over each EVERY seconds: who and what are the clock's to say.
 func _talk(t: float, was: float) -> void:
 	var q := int(floor(t / EVERY))
-	if q == int(floor(was / EVERY)) or t < fi.T_IN or t > fi.T_OUT or count() == 0:
+	if mute or q == int(floor(was / EVERY)) or t < fi.T_IN or t > fi.T_OUT or count() == 0:
 		return
 	var who := -1
 	for tries in range(count()):                              # (whoever's turn it is, if they are in their place)

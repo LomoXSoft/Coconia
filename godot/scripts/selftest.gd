@@ -3024,6 +3024,20 @@ func _run() -> void:
 		print("PLAZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
+	if OS.get_cmdline_user_args().has("--documental-corpus"):      # the Corpus documentary (documental_corpus.gd, tools/make_documental_corpus.py): the festival filmed as a television report, in Ultra, with nothing written on the picture
+		g.menu.close()
+		g.raining = false
+		g.phase = "free"
+		var top_d: Dictionary = Settings.PRESETS[Settings.PRESETS.size() - 1]
+		for key in top_d:
+			Settings.data[key] = top_d[key]
+		g.apply_graphics()
+		g.set_time(10.0)
+		await _frames(60)
+		var doc = load("res://scripts/documental_corpus.gd").new()
+		doc.g = g
+		add_child(doc)
+		return
 	if OS.get_cmdline_user_args().has("--corpus"):        # the Pecados y Danzantes: each costume (fiesta_trajes.gd) stood in the clock's square at half past ten and seen from close by -- front, back, the mask, whole -- and all together; then the morning itself (fiesta.gd) at its moments: coming in, the rows, the cordón, the handkerchiefs, a run, a Pecado on his knee, from the air; shots/corpus_<n>_<what>.png; then its checks
 		shots = true
 		g.menu.close()
