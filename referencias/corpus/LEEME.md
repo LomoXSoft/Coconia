@@ -92,17 +92,24 @@ Por la tarde y por la noche la plaza queda como estaba, pero los **adornos se qu
 
 **El sitio de salida** (el pie del Reloj y su puerta) queda siempre libre: ni filas, ni carreras, ni adornos encima.
 
-## La torre del Reloj: la colgadura
+## La torre del Reloj: el estandarte
 
-Sale en la foto de Luis (`corpus_reloj_bandera.webp`): en el cuerpo de en medio, en la cara que mira a la plaza, cuelga un paño casi cuadrado del ancho de la torre.
+Luis: «Estandartes de la torre y de fachada durante los pecados». Se ve claro en `corpus_reloj_estandarte.jpg` (y de lejos en `corpus_reloj_bandera.webp`). Ocupa la cara de la torre que mira a la plaza, en el cuerpo bajo, entre dos franjas azules horizontales, de lado a lado y casi tan alto como ancho.
 
-- **El paño**: es azul (el azul de los zócalos) y lleva un ribete blanco.
-- **El dibujo**:
-  - dos diagonales blancas de esquina a esquina;
-  - en el centro, un sol de rayos dorados y anaranjados con un disco blanco que lleva las letras **JHS** en oscuro;
-  - debajo del disco, un poco de verde de ramaje.
+- **Fondo**: blanco.
+- **El aspa**: cuatro brazos triangulares azules, que salen del centro hacia las cuatro esquinas, en el azul de los zócalos.
+- **Detrás del centro**: un rombo amarillo (un cuadrado de pie sobre una punta) y, entre los brazos, llamas o rayos anaranjados y rojos.
+- **En el centro**: un disco blanco grande con un aro azul fino y las letras **JHS** en gris oscuro.
+- **Debajo del disco**: una cinta oscura curvada con una leyenda ilegible. Se pinta sin letras.
+- **Cuándo**: durante la fiesta. Como la fiesta es todas las mañanas, se queda todo el día, igual que los adornos.
 
-Se queda todo el día.
+## Estandartes de fachada
+
+Luis, con su foto `corpus_estandartes_fachada.jpg`: paños rectangulares verticales, colgados de las fachadas de la plaza a la altura de la primera planta, más altos que anchos.
+
+- **Uno turquesa**: con roleos blancos en las esquinas y un cáliz dorado con la hostia blanca en el centro.
+- **Otro negro o verde muy oscuro**: con ribete dorado y el mismo cáliz dorado con la hostia.
+- **Reparto**: se alternan (turquesa, negro, rojo bordado, como los tapices de `corpus_guirnaldas_flores.jpg`), uno por fachada o cada dos, en las casas de la plaza y del principio de la Calle Cristo.
 
 ## Adornos de las calles (libro de 1985 y fotos de Luis)
 
