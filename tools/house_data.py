@@ -61,7 +61,23 @@ def record(rc):
     for u in re.findall(r'<cons>(.*?)</cons>', xml, re.S):
         g = lambda tag: (re.search(r'<%s>([^<]*)</%s>' % (tag, tag), u) or [None, ''])[1]
         units.append({'use': g('lcd'), 'floor': g('pt'), 'door': g('pu'), 'm2': g('stl')})
-    return {'address': one('ldt'), 'use': one('luso'), 'built_m2': one('sfc'), 'year': one('ant'), 'units': units, 'properties': len(re.findall(r'<rc>', xml))}
+    rec = {'address': one('ldt'), 'use': one('luso'), 'built_m2': one('sfc'), 'year': one('ant'), 'units': units, 'properties': len(re.findall(r'<rc>', xml))}
+    if not rec['address'] and len(rc) == 14:
+        # a plot of several properties (a house divided in two): Catastro lists them, each with its own record. The plot's
+        # is made of theirs: the address they share, the oldest year, the surfaces added up, every unit
+        each = []
+        for it in re.findall(r'<rcdnp>(.*?)</rcdnp>', xml, re.S):
+            g = lambda tag: (re.search(r'<%s>([^<]*)</%s>' % (tag, tag), it) or [None, ''])[1].strip()
+            sub = record(g('pc1') + g('pc2') + g('car') + g('cc1') + g('cc2'))
+            sub['address'] = sub['address'] or ' '.join(q for q in (g('tv'), g('nv'), g('pnp')) if q)
+            each.append(sub)
+        if each:
+            m2 = [int(q['built_m2']) for q in each if q['built_m2'].isdigit()]
+            years = [int(q['year']) for q in each if q['year'].isdigit() and q['built_m2'].isdigit() and int(q['built_m2']) > 0] or [int(q['year']) for q in each if q['year'].isdigit()]      # (a property that is bare ground says nothing of the house's age)
+            street = re.search(r'<tv>([^<]*)</tv>\s*<nv>([^<]*)</nv>\s*<pnp>([^<]*)</pnp>', xml)
+            rec.update({'address': ' '.join(q.strip() for q in street.groups()) if street else each[0]['address'], 'use': ', '.join(sorted({q['use'] for q in each if q['use']})),
+                        'year': str(min(years)) if years else '', 'built_m2': str(sum(m2)) if m2 else '', 'units': [u for q in each for u in q['units']], 'each': [{k: q[k] for k in ('address', 'use', 'built_m2', 'year')} for q in each]})
+    return rec
 
 def parts_of(rc):
     zf = zipfile.ZipFile(pueblo.CATASTRO_ZIP)

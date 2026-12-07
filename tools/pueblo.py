@@ -64,6 +64,7 @@ _calles = os.path.join(CASAS, 'calles.json')
 if os.path.exists(_calles):
     P.HOUSES = dict(P.HOUSES)
     for _name, _hd in json.load(open(_calles, encoding='utf-8')).items():
+        if _hd.pop('espera', False): continue        # (it waits for its line in the game: still one of the map's automatic houses)
         if _name not in P.HOUSES:
             _hd['front'] = (tuple(_hd['front'][0]), tuple(_hd['front'][1]))
             P.HOUSES[_name] = _hd
