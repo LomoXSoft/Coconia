@@ -115,7 +115,13 @@ Se queda todo el día.
   - delante, una columna blanca escalonada con una imagen pequeña;
   - a los lados, macetas, plantas y ramos de flores blancas y rojas.
   - Sale en el libro de 1985; si estorba a la iglesia de Núcleo, se puede quedar fuera.
-- **Los arcos de flores** que pide Luis: **sin foto todavía**. Ni los textos ni el libro enseñan cómo son los de Camuñas. El libro solo dice que en la ruta «se levantan arcos triunfales» y que en la puerta de las casas de cada cofradía se ponen ramas grandes formando un arco. **No se dibujan hasta que Luis mande una foto**; lo demás no espera por ellos.
+- **Las guirnaldas de flores**, que son los «arcos» que pide Luis. Él lo aclara con su foto (`corpus_guirnaldas_flores.jpg`): «No son exactamente arcos. Están colgados».
+  - Son cordones gruesos de flores de colores (rojas, rosas, amarillas, moradas, blancas) entre hojas verdes, colgados de fachada a fachada.
+  - Cada uno cae en curva, como una cadena, y uno sigue a otro a lo largo de la calle, a unos metros entre sí; de ahí lo de arcos.
+  - Del centro de algunos cuelga un ramo redondo de flores o un farolillo, también de flores, con cintas.
+  - En las fachadas, reposteros y tapices rojos bordados.
+  - En el suelo, pétalos sueltos.
+  - Van de la iglesia al Reloj por la plaza, y por la Calle Cristo hasta donde se vea desde la plaza. Pueden alternarse con las tiras de banderitas o sustituirlas.
 
 ## Sonido
 
