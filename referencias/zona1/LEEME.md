@@ -1,6 +1,6 @@
 # Zona 1: de la iglesia de la Asunción al cruce de la Calle Cristo con la Calle Horno
 
-Luis, 7 dic 2026, con su mapa marcado (`mapa_luis.webp`): «Desde la parroquia de nuestra señora de la asunción hasta su cruce con calle horno. Y convertir el reloj municipal de camuñas en la nueva zona de comienzo».
+Luis, 7 dic 2026, con su mapa marcado (`mapa_luis.webp`, fuera del repo): «Desde la parroquia de nuestra señora de la asunción hasta su cruce con calle horno. Y convertir el reloj municipal de camuñas en la nueva zona de comienzo».
 
 `zona1_plano.png`: las parcelas del Catastro sobre la foto aérea del IGN, con el norte arriba. Rojo: Calle Cristo (C). Azul: Plaza Ramón y Cajal (P). Amarillo: Cuesta Iglesia (I). Verde: Calle Esperanza (E). Solo salen las parcelas que el Catastro da con un único número.
 

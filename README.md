@@ -2,9 +2,9 @@
 
 Juego de mundo abierto hecho en **Godot 4.7.2** sobre Camuñas (Toledo), en La Mancha. Es hermano de [Matritellus](https://github.com/LomoXSoft/Matritellus) (Madridejos) y comparte con él motor, vehículos, vecinos genéricos, creador de personaje, HUD y radio. Las calles y las casas salen de datos reales (OpenStreetMap, Catastro, IGN). Los textos van en manchego, con su traducción al inglés en `godot/scripts/loc.gd`.
 
-Repositorio privado: https://github.com/LomoXSoft/Coconia
+Repositorio: https://github.com/LomoXSoft/Coconia · Descargas: https://github.com/LomoXSoft/Coconia/releases
 
-El estado del proyecto, el reparto de ficheros entre sesiones y lo pendiente están en `PROJECT_STATE.md`; las normas de trabajo, en `CLAUDE.md`.
+El estado del proyecto y las normas de trabajo (`PROJECT_STATE.md`, `CLAUDE.md`) se quedan en el equipo de desarrollo: no van en el repo.
 
 ## Carpetas
 
@@ -17,13 +17,13 @@ El estado del proyecto, el reparto de ficheros entre sesiones y lo pendiente est
 
 ## Jugar y probar
 
-- Jugar desde el proyecto: `play.bat`. Usa Godot en `C:\Users\luis_\Fable\tools\godot\`.
+- Jugar desde el proyecto: `play.bat` (Godot 4.7.2; la ruta del programa va en el propio `play.bat`).
 - Pruebas: siempre con `python tools/run_tests.py`, que espera al final con un límite de tiempo, guarda el registro en `logs/` y saca un resumen corto.
   - `python tools/run_tests.py`: la batería (todos los modos de `BATTERY`, uno por Godot, sin ventana).
   - `python tools/run_tests.py coconia`: las comprobaciones del pueblo.
   - `python tools/run_tests.py --boot`: carga el juego como un jugador, con el tiempo de cada paso.
   - `python tools/run_tests.py bench tam=1920x1080 --window`: rendimiento (sin ningún otro Godot abierto).
-- Rehacer el mapa (solo Python): ver «Mapa de Camuñas» en `PROJECT_STATE.md`.
+- Rehacer el mapa (solo Python): los scripts de `tools/`; `python tools/revisa_mapa.py` lo comprueba.
 
 ## Instaladores (siempre los tres)
 
@@ -34,7 +34,7 @@ El estado del proyecto, el reparto de ficheros entre sesiones y lo pendiente est
 | Linux / Steam Machine | `python tools/make_linux.py` | `dist/Coconia-Linux.tar.gz` |
 
 - **Primero el de Android**: escribe la versión en `godot/project.godot` y en el preset de Android (código de versión `X*10000 + Y*100 + Z`), y los otros dos la llevan desde ahí.
-- **Firma de Android:** Coconia tiene clave propia, `coconia-release.keystore` (alias `coconia`), **fuera del repo**, en `C:/Users/luis_/Fable/tools/android`; su contraseña está en `coconia_keystore_pass.txt` al lado y nunca se escribe en ningún archivo del proyecto. Sin esos dos ficheros no se puede actualizar el juego en los móviles: guarda copia. El APK de 0.0.1 se firmó con la clave de Matritellus: quien lo tenga instalado debe desinstalarlo una vez.
+- **Firma de Android:** Coconia tiene clave propia, **fuera del repo**, y su contraseña no se escribe en ningún archivo del proyecto. Sin la clave no se puede actualizar el juego en los móviles: guarda copia. El APK de 0.0.1 se firmó con la clave de Matritellus: quien lo tenga instalado debe desinstalarlo una vez.
 - **Probar en el móvil por USB:** `MATRI_PRUEBA=1 python tools/make_apk.py` hace `dist/Coconia-prueba.apk`, que escribe su registro en `/sdcard/Android/data/com.lomoxgames.coconia/files/godot.log` (se lee con `adb pull`).
 - **Windows:** el instalador acepta `/silent`, `/dir=<carpeta>` y `/nodesktop`; `Desinstalar.exe /silent` lo quita sin preguntar. Las partidas quedan en `%APPDATA%\Godot\app_userdata\Coconia`.
 - **Linux:** el paquete lleva `instalar.sh`, `desinstalar.sh` y un `LEEME.txt`.

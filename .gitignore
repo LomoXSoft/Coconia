@@ -32,3 +32,9 @@ tools/campo/ign/
 tools/campo/ver_*.jpg
 # Street View captures used as references for hand-built places: Google imagery, kept on this machine only (the history is meant to go public)
 referencias/*/streetview/
+# out of the public history (the user, 8 Dec 2026, when the repository went public): the sessions' working notes
+# and rules, the real coat of arms (only a reference) and the user's marked map stay on this machine
+CLAUDE.md
+PROJECT_STATE.md
+referencias/camunas/escudo_real.png
+referencias/zona1/mapa_luis.webp
