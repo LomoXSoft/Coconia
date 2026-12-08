@@ -10,7 +10,7 @@ extends Node
 ## - On Android, OS security prevents silent self-install without a custom Play/PackageInstaller flow, so "Actualizar"
 ##   opens the APK download in the system browser (OS.shell_open) after the pre-load check saves the loading wait.
 
-const ENABLED := false                                              # Coconia has no published releases yet: ask nobody
+const ENABLED := true                                               # (off while the repository was private: on from 0.0.3, when it is public)
 const API := "https://api.github.com/repos/LomoXSoft/Coconia/releases/latest"
 const HOME := "https://github.com/LomoXSoft/Coconia/"            # the only place a link may lead to
 const TIMEOUT := 8.0
@@ -337,7 +337,7 @@ func apply_and_restart() -> bool:
 	var pid := OS.get_process_id()
 	if plat == "Windows":
 		var args := PackedStringArray(["/update", "/launch", "/pid=%d" % pid])
-		if FileAccess.file_exists(exe_dir.path_join("Matritellus.pck")):
+		if FileAccess.file_exists(exe_dir.path_join("Coconia.pck")):
 			args.append("/dir=%s" % exe_dir.replace("/", "\\"))
 		var exe_path := dl_path.replace("/", "\\") if not dry else dl_path
 		installed_cmd = [exe_path, args]
@@ -351,8 +351,8 @@ func apply_and_restart() -> bool:
 		G.call_deferred("_quit_app")
 		return true
 	if plat == "Linux":
-		var dest := exe_dir if FileAccess.file_exists(exe_dir.path_join("Matritellus.pck")) \
-			else OS.get_environment("HOME").path_join(".local/share/Matritellus")
+		var dest := exe_dir if FileAccess.file_exists(exe_dir.path_join("Coconia.pck")) \
+			else OS.get_environment("HOME").path_join(".local/share/Coconia")      # (where tools/make_linux.py instalar.sh puts it)
 		var script_path := ProjectSettings.globalize_path(DL_DIR.path_join("apply_update.sh"))
 		var args := PackedStringArray([script_path, str(pid), dl_path, dest])
 		installed_cmd = ["/bin/bash", args]
@@ -388,24 +388,24 @@ done
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 tar -xzf "$TARBALL" -C "$STAGE"
-SRC="$STAGE/Matritellus"
+SRC="$STAGE/Coconia"
 [ -d "$SRC" ] || SRC="$STAGE"
 mkdir -p "$DEST"
-rm -f "$DEST/Matritellus.x86_64"
+rm -f "$DEST/Coconia.x86_64"
 rm -rf "$DEST/radio"
-cp -r "$SRC/Matritellus.x86_64" "$SRC/Matritellus.pck" "$SRC/icon.png" "$SRC/radio" "$DEST/"
+cp -r "$SRC/Coconia.x86_64" "$SRC/Coconia.pck" "$SRC/icon.png" "$SRC/radio" "$DEST/"
 [ -f "$SRC/desinstalar.sh" ] && cp "$SRC/desinstalar.sh" "$DEST/"
 [ -f "$SRC/LEEME.txt" ] && cp "$SRC/LEEME.txt" "$DEST/"
-chmod +x "$DEST/Matritellus.x86_64"
+chmod +x "$DEST/Coconia.x86_64"
 [ -f "$DEST/desinstalar.sh" ] && chmod +x "$DEST/desinstalar.sh"
-DATA="$HOME/.local/share/godot/app_userdata/Matritellus"
+DATA="$HOME/.local/share/godot/app_userdata/Coconia"
 if [ -f "$SRC/ground.cache" ] && [ ! -f "$DATA/ground.cache" ]; then
   mkdir -p "$DATA"
   cp "$SRC/ground.cache" "$DATA/ground.cache"
 fi
 rm -f "$TARBALL"
 cd "$DEST"
-nohup "$DEST/Matritellus.x86_64" >/dev/null 2>&1 &
+nohup "$DEST/Coconia.x86_64" >/dev/null 2>&1 &
 """
 
 func cleanup_cache(keep_name := "") -> void:

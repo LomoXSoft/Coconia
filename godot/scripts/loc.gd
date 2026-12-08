@@ -259,7 +259,7 @@ const TX := {
 	"upd_yes": {"es": "Actualizar", "en": "Update"},
 	"upd_no": {"es": "Jugar versión actual", "en": "Play current version"},
 	"upd_go_title": {"es": "Descargando en tu navegador", "en": "Downloading in your browser"},
-	"upd_go_sub": {"es": "La descarga de la %s se ha abierto en tu navegador.\nCuando acabe, sal del juego e instálala encima: tus partidas se conservan.\nSi no se abre ná: github.com/LomoXSoft/Matritellus/releases", "en": "The download of %s has opened in your browser.\nWhen it is done, quit the game and install it over this one: your saves are kept.\nIf nothing opens: github.com/LomoXSoft/Matritellus/releases"},
+	"upd_go_sub": {"es": "La descarga de la %s se ha abierto en tu navegador.\nCuando acabe, sal del juego e instálala encima: tus partidas se conservan.\nSi no se abre ná: github.com/LomoXSoft/Coconia/releases", "en": "The download of %s has opened in your browser.\nWhen it is done, quit the game and install it over this one: your saves are kept.\nIf nothing opens: github.com/LomoXSoft/Coconia/releases"},
 	"upd_quit": {"es": "Salir del juego", "en": "Quit the game"},
 	"upd_stay": {"es": "Seguir jugando", "en": "Keep playing"},
 	"upd_checking": {"es": "Comprobando versión…", "en": "Checking for updates…"},

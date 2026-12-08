@@ -35,7 +35,7 @@ LOGS = os.path.join(ROOT, "logs")
 # the modes of selftest.gd that pass on the town the game ships with, headless (PROJECT_STATE.md has the rest: the
 # picture modes, and the generic ones still to be brought back). selftest.gd has no run of everything any more.
 # (a mode with its flags is one entry: "vuelcos corto")
-BATTERY = ["coconia", "aceras", "aceras-suelos", "choques", "coop", "coop-lejos", "derrape", "emisoras", "grua", "idioma", "limite", "mando", "nombres",
+BATTERY = ["coconia", "actualiza", "aceras", "aceras-suelos", "choques", "coop", "coop-lejos", "derrape", "emisoras", "grua", "idioma", "limite", "mando", "nombres",
            "pausa", "perros", "standby", "titulo", "touch_ui", "vuelcos corto"]
 # the ones that pass too but take pictures as they go: they need a window (python tools/run_tests.py --window)
 BATTERY_WINDOW = ["casas", "corpus", "creador", "iglesia", "padron", "plaza", "reloj", "tactil touch", "tow"]

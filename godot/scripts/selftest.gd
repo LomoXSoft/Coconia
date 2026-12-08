@@ -3024,6 +3024,12 @@ func _run() -> void:
 		print("PLAZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
 		get_tree().quit(1 if fails > 0 else 0)
 		return
+	if OS.get_cmdline_user_args().has("--actualiza"):  # is there a newer version out? the page with its two answers (25 Nov 2026; Coconia's, 8 Dec 2026)
+		await _frames(20)
+		await _actualiza_checks(true)
+		print("ACTUALIZA %s (%d failed)" % ["OK" if fails == 0 else "FAILED", fails])
+		get_tree().quit(1 if fails > 0 else 0)
+		return
 	if OS.get_cmdline_user_args().has("--documental-corpus"):      # the Corpus documentary (documental_corpus.gd, tools/make_documental_corpus.py): the festival filmed as a television report, in Ultra, with nothing written on the picture
 		g.menu.close()
 		g.raining = false
@@ -5079,3 +5085,227 @@ func _bench() -> void:
 	await both.call("by night")
 	g.set_time(13.0)
 	print("BENCH %s (%d failed)%s" % ["OK" if _bench_shared == 0 else "FAILED", _bench_shared, "" if _bench_shared == 0 else ": rows measured with another Godot running"])
+
+## Is there a newer version out? (actualiza.gd) what GitHub answers read, the page with its answers, the download and the
+## hand-off to the installer, without asking GitHub or downloading anything, and then GitHub asked for real
+func _actualiza_checks(ask := false) -> void:
+	var A = g.actualiza
+	var U = load("res://scripts/actualiza.gd")
+	_check(U.ENABLED and U.API == "https://api.github.com/repos/LomoXSoft/Coconia/releases/latest" and U.HOME == "https://github.com/LomoXSoft/Coconia/",
+		"the updater is on, and asks Coconia's own releases on GitHub, not Matritellus's")
+	_check(U.newer("0.0.3", "0.0.2") and U.newer("0.0.4", "0.0.3") and not U.newer("0.0.3", "0.0.3") and not U.newer("0.0.2", "0.0.3"),
+		"0.0.3 is newer than 0.0.2, and with 0.0.3 installed a published 0.0.2 or 0.0.3 is not offered, a 0.0.4 is")
+	var script_txt: String = U._linux_update_script()
+	_check(not script_txt.contains("Matritellus") and script_txt.contains('SRC="$STAGE/Coconia"') and script_txt.contains("Coconia.x86_64") and script_txt.contains("app_userdata/Coconia"),
+		"the Linux update script unpacks Coconia's folder and puts Coconia's files where instalar.sh did, and touches nothing of Matritellus")
+	_check(A != null and A.valid(A.mine) and A.state == "idle", "the game knows its own version (%s) and has not asked for a newer one in a test" % (A.mine if A != null else "?"))
+	if A == null:
+		return
+	var S = load("res://scripts/actualiza.gd")
+	var order: bool = S.newer("0.1.4", "0.1.3") and S.newer("0.2.0", "0.1.9") and S.newer("0.1.10", "0.1.9") and S.newer("1.0.0", "0.9.9") \
+		and not S.newer("0.1.3", "0.1.3") and not S.newer("0.1.3", "0.1.4") and not S.newer("0.1", "0.0.1") and not S.newer("v9", "0.1.3") and not S.newer("9.9.x", "0.1.3")
+	var links: bool = S.safe("https://github.com/LomoXSoft/Coconia/releases/tag/v0.1.4") != "" and S.safe("https://example.com/Coconia.exe") == "" and S.safe("http://github.com/LomoXSoft/Coconia/x") == ""
+	_check(order and links, "versions are told apart by their three numbers (0.1.10 after 0.1.9), and a link is followed only into the game's own repository")
+
+	# SHA256SUMS parsing and local file hashing
+	var sample_sums := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef  Coconia-9.9.9-Windows.exe\n" \
+		+ "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210 *dist/Coconia-9.9.9-Linux.tar.gz\n"
+	var parsed_ok: bool = S.parse_sha256sums(sample_sums, "Coconia-9.9.9-Windows.exe") == "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" \
+		and S.parse_sha256sums(sample_sums, "Coconia-9.9.9-Linux.tar.gz") == "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210" \
+		and S.parse_sha256sums(sample_sums, "Coconia-9.9.9-Android.apk") == ""
+	var hash_dir := ProjectSettings.globalize_path(S.DL_DIR)
+	DirAccess.make_dir_recursive_absolute(hash_dir)
+	var tmp_file := hash_dir.path_join("_selftest_hash.bin")
+	var fh := FileAccess.open(tmp_file, FileAccess.WRITE)
+	if fh != null:
+		fh.store_buffer("hola".to_utf8_buffer())
+		fh.close()
+	var hash_ok: bool = S.file_sha256(tmp_file) == "b221d9dbb083a7f33428d7c2a3c3198ae925614d70210e28716ccaa7cd4ddb79"
+	if FileAccess.file_exists(tmp_file):
+		DirAccess.remove_absolute(tmp_file)
+	_check(parsed_ok and hash_ok, "SHA256SUMS parsing and file SHA-256 computation match known digests")
+
+	var was_phase: String = g.phase
+	var was_open: bool = g.menu.visible
+	var was_page: String = g.menu.page
+	var parts: PackedStringArray = A.mine.split(".")
+	var next := "%s.%s.%d" % [parts[0], parts[1], int(parts[2]) + 1]
+	var release := func(v: String) -> Dictionary:
+		var files: Array = []
+		for suf in ["-Windows.exe", "-Android.apk", "-Linux.tar.gz"]:
+			files.append({"name": "Coconia-%s%s" % [v, suf], "size": 419430400, "browser_download_url": "https://github.com/LomoXSoft/Coconia/releases/download/v%s/Coconia-%s%s" % [v, v, suf]})
+		files.append({"name": "SHA256SUMS.txt", "size": 512, "browser_download_url": "https://github.com/LomoXSoft/Coconia/releases/download/v%s/SHA256SUMS.txt" % v})
+		files.append({"name": "Coconia-%s%s" % [v, String(S.SUFFIX.get(OS.get_name(), "-x"))], "size": 123, "browser_download_url": "https://example.com/trampa"})
+		return {"tag_name": "v" + v, "html_url": "https://github.com/LomoXSoft/Coconia/releases/tag/v" + v, "assets": files}
+	A.dry = true
+	g.phase = "title"
+	g.menu.open("main")
+
+	# the same version, a draft, rubbish: nothing is said
+	A.platform_override = "Windows"
+	A.read(release.call(A.mine))
+	var same: bool = A.state == "same" and not A.available() and g.menu.page == "main" and not String(g._menu_page("main")["items"][0]["text"]).contains(A.mine)
+	var draft: Dictionary = release.call(next)
+	draft["draft"] = true
+	A.read(draft)
+	var no_draft: bool = A.state == "failed"
+	A.read({"tag_name": "lo que sea"})
+	var no_rubbish: bool = A.state == "failed" and g.menu.page == "main"
+
+	# Windows PC flow: 2 options, in-app download progress, ready screen, /update /launch /pid command
+	A.offered = false
+	A.read(release.call(next))
+	await _frames(20)
+	var page: Dictionary = g._menu_page("update")
+	var came: bool = A.available() and A.can_auto_update() and A.latest == next and g.menu.page == "update" and A.offered \
+		and (page["items"] as Array).size() == 2 \
+		and String(page["items"][0]["text"]) == Loc.t("upd_now") \
+		and String(page["items"][1]["text"]) == Loc.t("upd_no") \
+		and String(page["sub"]).contains(next) and String(page["sub"]).contains(A.mine)
+	var right_file: bool = A.link.begins_with("https://github.com/LomoXSoft/Coconia/") and A.link.ends_with("-Windows.exe") \
+		and A.sums_link.ends_with("/SHA256SUMS.txt")
+	if shots:
+		await _shot("actualiza_aviso")
+	(page["items"][1]["do"] as Callable).call()       # "Jugar versión actual"
+	await _frames(5)
+	var stays: bool = g.menu.page == "main" and String(g._menu_page("main")["items"][0]["text"]) == Loc.t("menu_update") % next
+	g.update_found()
+	var once: bool = g.menu.page == "main"
+	if shots:
+		await _frames(15)
+		await _shot("actualiza_menu")
+	(g._menu_page("main")["items"][0]["do"] as Callable).call()
+	var again: bool = g.menu.page == "update"
+	(g._menu_page("update")["items"][0]["do"] as Callable).call()      # "Actualizar ahora"
+	A.dl_bytes = 188743680
+	A.dl_total = 419430400
+	g.update_progress()
+	await _frames(15)
+	var dl_page: Dictionary = g._menu_page("update_dl")
+	var dl_ui: bool = A.dl_state == "downloading" and g.menu.page == "update_dl" and (dl_page["items"] as Array).size() == 2 \
+		and dl_page["items"][0].has("progress") and String(dl_page["items"][1]["text"]) == Loc.t("upd_cancel") \
+		and absf(A.progress_ratio() - 0.45) < 0.01
+	if shots:
+		await _shot("actualiza_progreso")
+	A.dl_state = "ready"
+	A.verify_ratio = 1.0
+	g.update_changed()
+	await _frames(15)
+	var ready_page: Dictionary = g._menu_page("update_dl")
+	var ready_ui: bool = g.menu.page == "update_dl" and (ready_page["items"] as Array).size() == 2 \
+		and String(ready_page["items"][0]["text"]) == Loc.t("upd_install") \
+		and String(g._menu_page("main")["items"][0]["text"]) == Loc.t("menu_update_ready") % next
+	if shots:
+		await _shot("actualiza_lista")
+	var win_cmd_ok: bool = A.apply_and_restart() and A.installed_cmd.size() == 2 \
+		and "/update" in A.installed_cmd[1] and "/launch" in A.installed_cmd[1]
+	_check(same and no_draft and no_rubbish and came and right_file and stays and once and again and dl_ui and ready_ui and win_cmd_ok,
+		"PC Windows updater: 2-option wall, in-app progress, ready entry, and /update /launch /pid command (%s)" % str([same, no_draft, no_rubbish, came, right_file, stays, once, again, dl_ui, ready_ui, win_cmd_ok]))
+
+	# Linux / SteamOS apply command
+	A.platform_override = "Linux"
+	A.dl_state = "idle"
+	A.offered = false
+	A.read(release.call(next))
+	A.start_download()
+	A.dl_state = "ready"
+	var linux_dest: bool = false
+	var linux_ok: bool = A.can_auto_update() and A.link.ends_with("-Linux.tar.gz") \
+		and A.apply_and_restart() and A.installed_cmd.size() == 2 and String(A.installed_cmd[0]) == "/bin/bash"
+	if A.installed_cmd.size() == 2:
+		linux_dest = String((A.installed_cmd[1] as PackedStringArray)[3]).ends_with("/Coconia")
+	linux_ok = linux_ok and linux_dest
+	_check(linux_ok, "PC Linux/SteamOS updater targets -Linux.tar.gz and prepares bash apply script, into ~/.local/share/Coconia")
+
+	# Android browser fallback (2-option wall -> OS.shell_open)
+	A.platform_override = "Android"
+	A.dl_state = "idle"
+	A.offered = false
+	g.menu.open("main")
+	A.read(release.call(next))
+	await _frames(15)
+	var and_page: Dictionary = g._menu_page("update")
+	var and_two: bool = not A.can_auto_update() and A.link.ends_with("-Android.apk") \
+		and g.menu.page == "update" and (and_page["items"] as Array).size() == 2 \
+		and String(and_page["items"][0]["text"]) == Loc.t("upd_yes")
+	(and_page["items"][0]["do"] as Callable).call()
+	await _frames(10)
+	var and_go: bool = A.opened == A.link and g.menu.page == "update_go" and String(g._menu_page("update_go")["sub"]).contains(next)
+	_check(and_two and and_go, "Android falls back to 2-option browser handoff (-Android.apk -> update_go)")
+
+	# Android pre-boot update gate: Touch exposes D-pad + OK/Back and direct row tap dismisses
+	var boot_was_touch: bool = Touch.on
+	var boot_was_booted: bool = g._booted
+	g.menu.close()
+	g._booted = false
+	var boot_layer := CanvasLayer.new()
+	boot_layer.layer = 60
+	g.add_child(boot_layer)
+	var bm = load("res://scripts/menu.gd").new()
+	bm.builder = g._menu_page
+	boot_layer.add_child(bm)
+	g._boot_menu = bm
+	g._boot_continue = false
+	bm.open("update")
+	Touch._show(true)
+	await _frames(2)
+	var boot_dpad: bool = Touch._dpad_mode()
+	var boot_actions: Array = Touch._wanted().map(func(w): return String(w[1]))
+	var boot_btns_ok: bool = "m_accept" in boot_actions and "m_back" in boot_actions
+	var tap_pt := Vector2(-1.0, -1.0)
+	for rc in bm._list.get_children():
+		if rc is Control and rc.has_meta("menu_i") and int(rc.get_meta("menu_i")) == 1:
+			tap_pt = (rc as Control).get_global_rect().get_center()
+			break
+	if tap_pt.x >= 0.0:
+		var ev := InputEventScreenTouch.new()
+		ev.index = 0
+		ev.pressed = true
+		ev.position = tap_pt
+		bm._unhandled_input(ev)
+	await _frames(1)
+	var boot_tap_ok: bool = g._boot_continue == true
+	bm.queue_free()
+	boot_layer.queue_free()
+	g._boot_menu = null
+	g._boot_continue = false
+	g._booted = boot_was_booted
+	Touch._show(boot_was_touch)
+	await _frames(1)
+	_check(boot_dpad and boot_btns_ok and boot_tap_ok, "Android pre-boot update menu enables Touch OK/Back + D-pad and direct row tap (%s)" % str([boot_dpad, boot_btns_ok, boot_tap_ok]))
+
+	if ask:                                           # GitHub, for real: whatever it says, the game must not wait on it
+		A.platform_override = ""
+		A.state = "idle"
+		A.dl_state = "idle"
+		A.offered = true
+		A.check()
+		var waited := 0
+		while A.state == "asking" and waited < 60 * 12:
+			await _frames(1)
+			waited += 1
+		_check(A.state != "asking" and (A.state == "failed" or A.valid(A.latest)), "asked for real, GitHub answers «%s» in %.1f s: its latest is %s, and this machine's file is %s" % [A.state, waited / 60.0, A.latest, A.link])
+
+	A.platform_override = ""
+	A.state = "idle"
+	A.dl_state = "idle"
+	A.dl_error = ""
+	A.dl_path = ""
+	A.dl_bytes = 0
+	A.dl_total = 0
+	A.verify_ratio = 0.0
+	A.asset_name = ""
+	A.asset_size = 0
+	A.sums_link = ""
+	A.expected_sha = ""
+	A.latest = ""
+	A.link = ""
+	A.opened = ""
+	A.installed_cmd = []
+	A.offered = false
+	A.dry = false
+	g.phase = was_phase
+	if was_open:
+		g.menu.open(was_page)
+	else:
+		g.menu.close()
