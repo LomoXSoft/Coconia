@@ -16,6 +16,7 @@ extends Node
 ##   --documental-corpus --preview [--vertical]   a still or two of each shot: logs/documental_corpus/preview/
 ##   --documental-corpus --grabar [--vertical]    every frame at 60 a second: logs/documental_corpus/frames_*/
 ##   ... --tramo=12.5,18                          only that stretch of the film (seconds): a part done again, or a trial
+##   ... --preview --planos=08c,10                only the stills of the shots whose names begin so
 ## (tools/make_documental_corpus.py runs both and cuts the films, with the game's own sound under them.)
 
 const FPS := 60
@@ -49,6 +50,9 @@ var grabar := false
 var size := Vector2i(1920, 1080)
 var shots: Array = []
 var total := 0.0
+var only := PackedStringArray()     # (the preview: only the shots whose names begin with one of these)
+var _veil: ColorRect = null         # the game's name over the last shot: a soft dark veil...
+var _title: Label = null            # ...and the word, in the sign-writer's letters of the title screen (hud.gd)
 
 var _vp: SubViewport
 var _cam: Camera3D
@@ -65,6 +69,8 @@ func _ready() -> void:
 	preview = args.has("--preview")
 	grabar = args.has("--grabar")
 	for a in args:
+		if a.begins_with("--planos="):
+			only = a.substr(9).split(",", false)
 		if a.begins_with("--tramo="):
 			var ab := a.substr(8).split(",")
 			_from = float(ab[0])
@@ -176,6 +182,27 @@ func _rig() -> void:
 	_fx.shader = sh
 	rect.material = _fx
 	layer.add_child(rect)
+	var card := CanvasLayer.new()
+	card.layer = 2
+	_vp.add_child(card)
+	_veil = ColorRect.new()
+	_veil.color = Color(0.03, 0.04, 0.09, 0.0)
+	_veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	card.add_child(_veil)
+	var k := float(size.x) / (1080.0 if vertical else 1920.0)
+	_title = Label.new()
+	_title.text = "Coconia"
+	_title.add_theme_font_override("font", load("res://scripts/menu.gd").paint_font())
+	_title.add_theme_font_size_override("font_size", roundi((178.0 if vertical else 240.0) * k))
+	_title.add_theme_color_override("font_color", Color("fbf3df"))
+	_title.add_theme_color_override("font_outline_color", Color("3a2a1e"))
+	_title.add_theme_constant_override("outline_size", roundi((22.0 if vertical else 29.0) * k))
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_title.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_title.pivot_offset = Vector2(size) * 0.5
+	_title.modulate.a = 0.0
+	card.add_child(_title)
 	# the window shows what is being shot; the game's own camera goes wherever the shot's is, and draws nothing
 	_ear = Camera3D.new()
 	_ear.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -220,11 +247,11 @@ func _plan() -> void:
 	var run2: float = fi.RUN_FIRST + 2.0 * fi.RUN_EVERY
 	var run11: float = fi.RUN_FIRST + 11.0 * fi.RUN_EVERY
 	var faces := [1, 8, 4]
-	_shot("01_dron_torre", 5.0, 118.0, "dron",
+	_shot("01_dron_torre", 4.5, 118.0, "dron",
 		{"eye": [Vector3(-60.0, 2.5, 21.0), Vector3(-25.0, 0.6, 10.5)], "aim": [Vector3(-25.0, 0.0, 3.0), Vector3(-2.3, 0.0, 7.5)], "fov": [60.0, 48.0]},
 		{"eye": [Vector3(-52.0, 1.5, 24.0), Vector3(-21.0, 0.4, 12.0)], "aim": [Vector3(-22.0, 0.0, 2.0), Vector3(-2.3, 0.0, 7.0)], "fov": [72.0, 58.0]},
 		{"stills": [0.05, 0.95]})
-	_shot("02_guirnaldas_baja", 4.5, 24.0, "mano",
+	_shot("02_guirnaldas_baja", 4.2, 24.0, "mano",
 		{"eye": [Vector3(-3.0, 1.7, 1.65), Vector3(-3.5, 1.5, 1.6)], "aim": [Vector3(-16.0, 0.0, 8.5), Vector3(-16.0, 0.0, 1.3)], "fov": [58.0, 50.0]},
 		{"eye": [Vector3(-3.0, 1.2, 1.65), Vector3(-3.5, 1.0, 1.6)], "aim": [Vector3(-16.0, 0.0, 10.5), Vector3(-16.0, 0.0, 1.6)], "fov": [72.0, 64.0]},
 		{"stills": [0.05, 0.95]})
@@ -232,7 +259,7 @@ func _plan() -> void:
 		{"who": fi.TAMBOR, "eye": [Vector3(-12.3, 1.2, 3.4), Vector3(-12.3, 1.35, 3.35)], "aim": [Vector3(0, 0, 1.0), Vector3(0, 0, 1.0)], "fov": [27.0, 21.0]},
 		{"who": fi.TAMBOR, "eye": [Vector3(-12.3, 1.2, 3.4), Vector3(-12.3, 1.35, 3.35)], "aim": [Vector3(0, 0, 1.05), Vector3(0, 0, 1.05)], "fov": [38.0, 31.0]})
 	_shot("03b_sonajas", 1.6, 51.2, "tele",
-		{"who": fi.ROWS, "auto": [5.0, 1.15], "aim": [Vector3(0, 0, 0.9), Vector3(0, 0, 0.9)], "fov": [21.0, 16.0]},
+		{"who": fi.ROWS, "auto": [5.0, 1.15], "aim": [Vector3(0, 0, 1.05), Vector3(0, 0, 1.05)], "fov": [30.0, 25.0]},
 		{"who": fi.ROWS, "auto": [5.0, 1.15], "aim": [Vector3(0, 0, 1.0), Vector3(0, 0, 1.0)], "fov": [31.0, 25.0]})
 	_shot("03c_madama", 1.6, 53.0, "tele",
 		{"who": fi.MADAMA, "auto": [5.5, 1.25], "aim": [Vector3(0, 0, 1.0), Vector3(0, 0, 1.0)], "fov": [26.0, 19.0]},
@@ -241,7 +268,7 @@ func _plan() -> void:
 		{"eye": [Vector3(-37.2, -0.8, 1.5), Vector3(-37.6, -1.0, 1.5)], "aim": [Vector3(-43.0, -2.0, 1.25), Vector3(-41.6, -3.0, 1.6)], "fov": [55.0, 50.0]},
 		{"eye": [Vector3(-38.4, -1.6, 1.45), Vector3(-38.5, -1.7, 1.45)], "aim": [Vector3(-41.2, -3.4, 1.3), Vector3(-41.2, -3.4, 2.2)], "fov": [62.0, 58.0]},
 		{"kick": float(fi.SALVAS_0[1]) - 52.3, "out": "white", "stills": [0.3, 0.755]})
-	_shot("05_cordon_cenital", 5.0, c0 + whole * 0.3, "dron",
+	_shot("05_cordon_cenital", 4.5, c0 + whole * 0.3, "dron",
 		{"top": true, "eye": [Vector3(-12.3, 0.0, 17.0), Vector3(-12.8, 0.3, 14.5)], "aim": [Vector3(0.0, 0, 0), Vector3(0.45, 0, 0)], "fov": [58.0, 58.0]},
 		{"top": true, "eye": [Vector3(-12.3, 0.0, 21.0), Vector3(-12.6, 0.2, 18.0)], "aim": [Vector3(1.57, 0, 0), Vector3(2.0, 0, 0)], "fov": [62.0, 62.0]},
 		{"into": "white", "stills": [0.1, 0.9]})
@@ -264,9 +291,9 @@ func _plan() -> void:
 		{"who": mayor, "eye": [Vector3(-18.2, -1.6, 0.9), Vector3(-18.2, -1.6, 0.9)], "aim": [Vector3(0, 0, 1.0), Vector3(0, 0, 1.0)], "fov": [13.0, 18.0]},
 		{"who": mayor, "eye": [Vector3(-18.2, -1.5, 0.9), Vector3(-18.2, -1.5, 0.9)], "aim": [Vector3(0, 0, 1.05), Vector3(0, 0, 1.05)], "fov": [20.0, 27.0]},
 		{"rate": 0.4, "stills": [0.2, 0.9]})
-	_shot("08c_mayor_careta", 3.6, run1 + 4.0, "mano",
-		{"who": mayor, "eye": [Vector3(-18.5, -2.1, 0.75), Vector3(-18.9, -1.9, 0.6)], "aim": [Vector3(0.1, 0, 1.1), Vector3(0.4, 0, 0.95)], "fov": [36.0, 28.0]},
-		{"who": mayor, "eye": [Vector3(-18.3, -2.2, 0.75), Vector3(-18.6, -2.0, 0.6)], "aim": [Vector3(0.3, 0, 1.1), Vector3(0.85, 0, 0.95)], "fov": [50.0, 43.0]},
+	_shot("08c_mayor_careta", 3.6, run1 + 4.0, "tele",
+		{"who": mayor, "eye": [Vector3(-17.4, -4.0, 0.42), Vector3(-17.7, -3.8, 0.3)], "aim": [Vector3(0, -0.3, 1.0), Vector3(0.2, -0.38, 0.85)], "fov": [24.5, 21.0]},
+		{"who": mayor, "eye": [Vector3(-17.4, -4.0, 0.42), Vector3(-17.7, -3.8, 0.3)], "aim": [Vector3(0.1, 0.1, 1.0), Vector3(0.45, 0.29, 0.85)], "fov": [44.0, 38.0]},
 		{"stills": [0.15, 0.6, 0.95]})
 	_shot("09a_recarga", 2.4, float(fi.SALVAS_0[0]) + 2.6, "tele",
 		{"who": fi.GUN, "eye": [Vector3(-36.4, -1.7, 1.3), Vector3(-36.6, -1.8, 1.3)], "aim": [Vector3(0, 0, 0.95), Vector3(0, 0, 0.95)], "fov": [27.0, 23.0]},
@@ -275,10 +302,12 @@ func _plan() -> void:
 		{"who": fi.PEC + 11, "ride": true, "eye": [Vector3(4.0, -3.2, 1.2), Vector3(2.5, -3.0, 1.15)], "aim": [Vector3(0, 0, 1.0), Vector3(0, 0, 1.0)], "fov": [50.0, 46.0]},
 		{"who": fi.PEC + 11, "ride": true, "eye": [Vector3(3.2, -2.6, 1.2), Vector3(2.2, -2.4, 1.15)], "aim": [Vector3(0, 0, 1.05), Vector3(0, 0, 1.05)], "fov": [64.0, 58.0]},
 		{"stills": [0.2, 0.8]})
-	_shot("10_despedida", 7.0, fi.T_OUT - 0.1, "dron",
-		{"eye": [Vector3(-28.0, 1.5, 7.5), Vector3(14.0, 8.0, 40.0)], "aim": [Vector3(-46.0, -2.0, 3.5), Vector3(-60.0, -6.0, 8.0)], "fov": [58.0, 52.0]},
-		{"eye": [Vector3(-30.0, 1.0, 8.0), Vector3(6.0, 5.0, 46.0)], "aim": [Vector3(-46.0, -1.0, 4.0), Vector3(-58.0, -4.0, 10.0)], "fov": [70.0, 62.0]},
-		{"stills": [0.05, 0.5, 0.97]})
+	# (the pack howls as they all go, 5.8 s into it, and the game's name comes up over the town as it does; what is
+	# heard is heard from the square, wherever the drone has got to)
+	_shot("10_despedida", 10.5, fi.T_OUT - 4.9, "dron",
+		{"eye": [Vector3(-28.0, 1.5, 7.5), Vector3(20.0, 9.0, 50.0)], "aim": [Vector3(-46.0, -2.0, 3.5), Vector3(-60.0, -6.0, 8.0)], "fov": [58.0, 52.0]},
+		{"eye": [Vector3(-30.0, 1.0, 8.0), Vector3(10.0, 6.0, 56.0)], "aim": [Vector3(-46.0, -1.0, 4.0), Vector3(-58.0, -4.0, 10.0)], "fov": [70.0, 62.0]},
+		{"stills": [0.05, 0.4, 0.68, 0.97], "card": 6.2, "ear": Vector3(-30.0, 1.5, 6.0)})
 
 ## a slow wander between -1 and 1, the same at the same moment every time
 func _wob(t: float, k: float) -> float:
@@ -358,6 +387,15 @@ func _frame(sh: Dictionary, st: float, at: float) -> void:
 		white = smoothstep(0.0, 1.0, (st - (long - 0.7)) / 0.62)
 	if sh["into"] == "white" and st < 0.4:
 		white = 1.0 - smoothstep(0.0, 1.0, st / 0.4)
+	# the game's name over the last of it: the veil and the word come in together, the word growing, and stay
+	var card := 0.0
+	if sh.has("card"):
+		var cx := clampf((st - float(sh["card"])) / 1.25, 0.0, 1.0)
+		card = cx * cx * (3.0 - 2.0 * cx)
+	_veil.color.a = 0.36 * card
+	_title.modulate.a = card
+	var grown := lerpf(0.84, 1.0, card)
+	_title.scale = Vector2(grown, grown)
 	_fx.set_shader_parameter("u_blur", blur)
 	_fx.set_shader_parameter("u_white", white)
 	var from := _p(eye + Vector3(off.x, off.y, off.z))
@@ -381,6 +419,8 @@ func _frame(sh: Dictionary, st: float, at: float) -> void:
 		_attr.dof_blur_far_transition = 7.0
 		_attr.dof_blur_amount = 0.07
 	_ear.global_transform = _cam.global_transform
+	if sh.has("ear"):
+		_ear.global_position = _p(sh["ear"])
 	_ear.fov = fov
 	if not _ear.current:
 		_ear.make_current()
@@ -451,6 +491,11 @@ func _run_preview() -> void:
 	await RenderingServer.frame_post_draw
 	for sh: Dictionary in shots:
 		var n := 0
+		var wanted := only.is_empty()
+		for pre in only:
+			wanted = wanted or String(sh["name"]).begins_with(pre)
+		if not wanted:
+			continue
 		_stage(sh)
 		for u: float in sh["stills"]:
 			var st: float = u * float(sh["long"])

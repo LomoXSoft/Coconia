@@ -6,6 +6,7 @@ selftest --documental-corpus, godot/scripts/documental_corpus.gd), wide (16:9) a
     python tools/make_documental_corpus.py                  record both and cut them
     python tools/make_documental_corpus.py --solo=16x9      only one of them (or --solo=9x16)
     python tools/make_documental_corpus.py --tramo=18,23    only that stretch of the film (a trial; it is not cut)
+    python tools/make_documental_corpus.py --preview --planos=08c,10   only the stills of the shots whose names begin so
     python tools/make_documental_corpus.py --cut            cut again from what is already recorded
 
 The frames and the sound go to logs/documental_corpus/ (not in the repository); the films, to X:/Coconia_videos/
@@ -74,15 +75,17 @@ def base_cmd(form, window=True):
     return [GODOT, "--path", os.path.join(ROOT, "godot"), "--resolution", FORMS[form]["window"]]
 
 
-def preview(forms):
+def preview(forms, planos=""):
     from PIL import Image, ImageDraw
     pdir = os.path.join(OUT, "preview")
     os.makedirs(pdir, exist_ok=True)
     for form in forms:
         for f in os.listdir(pdir):
-            if f.startswith("p_%s_" % form):
+            if f.startswith("p_%s_" % form) and (not planos or any(f.startswith("p_%s_%s" % (form, p)) for p in planos.split(","))):
                 os.remove(os.path.join(pdir, f))
         cmd = base_cmd(form) + ["--fixed-fps", "30", "--", "--selftest", "--documental-corpus", "--preview"] + FORMS[form]["args"]
+        if planos:
+            cmd.append("--planos=" + planos)
         run_godot(cmd, os.path.join(OUT, "preview_%s.log" % form), 900, "preview " + form)
         names = sorted(f for f in os.listdir(pdir) if f.startswith("p_%s_" % form))
         tall = form == "9x16"
@@ -179,10 +182,10 @@ def cut(form):
     drums = bed(long, os.path.join(OUT, "bed.wav"))
     mp4 = os.path.join(FILMS, "coconia_corpus_documental_%s_1080p60.mp4" % form)
     fdir = os.path.join(OUT, "frames_%s" % form)
-    fc = (f"[1:a]afade=t=in:d=0.4,afade=t=out:st={long - 1.2}:d=1.2[nat];"
-          f"[2:a]lowpass=f=420,volume=0.16,afade=t=in:d=1.5,afade=t=out:st={long - 2.0}:d=2.0,pan=stereo|c0=c0|c1=c0[bed];"
+    fc = (f"[1:a]afade=t=in:d=0.4,afade=t=out:st={long - 2.0}:d=2.0[nat];"
+          f"[2:a]lowpass=f=420,volume=0.16,afade=t=in:d=1.5,afade=t=out:st={long - 2.4}:d=2.4,pan=stereo|c0=c0|c1=c0[bed];"
           f"[nat][bed]amix=inputs=2:normalize=0,alimiter=limit=0.95[a];"
-          f"[0:v]scale={w}:{h}:flags=lanczos,fade=t=in:d=0.4,fade=t=out:st={long - 0.8}:d=0.8,format=yuv420p[v]")
+          f"[0:v]scale={w}:{h}:flags=lanczos,fade=t=in:d=0.4,fade=t=out:st={long - 0.6}:d=0.6,format=yuv420p[v]")
     subprocess.run([FFMPEG, "-y", "-v", "error", "-framerate", str(FPS), "-start_number", str(first), "-i", os.path.join(fdir, "f_%05d.jpg"),
                     "-i", wav, "-i", drums, "-filter_complex", fc, "-map", "[v]", "-map", "[a]", "-t", "%.3f" % long,
                     "-c:v", "libx264", "-crf", "17", "-preset", "medium", "-profile:v", "high", "-level", "5.1",
@@ -193,14 +196,17 @@ def cut(form):
 if __name__ == "__main__":
     solo = ""
     tramo = ""
+    planos = ""
     for a in sys.argv[1:]:
+        if a.startswith("--planos="):
+            planos = a[9:]
         if a.startswith("--solo="):
             solo = a[7:]
         if a.startswith("--tramo="):
             tramo = a[8:]
     forms = [solo] if solo in FORMS else ["16x9", "9x16"]
     if "--preview" in sys.argv:
-        preview(forms)
+        preview(forms, planos)
     else:
         for form in forms:
             if "--cut" not in sys.argv:
